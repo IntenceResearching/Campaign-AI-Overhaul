@@ -4,6 +4,7 @@ Changelog
 - Once per base every 20 seconds: engineer quota versus current and building counters, construction-assist state, each engineer builder with its handle slots and live build-conditions result, primary factories per type with their guards, and the bonus-assistant picture (members, loans, examined/started/ended). Every engineer order is logged with its real batch `bp:min:max`, so "one at a time" is directly visible.
 - Read-only: no orders, RNG, waits, threads, counters or production changes. Bounded to 320 lines per army and one sample per base per 20 seconds.
 - Disabled by default, so nothing changes when the option stays off.
+- Install folder is `Campaign_AI_Overhaul`, as in every published release since v33. The diagnostic ZIP was briefly named after `Coop_AI_Mod`, which is the **original** mod this fork conflicts with; that name belongs to the historic builds of the original, not to this fork.
 
 #AIRTRACE1.0 (v44)
 - New opt-in `CAIO:DEBUG Air unit trace` (key `CoopAirUnitTrace`, off by default, requires CAIO:LOG Full and engineering/platoon diagnostics). It follows individual aircraft: the full expected template at order time, the ArmyPool membership at that moment, then every unit that actually enters the platoon, sampled every 10 simulation seconds with idle state, command queue count, owning platoon, position and age.

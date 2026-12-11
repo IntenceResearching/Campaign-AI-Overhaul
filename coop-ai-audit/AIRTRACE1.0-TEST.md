@@ -41,7 +41,7 @@
 ## Как включить
 
 1. Удалить прежнюю папку мода из `mods/` и распаковать
-   `downloads/Coop_AI_Mod-airtrace1.0-test.zip`. UID новый
+   `downloads/Campaign_AI_Overhaul-airtrace1.0-test.zip`. UID новый
    (`campaign_ai_overhaul_44`), имя в списке модов —
    `Campaign AI Overhaul [AIRTRACE1.0 TEST]`. Все участники должны поставить одинаковые
    файлы.

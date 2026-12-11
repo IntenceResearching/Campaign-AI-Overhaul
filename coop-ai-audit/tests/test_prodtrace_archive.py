@@ -14,12 +14,12 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-ZIP = ROOT / 'downloads/Coop_AI_Mod-prodtrace1.0-test.zip'
+ZIP = ROOT / 'downloads/Campaign_AI_Overhaul-prodtrace1.0-test.zip'
 V43 = ROOT / 'downloads/Campaign_AI_Overhaul-v43.zip'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/prodtrace-archive-manifest.json'
 SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/prodtrace1.0/Coop_AI_Mod'
 MODULE = ROOT / 'Coop_AI_Mod/lua/CoopProductionTrace.lua'
-NEW_PREFIX = 'Coop_AI_Mod/'
+NEW_PREFIX = 'Campaign_AI_Overhaul/'
 OLD_PREFIX = 'Campaign_AI_Overhaul/'
 NEW_MODULES = {'lua/CoopProductionTrace.lua', 'lua/CoopAirUnitTrace.lua'}
 TOUCHED = {'hook/lua/aibrains/campaign-ai.lua',
@@ -117,6 +117,16 @@ class ProdTraceArchiveTests(unittest.TestCase):
         lua.execute('Snapshot(brain)')
         self.assertEqual(lua.eval('#logs'), 1)
         self.assertIn('level=2', lua.eval('logs[1]'))
+
+    def test_install_folder_is_the_fork_not_the_original(self):
+        # The install folder must be Campaign_AI_Overhaul, matching the published
+        # releases and the user's mods/ directory. `Coop_AI_Mod` is the ORIGINAL
+        # mod this fork declares a conflict with - the historic
+        # Coop_AI_Mod-*-test.zip builds are that original, not this fork, so
+        # inheriting their folder name makes the fork look like the mod it blocks.
+        folders = {n.split('/')[0] for n in self.zip_entries}
+        self.assertEqual(folders, {'Campaign_AI_Overhaul'})
+        self.assertFalse([n for n in self.zip_entries if n.startswith('Coop_AI_Mod/')])
 
     def test_module_issues_no_orders(self):
         body = self.zip_entries[NEW_PREFIX + 'lua/CoopProductionTrace.lua'].decode()

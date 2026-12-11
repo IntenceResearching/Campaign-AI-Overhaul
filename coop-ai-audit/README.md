@@ -10,7 +10,8 @@
 | --- | --- | --- |
 | `Coop_AI_Mod/` | Сам мод — то, что попадает в ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` | нужен поставляемый код |
 | `downloads/Campaign_AI_Overhaul-vNN.zip` | Опубликованные сборки v33-v43, побайтово неизменяемые | нужен конкретный релиз |
-| `downloads/Coop_AI_Mod-*-test.zip` | Тестовые сборки (`-TEST` в имени мода), не публикуются в Vault | нужна проверка в игре |
+| `downloads/Campaign_AI_Overhaul-*-test.zip` | Тестовые сборки форка, папка `Campaign_AI_Overhaul`, не публикуются в Vault | нужна проверка в игре |
+| `downloads/Coop_AI_Mod-*-test.zip` | Исторические сборки **оригинала** Dhomie (`uid coop_ai_mod_v21`), не этого форка | нужна история |
 | `coop-ai-audit/` (здесь) | Документация: карта, `*-TEST.md` по сборкам, разборы логов | нужен контекст решения |
 | `coop-ai-audit/evidence/` | Игровые разборы, статические трассы, манифесты архивов (JSON) | нужно доказательство, а не вывод |
 | `coop-ai-audit/tests/` | 43 файла тестов: изолированные Lua-пробы, гейты архивов, проверка зависимостей, регрессии | что-то меняется в коде или релизе |
@@ -36,7 +37,7 @@
 ## 3. Как проверять
 
 ```bash
-python -m pytest coop-ai-audit/tests -q     # 387 passed, 18 skipped
+python -m pytest coop-ai-audit/tests -q     # 388 passed, 18 skipped
 ```
 
 18 skips — отсутствующая в этой среде замороженная игровая подложка. Тесты на

@@ -9,13 +9,13 @@ import hashlib, io, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'downloads/Coop_AI_Mod-airtrace1.0-test.zip'
+OUT = ROOT / 'downloads/Campaign_AI_Overhaul-airtrace1.0-test.zip'
 # AIRTRACE1.0 is a frozen snapshot: the directory is the input that produced this
 # build, not the current tree, so a later edit cannot silently change what was
 # tested in-game.
 SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/airtrace1.0/Coop_AI_Mod'
 SRC = SNAPSHOT
-PREFIX = 'Coop_AI_Mod/'
+PREFIX = 'Campaign_AI_Overhaul/'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/airtrace-archive-manifest.json'
 SKIP = {'.git', '__pycache__'}
 

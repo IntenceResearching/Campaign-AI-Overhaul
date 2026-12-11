@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # The build's input is frozen: the archive must reproduce from the snapshot, not
 # from whatever the tree looks like today.
 SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/airtrace1.0/Coop_AI_Mod'
-ZIP = ROOT / 'downloads/Coop_AI_Mod-airtrace1.0-test.zip'
+ZIP = ROOT / 'downloads/Campaign_AI_Overhaul-airtrace1.0-test.zip'
 V43 = ROOT / 'downloads/Campaign_AI_Overhaul-v43.zip'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/airtrace-archive-manifest.json'
-NEW_PREFIX = 'Coop_AI_Mod/'
+NEW_PREFIX = 'Campaign_AI_Overhaul/'
 OLD_PREFIX = 'Campaign_AI_Overhaul/'
 NEW_MODULE = 'lua/CoopAirUnitTrace.lua'
 # Files allowed to differ from v43 apart from the new module: the hook that calls

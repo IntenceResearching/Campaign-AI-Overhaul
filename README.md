@@ -15,7 +15,7 @@ This repository holds **two different things**, and they should not be confused:
 | --- | --- |
 | [`Coop_AI_Mod/`](Coop_AI_Mod) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
 | [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 43 test files. Not shipped with the mod |
-| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v43.zip`, byte-frozen, plus `Coop_AI_Mod-*-test.zip` diagnostic builds that are never published |
+| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v43.zip`, byte-frozen, plus `Campaign_AI_Overhaul-*-test.zip` diagnostic builds that are never published (`Coop_AI_Mod-*-test.zip` are historic builds of the original mod, not this fork) |
 
 Start with [`coop-ai-audit/README.md`](coop-ai-audit/README.md) - it is the map of the audit
 side. For the current build see
