@@ -12,7 +12,7 @@ local CoopDiag
 local CoopAssist
 local CoopCensus
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul_v34' then
+    if mod.uid == 'campaign_ai_overhaul' then
         CoopLife = import(mod.location .. '/lua/CoopAttackLifecycle.lua')
         CoopAssist = import(mod.location .. '/lua/CoopAssistDiagnostics.lua')
         CoopCensus = import(mod.location .. '/lua/CoopEngineerCensus.lua')
@@ -20,7 +20,7 @@ for _, mod in pairs(__active_mods or {}) do
         break
     end
 end
-assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul_v34 not found')
+assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul not found')
 local CampaignAIBrain = AIBrain
 
 --- A hook of the default FAF campaign AI brain with some modifications.

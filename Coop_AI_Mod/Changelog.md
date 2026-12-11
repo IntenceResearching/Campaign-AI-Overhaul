@@ -1,4 +1,11 @@
 Changelog
+#UIDCLEANUP1.0 (v40)
+- Mod UID changed from `campaign_ai_overhaul_v34` to `campaign_ai_overhaul`: the version is no longer baked into an identifier, so future releases never have to touch code references again.
+- All internal self-lookups through `__active_mods` follow the new UID (17 modules); the install folder `Campaign_AI_Overhaul`, the name and the `version` field are unchanged.
+- The old UID remains only where it must: `conflicts = { "coop_ai_mod_v21" }` still names the original mod, and the historical changelog entries keep their text.
+- Upgrading from a v39 folder: the client treats the new UID as a different mod, so remove the old `Campaign_AI_Overhaul` copy manually before installing v40, otherwise two AI mods can be enabled side by side.
+- Metadata and identifier only: game logic inside v40 is byte-identical to v39.
+
 #VAULTDESC1.0 (v39)
 - Mod description rewritten to what the FAF vault rules ask for, without repeating what the mod lacks: it opens with what the mod does, then states the license of the fork (MIT, inherited from Dhomie42's mod, with the hooked FAF/GPG game files kept under their own copyrights), an explicit AI-assistance disclosure ("AI disclosure: this fork was produced with extensive AI assistance" - an AI assistant took part in the analysis, code changes, audit documents and release packaging, while a human maintains the mod and reviews every change), full attribution of contributors and of the original mod, and the compatibility warning last.
 - No version, test marker or release counter in the name or the description; the version stays in the `version` field only.

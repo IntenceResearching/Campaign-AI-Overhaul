@@ -22,7 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v38.zip'
 OUT = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v39.zip'
-SRC = ROOT / 'Coop_AI_Mod'
+# Every v39 input is frozen: later releases keep editing mod_info.lua (v40 changed
+# the UID and the version), the patched module and the changelog, so the v39 build
+# must read its own fixtures instead of the live tree to stay reproducible.
+FROZEN = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v39'
 EXPECTED_BASE_SHA = 'f95abd408d3210e145fa42d80b512e9e45511c9a98e310f1287714a06af2205c'
 PREFIX = 'Campaign_AI_Overhaul/'
 # Game logic that changed in v39 (everything else stays byte-identical to v38).
@@ -42,15 +45,15 @@ def build():
     assert before and all(n.startswith(PREFIX) for n in before)
     after = dict(before)
     for rel in LOGIC:
-        after[PREFIX + rel] = (SRC / rel).read_bytes()
-    after[PREFIX + 'mod_info.lua'] = (SRC / 'mod_info.lua').read_bytes()
+        after[PREFIX + rel] = (FROZEN / Path(rel).name).read_bytes()
+    after[PREFIX + 'mod_info.lua'] = (FROZEN / 'mod_info.lua').read_bytes()
     name = PREFIX + 'Changelog.md'
-    source = (SRC / 'Changelog.md').read_text()
-    section = source.split('#VAULTDESC1.0 (v39)\n', 1)[1].rstrip('\n')
-    section = section.split('\n\n#', 1)[0] + '\n\n#STRUCTUREFACTORYSKIP1.1 (v39)' \
-        + source.split('#STRUCTUREFACTORYSKIP1.1 (v39)', 1)[1].split('\n\n#', 1)[0].rstrip('\n')
-    after[name] = before[name].decode().replace(
-        'Changelog\n', 'Changelog\n#VAULTDESC1.0 (v39)\n' + section + '\n', 1).encode()
+    # The released changelog of v39 is frozen as-is: rebuilding it from the v38
+    # entries would have to re-parse the live file that v40 keeps extending.
+    changelog = (FROZEN / 'Changelog.md').read_bytes()
+    assert changelog.startswith(b'Changelog\n#VAULTDESC1.0 (v39)\n')
+    assert b'#STRUCTUREFACTORYSKIP1.1 (v39)' in changelog
+    after[name] = changelog
     changed = sorted(n for n in after if after[n] != before[n])
     assert set(changed) == {PREFIX + rel for rel in LOGIC + ['mod_info.lua', 'Changelog.md']}
     output = io.BytesIO()

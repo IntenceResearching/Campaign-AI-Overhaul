@@ -3,14 +3,14 @@ local CoopLife
 local CoopDiag
 local CoopPressure
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul_v34' then
+    if mod.uid == 'campaign_ai_overhaul' then
         CoopLife = import(mod.location .. '/lua/CoopAttackLifecycle.lua')
         CoopDiag = import(mod.location .. '/lua/CoopAIDiagnostics.lua')
         CoopPressure = import(mod.location .. '/lua/CoopAttackPressure.lua')
         break
     end
 end
-assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul_v34 not found')
+assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul not found')
 local Utilities = import("/lua/utilities.lua")
 
 -------------------------------------------------------------------------------------------------------------------------

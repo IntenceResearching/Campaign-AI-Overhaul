@@ -10,7 +10,7 @@ local function ResolveModule()
     if CAIOResolve ~= nil then return CAIOResolve or nil end
     CAIOResolve = false
     for _, mod in pairs(__active_mods or {}) do
-        if mod.uid == 'campaign_ai_overhaul_v34' then
+        if mod.uid == 'campaign_ai_overhaul' then
             local ok, module = pcall(import, mod.location .. '/lua/CAIOResolve.lua')
             if ok and type(module) == 'table' then CAIOResolve = module end
             break

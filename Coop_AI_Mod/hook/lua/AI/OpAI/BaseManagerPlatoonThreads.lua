@@ -3,14 +3,14 @@ local CoopDiag
 local CoopAssist
 local CoopBonusFactoryEngineers
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul_v34' then
+    if mod.uid == 'campaign_ai_overhaul' then
         CoopAssist = import(mod.location .. '/lua/CoopAssistDiagnostics.lua')
         CoopDiag = import(mod.location .. '/lua/CoopAIDiagnostics.lua')
         CoopBonusFactoryEngineers = import(mod.location .. '/lua/CoopBonusFactoryEngineers.lua')
         break
     end
 end
-assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul_v34 not found')
+assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul not found')
 assert(CoopBonusFactoryEngineers, 'Coop bonus factory engineers module not found')
 ------------------------------------------------------------------------------
 -- File     :  /cdimage/lua/ai/opai/BaseManagerPlatoonThreads.lua

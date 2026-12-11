@@ -358,8 +358,8 @@ class StructureAdmissionFixTests(unittest.TestCase):
     def test_english_metadata_and_uid_preserve_requested_credits(self):
         lua=fixed_runtime();lua.execute((MOD/'mod_info.lua').read_text())
         self.assertEqual(lua.globals().name,'Campaign AI Overhaul')
-        self.assertEqual(lua.globals().uid,'campaign_ai_overhaul_v34')
-        self.assertEqual(lua.globals().version,39)
+        self.assertEqual(lua.globals().uid,'campaign_ai_overhaul')
+        self.assertEqual(lua.globals().version,40)
         for text in ['Dhomie42','power526 (Discord) / MacJoystick (FAF)',
                      'AI disclosure: this fork was produced with extensive AI assistance']:
             self.assertIn(text,lua.globals().description)

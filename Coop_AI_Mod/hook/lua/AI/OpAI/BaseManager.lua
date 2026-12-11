@@ -113,7 +113,7 @@ BaseManager = Class(BaseManagerTemplate) {
         -- migration is handled independently for all standard structure upgrades.
         do
             for _, mod in pairs(__active_mods or {}) do
-                if mod.uid == 'campaign_ai_overhaul_v34' then
+                if mod.uid == 'campaign_ai_overhaul' then
                     pcall(function()
                         import(mod.location .. '/lua/CAIOResolve.lua').Apply()
                     end)
@@ -190,7 +190,7 @@ BaseManager = Class(BaseManagerTemplate) {
         -- manager-owned thread is disposed with its normal Trash bag.
         if not self.CoopStructureAutoUpgradeThread then
             for _, mod in pairs(__active_mods or {}) do
-                if mod.uid == 'campaign_ai_overhaul_v34' then
+                if mod.uid == 'campaign_ai_overhaul' then
                     local upgrades = import(mod.location .. '/lua/CoopStructureAutoUpgrade.lua')
                     self.CoopStructureAutoPolicy = upgrades
                     self.CoopStructureAutoUpgradeThread = self:ForkThread(upgrades.Worker)
@@ -205,7 +205,7 @@ BaseManager = Class(BaseManagerTemplate) {
     SetTotalEngineerCount = function(self, num)
         do
             for _, mod in pairs(__active_mods or {}) do
-                if mod.uid == 'campaign_ai_overhaul_v34' then
+                if mod.uid == 'campaign_ai_overhaul' then
                     pcall(function()
                         import(mod.location .. '/lua/CAIOResolve.lua').Apply()
                     end)

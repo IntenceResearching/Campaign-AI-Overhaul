@@ -2,7 +2,7 @@
 -- delegating, so Unit.OnStopBuild is not an order oracle. No faction-specific code.
 local CoopReplacement
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul_v34' then
+    if mod.uid == 'campaign_ai_overhaul' then
         CoopReplacement = import(mod.location .. '/lua/CoopUnitReplacement.lua')
         break
     end

@@ -173,7 +173,7 @@ class LogLevelTests(unittest.TestCase):
         replacement = lua.execute((MOD / 'lua/CoopUnitReplacement.lua').read_text())
         lua.globals().replacement = replacement
         lua.execute("import=function(p) if p=='/mods/test/lua/CoopUnitReplacement.lua' then return replacement end; return resolve end")
-        lua.execute('__active_mods={{uid="campaign_ai_overhaul_v34",location="/mods/test"}}')
+        lua.execute('__active_mods={{uid="campaign_ai_overhaul",location="/mods/test"}}')
         lua.execute('''
             old={EntityId=1,UnitId='old',CoopReplacementObservers={}}; new={EntityId=2,UnitId='new'}
             replacement.NotifyUpgradeComplete(old,new)
@@ -226,14 +226,12 @@ class ArchiveBuildTests(unittest.TestCase):
 
     def test_parity_with_frozen_inputs(self):
         fixture_dir = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v37'
-        # Metadata and the structure auto-upgrade module are frozen at v37 (v38
-        # rewrote the metadata, v39 fixed the module); other files still track
-        # the live source tree.
-        frozen = {'mod_info.lua', 'Changelog.md', 'lua/CoopStructureAutoUpgrade.lua'}
+        # v37 is immutable, so every input is compared with its frozen fixture:
+        # later releases rewrote the metadata, the module and the UID that all of
+        # these files carry.
         with zipfile.ZipFile(V37) as new:
             for rel in self.changed:
-                expected = (fixture_dir / Path(rel).name).read_bytes() if rel in frozen \
-                    else (MOD / rel).read_bytes()
+                expected = (fixture_dir / Path(rel).name).read_bytes()
                 self.assertEqual(new.read('Campaign_AI_Overhaul/' + rel), expected, rel)
 
 

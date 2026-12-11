@@ -121,10 +121,10 @@ class DiagnosticsTests(unittest.TestCase):
                     lua = LuaRuntime()
                     text = (MOD / name).read_text()
                     start = text.index('local CoopDiag\n')
-                    marker = "assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul_v34 not found')"
+                    marker = "assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul not found')"
                     end = text.index(marker) + len(marker)
                     lua.execute("__active_mods={{uid='unrelated',location='/mods/other'},"
-                                "{uid='campaign_ai_overhaul_v34',location='/mods/" + folder + "'}}; "
+                                "{uid='campaign_ai_overhaul',location='/mods/" + folder + "'}}; "
                                 "importedPaths={}; import=function(path) importedPaths[path]=true; return {} end")
                     lua.execute(text[start:end])
                     self.assertTrue(lua.globals().importedPaths['/mods/' + folder + '/lua/CoopAIDiagnostics.lua'])

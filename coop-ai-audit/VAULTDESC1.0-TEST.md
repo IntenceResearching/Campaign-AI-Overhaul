@@ -5,7 +5,9 @@
 приказа; (2) описание мода приведено к правилам FAF Vault.
 
 Артефакт: `downloads/Campaign_AI_Overhaul-v39.zip`
-(194 596 B, SHA-256 `0901de0dee1d6e273d8ef6a3bf311672822eb519bbf69fa615beac19f0945d2f`).
+(194 852 B, SHA-256 `f542b1d06420d4267f8dcc9bd978e3683208f5276901ebc78e66a0a154296c2c`).
+Сборка заморожена: `mod_info.lua`, `Changelog.md` и правленый модуль читаются из
+`tests/fixtures/releases/v39/`, поэтому пересборка даёт тот же SHA и после v40.
 UID `campaign_ai_overhaul_v34`, папка установки `Campaign_AI_Overhaul` не менялись.
 Опубликованные v30-v38 побайтово не изменяются (SHA v37/v38 перепроверяются в тестах).
 
@@ -68,7 +70,8 @@ duplicates»). Тот же MIT лежит в его собственных сб�
 
 ## 3. Проверки
 
-- `python -m pytest coop-ai-audit/tests -q` → **306 passed, 18 skipped**
+- `python -m pytest coop-ai-audit/tests -q` → **306 passed, 18 skipped** на момент
+  выпуска v39; после v40 весь набор даёт 313 passed (см. [UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md))
   (18 skips — отсутствующая в этой среде замороженная игровая подложка, как и раньше).
 - Новый `tests/test_vaultdesc_archive.py` (6 тестов): состав v39 (ровно три записи),
   неизменность v38, воспроизводимость и манифест, правила Vault для имени/описания,

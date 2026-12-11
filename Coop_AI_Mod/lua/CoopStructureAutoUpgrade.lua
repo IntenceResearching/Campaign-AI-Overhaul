@@ -3,7 +3,7 @@
 local Replacement
 local CAIOResolve
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul_v34' then
+    if mod.uid == 'campaign_ai_overhaul' then
         Replacement = import(mod.location .. '/lua/CoopUnitReplacement.lua')
         pcall(function() CAIOResolve = import(mod.location .. '/lua/CAIOResolve.lua') end)
         break

@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MOD = ROOT / 'Coop_AI_Mod'
 V38 = ROOT / 'downloads/Campaign_AI_Overhaul-v38.zip'
 V39 = ROOT / 'downloads/Campaign_AI_Overhaul-v39.zip'
+FROZEN = ROOT / 'coop-ai-audit/tests/fixtures/releases/v39'
 
 EXPECTED_V38_SHA = 'f95abd408d3210e145fa42d80b512e9e45511c9a98e310f1287714a06af2205c'
 
@@ -103,10 +104,12 @@ class VaultDescArchiveTests(unittest.TestCase):
                           description)
             self.assertIn('conflicts = { "coop_ai_mod_v21" }', meta)
 
-    def test_fix_ships_in_the_archive_and_matches_source(self):
+    def test_fix_ships_in_the_archive_and_matches_frozen_v39_input(self):
         with zipfile.ZipFile(io.BytesIO(self.result)) as new:
             shipped = new.read('Campaign_AI_Overhaul/lua/CoopStructureAutoUpgrade.lua')
-            self.assertEqual(shipped, (MOD / 'lua/CoopStructureAutoUpgrade.lua').read_bytes())
+            # v39 is immutable: it is compared with its own frozen fixture, not
+            # with the live tree (v40 changed the UID identifier in the module).
+            self.assertEqual(shipped, (FROZEN / 'CoopStructureAutoUpgrade.lua').read_bytes())
             source = shipped.decode()
             # Factory upgrades must not latch the non-factory pass any more.
             self.assertIn('and not EntityCategoryContains(categories.FACTORY, unit) then', source)
