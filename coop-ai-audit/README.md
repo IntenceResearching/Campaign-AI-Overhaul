@@ -35,7 +35,7 @@
 ## 3. Как проверять
 
 ```bash
-python -m pytest coop-ai-audit/tests -q     # 364 passed, 18 skipped
+python -m pytest coop-ai-audit/tests -q     # 365 passed, 18 skipped
 ```
 
 18 skips — отсутствующая в этой среде замороженная игровая подложка. Тесты на
