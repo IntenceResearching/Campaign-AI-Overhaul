@@ -41,7 +41,7 @@
 ## Как включить
 
 1. Удалить прежнюю папку мода из `mods/`, распаковать
-   `downloads/Coop_AI_Mod-prodtrace1.0-test.zip`. UID новый
+   `downloads/Campaign_AI_Overhaul-prodtrace1.0-test.zip`. UID новый
    (`campaign_ai_overhaul_45`), имя — `Campaign AI Overhaul [PRODTRACE1.0 TEST]`.
    Всем участникам — одинаковые файлы.
 2. В лобби: `CAIO:LOG` = **Compact** достаточно. Для этой сборки Full **не нужен**.

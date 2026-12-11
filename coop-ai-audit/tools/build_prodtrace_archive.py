@@ -4,8 +4,10 @@ Kept separate from the AIRTRACE1.0 builder for the same reason the releases are:
 a published/delivered build must stay byte-reproducible after the tree moves on.
 Inputs are the frozen snapshot in coop-ai-audit/fixtures/prodtrace1.0/.
 
-Same naming rule as the historic `Coop_AI_Mod-*-test.zip` builds: the folder stays
-`Coop_AI_Mod` and the TEST marker lives in `name`/`description`.
+The install folder is `Campaign_AI_Overhaul`, matching the published releases since
+v33 and the user's actual mods/ directory. It is NOT `Coop_AI_Mod`: that is the
+original mod this one conflicts with, and the historic `Coop_AI_Mod-*-test.zip`
+builds were that original, not this fork.
 """
 import hashlib
 import io
@@ -15,9 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/prodtrace1.0/Coop_AI_Mod'
-OUT = ROOT / 'downloads/Coop_AI_Mod-prodtrace1.0-test.zip'
+OUT = ROOT / 'downloads/Campaign_AI_Overhaul-prodtrace1.0-test.zip'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/prodtrace-archive-manifest.json'
-PREFIX = 'Coop_AI_Mod/'
+PREFIX = 'Campaign_AI_Overhaul/'
 SKIP = {'.git', '__pycache__'}
 
 
