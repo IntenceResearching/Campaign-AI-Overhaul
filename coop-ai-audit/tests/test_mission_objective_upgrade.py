@@ -267,7 +267,7 @@ class MissionObjectiveUpgradeTests(unittest.TestCase):
         lua = LuaRuntime()
         lua.execute("import=function() return {} end")
         top = BM[:BM.index('---@class BaseManager')]
-        lua.execute(adapt(top) + '\nMakeBonusTemplate=CreateSingleBonusEngineerTemplate')
+        lua.execute(adapt(top) + '\nMakeBonusTemplate=CreateBonusEngineerTemplate')
         lua.execute('''
             original={'Engineers','None',{'xsl0105',1,3,'Support','None'}}
             local manager={CreateEngineerPlatoonTemplate=function() return original end}

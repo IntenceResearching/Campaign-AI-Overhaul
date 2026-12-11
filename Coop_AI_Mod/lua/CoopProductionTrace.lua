@@ -201,7 +201,8 @@ local function TraceBonus(brain, baseName, manager)
         .. ' loans=' .. loans .. ' pending_tiers=' .. planned
         .. ' worker=' .. Bool(state.worker ~= nil)
         .. ' examined=' .. tostring(stats.examined) .. ' started=' .. tostring(stats.started)
-        .. ' ended=' .. tostring(stats.ended) .. ' guard_orders=' .. tostring(stats.guardOrders))
+        .. ' ended=' .. tostring(stats.ended) .. ' guard_orders=' .. tostring(stats.guardOrders)
+        .. ' adopted=' .. tostring(stats.adopted or 0) .. ' batches=' .. tostring(stats.batches or 0))
 end
 
 -- Called when PBM actually orders something. At Compact only engineer orders are

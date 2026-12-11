@@ -15,13 +15,16 @@
 local BaseManagerTemplate = BaseManager
 local Factions = import('/lua/factions.lua').Factions
 
--- Bonus factory assistants are consumed by an adopter that expects one unit.
--- Clone the stock template and narrow only this PBM builder; do not change the
--- shared CreateEngineerPlatoonTemplate used by ordinary BaseManager engineers.
-local function CreateSingleBonusEngineerTemplate(baseManager, techLevel)
+-- Bonus factory assistants are ordered as one engineer per eligible factory, so
+-- a single PBM order staffs every idle factory instead of trickling one unit per
+-- cycle. That is the stock PBM "one per factory" mode: a negative minimum makes
+-- PBMBuildNumFactories rewrite the maximum at order time from the factories that
+-- can actually build the engineer. Clone the template and change only the copy;
+-- the shared CreateEngineerPlatoonTemplate for ordinary engineers is untouched.
+local function CreateBonusEngineerTemplate(baseManager, techLevel)
     local template = baseManager:CreateEngineerPlatoonTemplate(techLevel)
     if type(template) ~= 'table' or type(template[3]) ~= 'table'
-        or type(template[3][3]) ~= 'number' then
+        or type(template[3][2]) ~= 'number' or type(template[3][3]) ~= 'number' then
         error('Unexpected engineer platoon template for bonus factory assistant')
     end
 
@@ -33,6 +36,8 @@ local function CreateSingleBonusEngineerTemplate(baseManager, techLevel)
     for key, value in pairs(template[3]) do
         copy[3][key] = value
     end
+    -- min = -1: one engineer per compatible factory, resolved by PBM per order.
+    copy[3][2] = -1
     copy[3][3] = 1
     return copy
 end
@@ -839,11 +844,13 @@ BaseManager = Class(BaseManagerTemplate) {
         -- Bonus factory assistants are actual PBM-built engineers, not part of
         -- the mission's EngineerQuantity or permanent-assist counters. They are
         -- built only after the normal BaseManager quota is fully covered.
+        -- The batch size is not decided here: min=-1 lets PBM resolve it per
+        -- order from the factories that can actually build the engineer.
         for i = 1, 3 do
             for _, pType in { 'Air', 'Land', 'Sea' } do
                 defaultBuilder = {
                     BuilderName = 'CoopBonusFactoryEngineer_T' .. i .. '_' .. pType .. '_' .. self.BaseName,
-                    PlatoonTemplate = CreateSingleBonusEngineerTemplate(self, i),
+                    PlatoonTemplate = CreateBonusEngineerTemplate(self, i),
                     Priority = 100 * i,
                     PlatoonType = pType,
                     RequiresConstruction = true,

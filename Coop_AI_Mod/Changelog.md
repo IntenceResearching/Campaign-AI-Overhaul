@@ -1,4 +1,12 @@
 Changelog
+#FACTORYBATCH1.0 (v47)
+- Bonus factory engineers are now ordered **one per eligible factory** instead of one at a time. `game_28251332` showed 21 orders between t=104 and t=367, every one of them from the air factory at `T3_Air`, while the land factory sat behind a queue of 7.9 and never received an order. Eight registered factories were being staffed by a single builder issuing a single unit per 10-second PBM pass, so the order rate was the bottleneck, not the engineer quota (which was full at 20/20).
+- The order now uses the stock PBM "one per factory" mode: the bonus template sets `min = -1`, and `PBMBuildNumFactories` resolves the size at order time from the factories that can actually build that engineer. A T2/T3 factory counts for a T1 order; a T1 factory never counts for a T3 order. The shared `CreateEngineerPlatoonTemplate` used by ordinary BaseManager engineers is untouched (`min=1, max=5`).
+- A batch arrives as N units in one platoon, so `AdoptPlatoon` was rewritten to adopt each engineer individually instead of disbanding anything that is not exactly one unit. Each adopted engineer still gets its own home factory, member slot, death trigger and assistant thread, so the bonus pool stays separate from `CurrentEngineerCount` and `PermanentAssisters` as before.
+- Fixed a pile-up bug the batch would otherwise have created: `CountAssigned` counted only registered helpers and ignored the units from the same batch, so every unit of a batch chose the same least-loaded factory. Batch units now see the ones already placed for that order (`CountAssigned(..., batch)`), and no factory can exceed `CoopFactoryEngineerAssist`.
+- Order size is bounded by the option limit, so the batch can never request more than the per-factory cap admits.
+- No production, quota, priority or timing behaviour changed beyond the order size and its distribution. Everything else is the same code path.
+
 #PRODTRACE1.1 (v46)
 - Re-release of the production trace to pick up the `LocationType` fix. PRODTRACE1.0 (v45) as first played in game_28251274 looked up each base by the array index, so `manager` was nil for every base: the quota line printed `missing=manager`, `bonus` printed `state=absent`, and `PBMGetAllFactories` got `1` instead of a base name. All per-base data in that log was lost, not absent in the game. v46 reads the base name from `location.LocationType` and logs `missing=location_type` if it is truly absent.
 - No other change: same log level (Compact works), same bounds, same options.

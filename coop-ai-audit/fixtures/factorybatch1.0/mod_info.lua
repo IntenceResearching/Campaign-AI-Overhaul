@@ -1,0 +1,12 @@
+name = "Campaign AI Overhaul"
+uid = "campaign_ai_overhaul_47"
+version = 47
+copyright = "MIT License"
+description = "Campaign AI Overhaul improves the AI of cooperative campaign missions: engineers are matched to each base's needs, platoons are more aggressive, and the campaign AI reacts faster. It is a fork of the original Coop AI Adjustments by Dhomie42 (Grandpa Sawyer) and keeps that mod's MIT License for the fork's own code, with the fork's changes under Copyright (c) 2026 Editor+; the FAF game files it hooks stay under their original copyrights (Gas Powered Games / FAF). AI disclosure: this fork was produced with extensive AI assistance - an AI coding assistant took part in the analysis, the code changes, the audit documents and the release packaging, while a human maintains the mod and reviews every change. Attribution: original mod and most of the design by Dhomie42; further development by power526 (Discord) / MacJoystick (FAF) with AI assistance. Compatibility: WARNING - do not enable this mod together with the original Coop AI Adjustments by Dhomie42. Running both at once is untested and may cause errors or even prevent the game from starting."
+author = "MacJoystick"
+selectable = true
+enabled = true
+exclusive = false
+ui_only = false
+conflicts = { "coop_ai_mod_v21" }
+requires = {}
