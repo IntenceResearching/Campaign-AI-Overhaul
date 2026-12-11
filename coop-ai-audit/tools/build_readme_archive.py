@@ -51,10 +51,10 @@ def build():
         before = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
     assert before and all(n.startswith(PREFIX) for n in before)
 
-    live = (SRC / 'README.md').read_bytes()
+    # Historical release: the frozen fixture is the only input. The live tree
+    # legitimately moves on in later releases, so it is never compared here -
+    # v41 must stay byte-reproducible no matter what v42+ does to README.md.
     frozen = (FROZEN / 'README.md').read_bytes()
-    if live != frozen:
-        raise SystemExit('Live Coop_AI_Mod/README.md differs from the frozen v41 fixture')
     # The shipped README must not carry the imported placeholder identity.
     text = frozen.decode()
     assert 'FAF-Campaign-Experiments' not in text
@@ -65,22 +65,23 @@ def build():
     after = dict(before)
     after[README] = frozen
 
-    live_meta = (SRC / 'mod_info.lua').read_text()
-    assert 'version = 41' in live_meta
+    # Frozen metadata, not the live file: v42+ keeps editing mod_info.lua and the
+    # changelog, and this release must stay byte-reproducible regardless.
+    meta = (FROZEN / 'mod_info.lua').read_bytes()
+    meta_text = meta.decode()
+    if not meta_text.startswith('name = "Campaign AI Overhaul"\n'):
+        raise SystemExit('Unexpected v41 metadata head')
     old_meta = before[META].decode()
     old_fields = [line for line in old_meta.splitlines() if not line.startswith('version = ')]
-    new_fields = [line for line in live_meta.splitlines() if not line.startswith('version = ')]
+    new_fields = [line for line in meta_text.splitlines() if not line.startswith('version = ')]
     if old_fields != new_fields:
-        raise SystemExit('mod_info.lua changed beyond the version field')
-    after[META] = live_meta.encode()
+        raise SystemExit('v41 metadata changed beyond the version field')
+    after[META] = meta
 
     # Changelog: the v41 section is prepended, the rest of the history is kept
     # verbatim. The section text itself is frozen, so later releases that keep
     # appending to the live changelog cannot change the v41 archive.
     section = (FROZEN / 'ChangelogSection.md').read_text().rstrip('\n')
-    live_changelog = (SRC / 'Changelog.md').read_text()
-    if live_changelog.split(SECTION + '\n', 1)[1].split('\n\n#', 1)[0].rstrip('\n') != section:
-        raise SystemExit('Live changelog v41 section differs from the frozen fixture')
     old_changelog = before[CHANGELOG].decode()
     if not old_changelog.startswith('Changelog\n#UIDCLEANUP1.0 (v40)\n'):
         raise SystemExit('Unexpected v40 changelog head')

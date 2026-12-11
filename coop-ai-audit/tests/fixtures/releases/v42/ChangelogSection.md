@@ -1,0 +1,4 @@
+- `LICENSE` now names both copyright holders: Dhomie (2023, original Coop AI Adjustments) and Editor+ (2026, fork changes). It is still one MIT licence text, not a second licence or a licence choice; the original mod's notice is kept because the MIT terms require it to travel with the code.
+- The mod description says the same, and `LICENSE` at the repository root is now byte-identical to the shipped one, so the repository banner and the package no longer disagree about who holds the copyright.
+- Documentation and metadata only: no Lua file and no game logic changes relative to v41.
+- Same UID (`campaign_ai_overhaul`) and same install folder, so v42 replaces v41 in place.
