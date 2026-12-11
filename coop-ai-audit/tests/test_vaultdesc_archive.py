@@ -87,9 +87,13 @@ class VaultDescArchiveTests(unittest.TestCase):
                           description)
             # Full attribution of the original mod, contributors and included content.
             for text in ['It is a fork of the original Coop AI Adjustments by Dhomie42',
-                         'Dhomie42', 'power526 (Discord) / MacJoystick (FAF)',
-                         'MIT License']:
+                         'Dhomie42 (Grandpa Sawyer)',
+                         'keeps that mod\'s MIT License for the fork\'s own code',
+                         'Gas Powered Games / FAF',
+                         'power526 (Discord) / MacJoystick (FAF)']:
                 self.assertIn(text, description)
+            # The fork must not claim a license over the hooked FAF/GPG files.
+            self.assertNotIn('follows the same MIT License', description)
             # Temporary test markers must not leak into vault metadata.
             self.assertNotIn('TEST', description)
             self.assertNotIn('v39', description)

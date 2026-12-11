@@ -2,8 +2,8 @@
   "release": "VAULTDESC1.0 + STRUCTUREFACTORYSKIP1.1 v39",
   "baseline": "CONFLICTWARN1.0 v38",
   "baseline_sha256": "f95abd408d3210e145fa42d80b512e9e45511c9a98e310f1287714a06af2205c",
-  "output_sha256": "0901de0dee1d6e273d8ef6a3bf311672822eb519bbf69fa615beac19f0945d2f",
-  "output_bytes": 194596,
+  "output_sha256": "f542b1d06420d4267f8dcc9bd978e3683208f5276901ebc78e66a0a154296c2c",
+  "output_bytes": 194852,
   "changed_entries": [
     "Campaign_AI_Overhaul/Changelog.md",
     "Campaign_AI_Overhaul/lua/CoopStructureAutoUpgrade.lua",
@@ -12,7 +12,7 @@
   "entries": {
     "Campaign_AI_Overhaul/Changelog.md": {
       "baseline": "ccdce299baf54032896529086ce1f22bc0158f87d5cfa75bbd6cc8f50485b608",
-      "output": "bf820a3ef15cb7554d138166c1d118b37570a54e3653a39bbf3ad3d4033f9b89"
+      "output": "71cd3d6955d7ca509a05f27a55025cc27ea3b4d53d87f64dceffc047dbf227bb"
     },
     "Campaign_AI_Overhaul/LICENSE": {
       "baseline": "4897a66191b48d09da1d27899ad7b2075ff8a5a420a11d13afa91695dd47c403",
@@ -264,7 +264,7 @@
     },
     "Campaign_AI_Overhaul/mod_info.lua": {
       "baseline": "f0e0853f394b7a2ee3bacdf808dcf64583778e4f46d3aae4e99b73a48058d2e3",
-      "output": "f9768cb8614d2250884be2a65c6f8cf1d22043400edfeb2ba75c82d164d8fdc4"
+      "output": "1cad85a7e7b8f9125b2957571a72c2fd6e0b4adf9bd0f76e0b6ddf8dc4d5b4d5"
     }
   }
 }

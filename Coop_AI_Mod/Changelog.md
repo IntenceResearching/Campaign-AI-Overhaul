@@ -1,7 +1,8 @@
 Changelog
 #VAULTDESC1.0 (v39)
-- Mod description rewritten to what the FAF vault rules ask for, without repeating what the mod lacks: it opens with what the mod does, then states the MIT license of the fork, an explicit AI-assistance disclosure ("AI disclosure: this fork was produced with extensive AI assistance" - an AI assistant took part in the analysis, code changes, audit documents and release packaging, while a human maintains the mod and reviews every change), full attribution of contributors and of the original mod, and the compatibility warning last.
+- Mod description rewritten to what the FAF vault rules ask for, without repeating what the mod lacks: it opens with what the mod does, then states the license of the fork (MIT, inherited from Dhomie42's mod, with the hooked FAF/GPG game files kept under their own copyrights), an explicit AI-assistance disclosure ("AI disclosure: this fork was produced with extensive AI assistance" - an AI assistant took part in the analysis, code changes, audit documents and release packaging, while a human maintains the mod and reviews every change), full attribution of contributors and of the original mod, and the compatibility warning last.
 - No version, test marker or release counter in the name or the description; the version stays in the `version` field only.
+- License wording follows the original author's own statement: Dhomie42 (Grandpa Sawyer) confirmed the Coop AI Adjustments mod is MIT licensed (Discord, 2026-12-09); his builds carry the same `LICENSE` and `copyright = "MIT License"` since v21. The fork does not claim a license over the hooked FAF/GPG game files.
 - Metadata part of v39 is the description only; the same archive also carries the #STRUCTUREFACTORYSKIP1.1 gameplay fix, which is the only module that changed relative to v38.
 
 #STRUCTUREFACTORYSKIP1.1 (v39)
