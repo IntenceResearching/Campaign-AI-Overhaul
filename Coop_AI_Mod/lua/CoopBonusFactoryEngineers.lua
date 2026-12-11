@@ -80,6 +80,8 @@ local function State(manager)
     state.memberSlots = state.memberSlots or {}
     state.freeSlots = state.freeSlots or {}
     state.loanStats = state.loanStats or { examined = 0, started = 0, ended = 0, guardOrders = 0 }
+    state.loanStats.adopted = state.loanStats.adopted or 0
+    state.loanStats.batches = state.loanStats.batches or 0
     return state
 end
 
@@ -127,9 +129,12 @@ local function ClearStalePending(manager, techLevel)
     end
 end
 
-local function CountAssigned(manager, factory, exceptTech)
+-- `batch` is the number of units from the current order that already claimed
+-- this factory. Without it every unit of one batch would see the same count and
+-- land on the same factory, which is exactly the pile-up this order avoids.
+local function CountAssigned(manager, factory, exceptTech, batch)
     local state = State(manager)
-    local count = 0
+    local count = batch or 0
     for unit, target in pairs(state.helpers) do
         if not unit.Dead and target == factory then count = count + 1 end
     end
@@ -139,14 +144,14 @@ local function CountAssigned(manager, factory, exceptTech)
     return count
 end
 
-local function CandidateFactory(manager, techLevel, limit, exceptTech)
+local function CandidateFactory(manager, techLevel, limit, exceptTech, batch)
     local factories = Factories(manager)
     if not factories then return nil end
     local best, bestCount, bestId
     for _, factory in pairs(factories) do
         if IsBaseFactory(factory) and FactoryTech(factory) == techLevel
             and not (factory.IsUnitState and factory:IsUnitState('Upgrading')) then
-            local count = CountAssigned(manager, factory, exceptTech)
+            local count = CountAssigned(manager, factory, exceptTech, batch)
             if count < limit then
                 local id = factory.EntityId or 0
                 if not best or count < bestCount or (count == bestCount and id < bestId) then
@@ -616,55 +621,94 @@ end
 
 -- The constructed unit is separated from PBM's production platoon and never
 -- enters the normal BaseManager engineer counters or permanent-assist registry.
+-- PBM hands the whole requested batch to this thread once the group forms, so a
+-- batch of N arrives as N units in one platoon. Every unit is adopted on its own
+-- (own home, own member slot, own assistant thread) exactly as the historical
+-- single-unit order was; the platoon itself is never kept as a brigade.
+-- Returns the number of adopted units.
 function AdoptPlatoon(platoon)
     local brain = platoon:GetBrain()
     local data = platoon.PlatoonData or {}
     local baseName = data.BaseName
     local techLevel = tonumber(data.TechLevel)
     local manager = Manager(brain, baseName)
-    local units = platoon:GetPlatoonUnits()
-    if not manager or not techLevel or table.getn(units) ~= 1
-        or not EntityCategoryContains(categories.ENGINEER, units[1])
-        or FactoryTech(units[1]) ~= techLevel then
-        if manager and techLevel then State(manager).pending[techLevel] = nil end
+    local units = platoon:GetPlatoonUnits() or {}
+    if not manager or not techLevel then
         brain:DisbandPlatoon(platoon)
-        return
+        return 0
     end
 
     local state = State(manager)
     local pending = state.pending[techLevel]
+    -- One order produced this batch: consume its reservation once, not per unit.
     state.pending[techLevel] = nil
-    local target
-    if pending and ValidRecipient(manager, pending.factory, techLevel)
-        and CountAssigned(manager, pending.factory, nil) < OptionLimit() then
-        target = pending.factory
-    end
-    if not target then
-        target = CandidateFactory(manager, techLevel, OptionLimit(), nil)
-    end
-    if not target or OptionLimit() <= 0 or not StaffReady(manager) then
-        brain:DisbandPlatoon(platoon)
-        return
+
+    local adopted = 0
+    local kept = {}
+    -- Per-factory tally for THIS batch only. Passing it into the count makes each
+    -- unit in the batch see the ones already placed, so the batch spreads out
+    -- instead of every unit choosing the same least-loaded factory.
+    local claimed = {}
+    for _, unit in ipairs(units) do
+        if unit and not unit.Dead and EntityCategoryContains(categories.ENGINEER, unit)
+            and FactoryTech(unit) == techLevel and OptionLimit() > 0 and StaffReady(manager) then
+            local target
+            if pending and ValidRecipient(manager, pending.factory, techLevel)
+                and CountAssigned(manager, pending.factory, nil, claimed[pending.factory]) < OptionLimit() then
+                target = pending.factory
+            end
+            if not target then
+                local best, bestCount
+                for _, factory in pairs(Factories(manager) or {}) do
+                    if IsBaseFactory(factory) and FactoryTech(factory) == techLevel
+                        and not (factory.IsUnitState and factory:IsUnitState('Upgrading')) then
+                        local count = CountAssigned(manager, factory, nil, claimed[factory])
+                        local id = factory.EntityId or 0
+                        if count < OptionLimit() and (not best or count < bestCount
+                            or (count == bestCount and id < (best.EntityId or 0))) then
+                            best, bestCount = factory, count
+                        end
+                    end
+                end
+                target = best
+            end
+            if target then
+                claimed[target] = (claimed[target] or 0) + 1
+                SetHome(state, unit, target)
+                local slot = table.remove(state.freeSlots) or (table.getn(state.members) + 1)
+                state.members[slot] = unit
+                state.memberSlots[unit] = slot
+                unit.CoopBonusFactoryBaseName = baseName
+                unit.CoopBonusFactoryTech = techLevel
+                unit.CoopBonusFactoryManager = manager
+                TriggerFile.CreateUnitDestroyedTrigger(BonusHelperDead, unit)
+                table.insert(kept, unit)
+                adopted = adopted + 1
+            end
+        end
     end
 
-    local unit = units[1]
     platoon:Stop()
-    local assistant = brain:MakePlatoon('', '')
-    brain:AssignUnitsToPlatoon(assistant, {unit}, 'Support', 'None')
-    assistant:SetPlatoonData({
-        CoopBonusFactoryBaseName = baseName,
-        CoopBonusFactoryTech = techLevel,
-    })
-    unit.CoopBonusFactoryBaseName = baseName
-    unit.CoopBonusFactoryTech = techLevel
-    unit.CoopBonusFactoryManager = manager
+    if adopted == 0 then
+        brain:DisbandPlatoon(platoon)
+        return 0
+    end
+    state.loanStats.adopted = state.loanStats.adopted + adopted
+    state.loanStats.batches = state.loanStats.batches + 1
+
     state.brain = brain
-    SetHome(state, unit, target)
-    local slot = table.remove(state.freeSlots) or (table.getn(state.members) + 1)
-    state.members[slot] = unit
-    state.memberSlots[unit] = slot
-    TriggerFile.CreateUnitDestroyedTrigger(BonusHelperDead, unit)
-    assistant:ForkAIThread(AssistantThread)
+    -- Every adopted engineer gets its own private one-unit platoon and thread, so
+    -- it can be reassigned independently. A batch of one is the old behaviour.
+    for _, unit in ipairs(kept) do
+        local assistant = brain:MakePlatoon('', '')
+        brain:AssignUnitsToPlatoon(assistant, {unit}, 'Support', 'None')
+        assistant:SetPlatoonData({
+            CoopBonusFactoryBaseName = baseName,
+            CoopBonusFactoryTech = techLevel,
+        })
+        assistant:ForkAIThread(AssistantThread)
+    end
+    return adopted
 end
 
 function CountForFactory(manager, factory)
