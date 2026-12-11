@@ -72,13 +72,13 @@ class ReadmeArchiveTests(unittest.TestCase):
         self.assertEqual(lua.globals().version, 41)
         self.assertEqual(lua.globals().uid, 'campaign_ai_overhaul')
         self.assertEqual(lua.globals().name, 'Campaign AI Overhaul')
-        # Every other field is identical to the live tree and to v40.
-        live = LuaRuntime()
-        live.execute((MOD / 'mod_info.lua').read_text())
+        # Every other field is identical to v40's metadata: only version moved.
+        old = LuaRuntime()
+        with zipfile.ZipFile(V40) as z:
+            old.execute(z.read(PREFIX + 'mod_info.lua').decode())
         for field in ('name', 'uid', 'copyright', 'description', 'author',
                       'selectable', 'enabled', 'exclusive', 'ui_only'):
-            self.assertEqual(lua.globals()[field], live.globals()[field], field)
-        self.assertIn('version = 41', live.globals() and (MOD / 'mod_info.lua').read_text())
+            self.assertEqual(lua.globals()[field], old.globals()[field], field)
 
     def test_shipped_readme_is_a_real_readme(self):
         with zipfile.ZipFile(io.BytesIO(self.result)) as new:
@@ -97,10 +97,12 @@ class ReadmeArchiveTests(unittest.TestCase):
         self.assertIn('Do not run this mod together with the original', readme)
         self.assertIn('remove the old install folder', readme)
 
-    def test_readme_matches_live_tree(self):
+    def test_readme_matches_the_frozen_v41_input(self):
+        # v41 is immutable: later releases edit the live README, so the shipped
+        # entry is compared with the fixture, never with the moving tree.
         with zipfile.ZipFile(io.BytesIO(self.result)) as new:
             self.assertEqual(new.read(PREFIX + 'README.md'),
-                             (MOD / 'README.md').read_bytes())
+                             (FROZEN / 'README.md').read_bytes())
 
     def test_reproducible_with_manifest(self):
         self.assertEqual(self.result, V41.read_bytes())

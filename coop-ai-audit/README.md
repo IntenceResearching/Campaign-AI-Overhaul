@@ -9,21 +9,22 @@
 | Путь | Что это | Читать, если |
 | --- | --- | --- |
 | `Coop_AI_Mod/` | Сам мод — то, что попадает в ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` | нужен поставляемый код |
-| `downloads/Campaign_AI_Overhaul-vNN.zip` | Опубликованные сборки v33-v41, побайтово неизменяемые | нужен конкретный релиз |
+| `downloads/Campaign_AI_Overhaul-vNN.zip` | Опубликованные сборки v33-v42, побайтово неизменяемые | нужен конкретный релиз |
 | `coop-ai-audit/` (здесь) | Документация: карта, `*-TEST.md` по сборкам, разборы логов | нужен контекст решения |
 | `coop-ai-audit/evidence/` | Игровые разборы, статические трассы, манифесты архивов (JSON) | нужно доказательство, а не вывод |
 | `coop-ai-audit/tests/` | 37 файлов тестов: изолированные Lua-пробы, гейты архивов, регрессии | что-то меняется в коде или релизе |
 | `coop-ai-audit/tools/` | Сборщики архивов и генераторы индексов | нужен новый релиз |
-| `coop-ai-audit/tests/fixtures/releases/` | Замороженные входы релизов v31-v41 | пересобирается старый архив |
+| `coop-ai-audit/tests/fixtures/releases/` | Замороженные входы релизов v31-v42 | пересобирается старый архив |
 
 ## 2. Порядок чтения
 
-1. **[README1.0](README1.0-TEST.md)** — текущая сборка v41: нормальный `README.md` в пакете вместо черновика импорта.
-2. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: UID без номера версии.
-3. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
-4. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
-5. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
-6. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
+1. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — текущая сборка v42: одна лицензия MIT, два правообладателя.
+2. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
+3. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: UID без номера версии.
+4. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
+5. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
+6. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
+7. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
 
 Документы `*-TEST.md` не переписываются задним числом: опубликованная сборка
 описывается своим документом, следующая — новым.
@@ -31,7 +32,7 @@
 ## 3. Как проверять
 
 ```bash
-python -m pytest coop-ai-audit/tests -q     # 321 passed, 18 skipped
+python -m pytest coop-ai-audit/tests -q     # 329 passed, 18 skipped
 ```
 
 18 skips — отсутствующая в этой среде замороженная игровая подложка. Тесты на
@@ -41,7 +42,7 @@ python -m pytest coop-ai-audit/tests -q     # 321 passed, 18 skipped
 
 - Опубликованный архив не пересобирается: правки идут в следующую версию.
 - Входы каждого релиза заморожены в `tests/fixtures/releases/<версия>/`, поэтому
-  пересборка v37, v39, v40, v41 даёт ровно опубликованные SHA.
+  пересборка v37, v39, v40, v41, v42 даёт ровно опубликованные SHA.
 - UID мода не содержит номера версии (`campaign_ai_overhaul` начиная с v40).
 
 ## 5. Ограничения доказательств

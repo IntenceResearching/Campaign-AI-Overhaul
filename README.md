@@ -15,12 +15,12 @@ This repository holds **two different things**, and they should not be confused:
 | --- | --- |
 | [`Coop_AI_Mod/`](Coop_AI_Mod) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
 | [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 37 test files. Not shipped with the mod |
-| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v41.zip`, byte-frozen |
+| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v42.zip`, byte-frozen |
 
 Start with [`coop-ai-audit/README.md`](coop-ai-audit/README.md) - it is the map of the audit
 side. For the current build see
-[`coop-ai-audit/README1.0-TEST.md`](coop-ai-audit/README1.0-TEST.md) (v41: documentation
-only on top of v40; `uid = "campaign_ai_overhaul"`, `version = 41`).
+[`coop-ai-audit/LICENSENOTICE1.0-TEST.md`](coop-ai-audit/LICENSENOTICE1.0-TEST.md) (v42:
+one MIT licence with two copyright holders; `uid = "campaign_ai_overhaul"`, `version = 42`).
 
 ## Install
 
@@ -35,10 +35,11 @@ only on top of v40; `uid = "campaign_ai_overhaul"`, `version = 41`).
 
 - Original mod and most of the design: Dhomie42 (Grandpa Sawyer).
 - Fork development: power526 (Discord) / MacJoystick (FAF).
-- The fork's own code is MIT licensed (inherited from the original mod), see
-  [`Coop_AI_Mod/LICENSE`](Coop_AI_Mod/LICENSE). The game files the mod hooks are **not**
-  relicensed: 23 of them keep their original "Gas Powered Games, Inc. All rights reserved."
-  headers.
+- The fork's own code is MIT licensed, see [`LICENSE`](LICENSE) (identical to
+  [`Coop_AI_Mod/LICENSE`](Coop_AI_Mod/LICENSE)): one licence text with two copyright
+  holders - Dhomie (2023, original mod) and Editor+ (2026, fork changes).
+  The game files the mod hooks are **not** relicensed: 23 of them keep their original
+  "Gas Powered Games, Inc. All rights reserved." headers.
 - AI disclosure: this fork was produced with extensive AI assistance - an AI coding assistant
   took part in the analysis, code changes, audit documents and release packaging, while a
   human maintains the mod and reviews every change.

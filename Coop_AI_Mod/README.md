@@ -22,8 +22,9 @@ mod metadata declares that conflict.
 
 - Original mod and most of the design: Dhomie42 (Grandpa Sawyer).
 - Fork development: power526 (Discord) / MacJoystick (FAF).
-- The fork's own code is under the MIT License; see `LICENSE`, inherited from the
-  original mod.
+- The fork's own code is under the MIT License; see `LICENSE`. That file is the text
+  inherited from the original mod with two copyright holders: Dhomie (2023, original)
+  and Editor+ (2026, fork changes). It is one licence, not two.
 - The game files this mod hooks are **not** relicensed by the fork. 23 of them keep
   their original "Copyright (c) 2005/2006 Gas Powered Games, Inc. All rights
   reserved." headers and stay under those terms.
