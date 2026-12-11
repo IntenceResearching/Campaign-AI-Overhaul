@@ -20,6 +20,7 @@ folder changes. Published v30-v41 archives are never modified.
 import hashlib
 import io
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -37,6 +38,47 @@ FORK = 'Copyright (c) 2026 Editor+ (fork changes)'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+# Fixes of the pinned FAF base the mod hooks against. `requires = {}` is only
+# correct while the mod depends on nothing outside the game itself; these names
+# are the ones `Coop_AI_Mod` imports from the stock Lua tree.
+GAME_IMPORTS = ('/lua/scenariotriggers.lua', '/lua/scenarioframework.lua',
+                '/lua/upgradetemplates.lua', '/lua/platoontemplates.lua',
+                '/lua/factions.lua', '/lua/ai/aiutilities.lua',
+                '/lua/ai/aibuildunits.lua', '/lua/ui/game/objectives2.lua',
+                '/lua/ui/game/commandmode.lua')
+
+
+def check_dependencies(meta_text, entries):
+    """`requires = {}` is a claim, so it is checked instead of trusted.
+
+    The mod must not depend on another mod: no `/mods/` import, no reference to
+    a mod UID other than its own and the declared conflict, and no import of a
+    stock file that the pinned FAF base does not have.
+    """
+    assert 'requires = {}' in meta_text, 'expected no mod dependency'
+    assert 'requiresNames' not in meta_text
+    own = re.search(r'uid = "([^"]+)"', meta_text).group(1)
+    declared = set(re.findall(r'"([^"]+)"', meta_text.split('conflicts = ', 1)[1])) if \
+        'conflicts = ' in meta_text else set()
+    allowed = {own} | declared
+    foreign = set()
+    for name, payload in entries.items():
+        if not name.endswith('.lua') or not name.startswith(PREFIX):
+            continue
+        # Some hooked stock files carry a Latin-1 copyright sign; only ASCII
+        # patterns are scanned below, so a lenient decode is safe here.
+        text = payload.decode('utf-8', 'replace')
+        if '/mods/' in text:
+            raise AssertionError(f'{name} imports from /mods/')
+        for code in re.findall(r"uid == '([^']+)'", text):
+            if code not in allowed:
+                foreign.add(code)
+        for path in re.findall(r"import\('(/lua/[^']+)'\)", text):
+            if path not in GAME_IMPORTS:
+                raise AssertionError(f'{name} imports unpinned stock file {path}')
+    assert not foreign, sorted(foreign)
 
 
 def build():
@@ -82,6 +124,8 @@ def build():
     # Only the description moves; uid, name, conflicts, author stay put.
     assert all(line.startswith('description = ') for line in changed_fields), changed_fields
     assert [l for l in old_meta.splitlines() if l.startswith('version = ')] == ['version = 41']
+
+    check_dependencies(live_meta, before)
 
     after = dict(before)
     after[PREFIX + 'LICENSE'] = frozen_license
