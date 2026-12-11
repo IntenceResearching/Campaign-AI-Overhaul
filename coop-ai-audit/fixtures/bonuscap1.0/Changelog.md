@@ -1,0 +1,253 @@
+Changelog
+#BONUSCAP1.0 (v49)
+- A base now has a hard ceiling of **24** bonus factory engineers. The per-factory option limit was never a base ceiling: with limit `I` and `N` registered factories the module staffs up to `N*I`. `game_28251918` ran Ultrahard (`I = 8`) on a base with `N = 8` and reached `members=64` by `t=367`, then stayed at 64 for the remaining 363 seconds - 64 bonus units built and adopted on top of the mission's own 20-engineer quota, with no further benefit.
+- The ceiling counts pending reservations as well as live helpers, so the last batch cannot overshoot it, and it is enforced in three places: `CanBuild`, `BuildStarted` and the per-unit `AdoptPlatoon` loop.
+- 24 is deliberately generous: three times the Ultrahard per-factory limit, enough for a wide base, and it still lets the base reach the point where both factories are loaded.
+- Nothing else changes: same batch sizing, same distribution, same accounting boundaries. Only the runaway `N*I` population is bounded.
+
+#TRACEBUDGET1.0 (v48)
+- The production trace no longer runs out of lines mid-game. In `game_28251846` army 5 hit the 320-line per-army cap at `t=387` while the game ran to `t=773`, so four hundred seconds of play had no data at all - including the one measurement the whole exercise exists for, whether the 44 adopted engineers ever build anything. `construction_engineers` was last reported at `t=185`.
+- The budget is now per **base** instead of per army, and the cap is 1200 lines. One base can no longer be starved by others, and 1200 lines is roughly ten minutes of the 20-second beat with five lines per base, versus six minutes before.
+- A base with no `BaseManager` is reported at most twice and then skipped entirely. In the previous log 195 of 1100 lines were `base=MAIN state=absent` from five AI armies that never build a base; those lines burned the same budget the one real base needed, and they said nothing new after the first one.
+- Every line now carries its base name in the header (`army=5 base=M1_Seraph_Base order ...`) instead of repeating `base=` inside the detail, so a line can never be attributed to the wrong base.
+- Diagnostics only: same reads, no orders, no writes, no waits. Off by default.
+
+#FACTORYBATCH1.0 (v47)
+- Bonus factory engineers are now ordered **one per eligible factory** instead of one at a time. `game_28251332` showed 21 orders between t=104 and t=367, every one of them from the air factory at `T3_Air`, while the land factory sat behind a queue of 7.9 and never received an order. Eight registered factories were being staffed by a single builder issuing a single unit per 10-second PBM pass, so the order rate was the bottleneck, not the engineer quota (which was full at 20/20).
+- The order now uses the stock PBM "one per factory" mode: the bonus template sets `min = -1`, and `PBMBuildNumFactories` resolves the size at order time from the factories that can actually build that engineer. A T2/T3 factory counts for a T1 order; a T1 factory never counts for a T3 order. The shared `CreateEngineerPlatoonTemplate` used by ordinary BaseManager engineers is untouched (`min=1, max=5`).
+- A batch arrives as N units in one platoon, so `AdoptPlatoon` was rewritten to adopt each engineer individually instead of disbanding anything that is not exactly one unit. Each adopted engineer still gets its own home factory, member slot, death trigger and assistant thread, so the bonus pool stays separate from `CurrentEngineerCount` and `PermanentAssisters` as before.
+- Fixed a pile-up bug the batch would otherwise have created: `CountAssigned` counted only registered helpers and ignored the units from the same batch, so every unit of a batch chose the same least-loaded factory. Batch units now see the ones already placed for that order (`CountAssigned(..., batch)`), and no factory can exceed `CoopFactoryEngineerAssist`.
+- Order size is bounded by the option limit, so the batch can never request more than the per-factory cap admits.
+- No production, quota, priority or timing behaviour changed beyond the order size and its distribution. Everything else is the same code path.
+
+#PRODTRACE1.1 (v46)
+- Re-release of the production trace to pick up the `LocationType` fix. PRODTRACE1.0 (v45) as first played in game_28251274 looked up each base by the array index, so `manager` was nil for every base: the quota line printed `missing=manager`, `bonus` printed `state=absent`, and `PBMGetAllFactories` got `1` instead of a base name. All per-base data in that log was lost, not absent in the game. v46 reads the base name from `location.LocationType` and logs `missing=location_type` if it is truly absent.
+- No other change: same log level (Compact works), same bounds, same options.
+
+#PRODTRACE1.0 (v45)
+- New `CAIO:DEBUG Production trace`, and it is the only diagnostic here that logs at **Compact** (`CAIOLogLevel = 2`), not only at Full. Every earlier trace is Full-only, and the logs actually sent back are Compact, so "was a platoon ordered, did it form, why did the bonus worker never start" could not be answered from them at all.
+- Once per base every 20 seconds: engineer quota versus current and building counters, construction-assist state, each engineer builder with its handle slots and live build-conditions result, primary factories per type with their guards, and the bonus-assistant picture (members, loans, examined/started/ended). Every engineer order is logged with its real batch `bp:min:max`, so "one at a time" is directly visible.
+- Read-only: no orders, RNG, waits, threads, counters or production changes. Bounded to 320 lines per army and one sample per base per 20 seconds.
+- Disabled by default, so nothing changes when the option stays off.
+- Fix from game_28251274: the trace printed `base=1 missing=manager` for every army because `PBM.Locations` is an array and the base name is `location.LocationType`, not the array index. All per-base lines (quota, factories, builders) were blank because of it.
+- Install folder is `Campaign_AI_Overhaul`, as in every published release since v33. The diagnostic ZIP was briefly named after `Coop_AI_Mod`, which is the **original** mod this fork conflicts with; that name belongs to the historic builds of the original, not to this fork.
+
+#AIRTRACE1.0 (v44)
+- New opt-in `CAIO:DEBUG Air unit trace` (key `CoopAirUnitTrace`, off by default, requires CAIO:LOG Full and engineering/platoon diagnostics). It follows individual aircraft: the full expected template at order time, the ArmyPool membership at that moment, then every unit that actually enters the platoon, sampled every 10 simulation seconds with idle state, command queue count, owning platoon, position and age.
+- Written for the "idle bombers" question. The previous logs could show that an order existed and that a counter stayed at zero, but never what happened to a specific aircraft. Bounds: 40 orders per army, 40 samples per unit, bounded log lines only.
+- Diagnostic reads only: no orders, no state changes, no production or behaviour change. Disabled by default, so gameplay is unchanged when the option stays off.
+- Same UID scheme as v43: `campaign_ai_overhaul_44`.
+
+#UIDPERRELEASE1.0 (v43)
+- New mod UID: `campaign_ai_overhaul` -> `campaign_ai_overhaul_43`. The vault upload rejects a UID that already exists ("A mod with UID ... already exists"), so the constant UID introduced in v40 made every later upload impossible. The engine documentation is explicit: every version of a mod needs its own `uid`, while the `name` stays identical so the client still recognises it as one mod.
+- The version number is therefore back in the UID, but the matching rule in the code is not: all 20 self-lookups now use a prefix check (`uid` that starts with `campaign_ai_overhaul`) instead of an exact comparison, so future releases only change `mod_info.lua` and never touch code again. That was the actual goal of the v40 cleanup and it is kept. The constant `20` is the length of `campaign_ai_overhaul` itself.
+- The exact-match guard is gone on purpose: the client can hold several versions of the same mod, and a prefix match finds whichever copy is active.
+- Upgrading: v43 is a different UID from v40-v42, so remove the old `Campaign_AI_Overhaul` folder before installing, exactly as in the v39 -> v40 step.
+- Game logic inside v43 is byte-identical to v42; only the identifier and the matching rule changed.
+
+#LICENSENOTICE1.0 (v42)
+- `LICENSE` now names both copyright holders: Dhomie (2023, original Coop AI Adjustments) and Editor+ (2026, fork changes). It is still one MIT licence text, not a second licence or a licence choice; the original mod's notice is kept because the MIT terms require it to travel with the code.
+- The mod description says the same, and `LICENSE` at the repository root is now byte-identical to the shipped one, so the repository banner and the package no longer disagree about who holds the copyright.
+- Documentation and metadata only: no Lua file and no game logic changes relative to v41.
+- Same UID (`campaign_ai_overhaul`) and same install folder, so v42 replaces v41 in place.
+
+#README1.0 (v41)
+- Replaced the shipped `README.md`, which was still the placeholder text of the imported repository ("# FAF-Campaign-Experiments", "used to test changes/fixes"), with a real README for this mod: what it does, an explicit statement that it is an independent fork of Coop AI Adjustments maintained upstream by Dhomie42 (Grandpa Sawyer), where to look inside the package, the licence and credit split, the AI-assistance disclosure, and the installation/compatibility notes.
+- Documentation only: no Lua file and no game logic changes relative to v40. In the metadata only `version = 41` moved; the UID, name, description, author and conflicts are untouched.
+- Same UID (`campaign_ai_overhaul`) and same install folder, so v41 replaces v40 in place.
+
+#UIDCLEANUP1.0 (v40)
+- Mod UID changed from `campaign_ai_overhaul_v34` to `campaign_ai_overhaul`: the version is no longer baked into an identifier, so future releases never have to touch code references again.
+- All internal self-lookups through `__active_mods` follow the new UID (17 modules); the install folder `Campaign_AI_Overhaul`, the name and the `version` field are unchanged.
+- The old UID remains only where it must: `conflicts = { "coop_ai_mod_v21" }` still names the original mod, and the historical changelog entries keep their text.
+- Upgrading from a v39 folder: the client treats the new UID as a different mod, so remove the old `Campaign_AI_Overhaul` copy manually before installing v40, otherwise two AI mods can be enabled side by side.
+- Metadata and identifier only: game logic inside v40 is byte-identical to v39.
+
+#VAULTDESC1.0 (v39)
+- Mod description rewritten to what the FAF vault rules ask for, without repeating what the mod lacks: it opens with what the mod does, then states the license of the fork (MIT, inherited from Dhomie42's mod, with the hooked FAF/GPG game files kept under their own copyrights), an explicit AI-assistance disclosure ("AI disclosure: this fork was produced with extensive AI assistance" - an AI assistant took part in the analysis, code changes, audit documents and release packaging, while a human maintains the mod and reviews every change), full attribution of contributors and of the original mod, and the compatibility warning last.
+- No version, test marker or release counter in the name or the description; the version stays in the `version` field only.
+- License wording follows the original author's own statement: Dhomie42 (Grandpa Sawyer) confirmed the Coop AI Adjustments mod is MIT licensed (Discord, 2026-12-09); his builds carry the same `LICENSE` and `copyright = "MIT License"` since v21. The fork does not claim a license over the hooked FAF/GPG game files.
+- Metadata part of v39 is the description only; the same archive also carries the #STRUCTUREFACTORYSKIP1.1 gameplay fix, which is the only module that changed relative to v38.
+
+#STRUCTUREFACTORYSKIP1.1 (v39)
+- Fixed (game_28250996): the non-factory auto-upgrade pass was latched whenever *any* registered structure of the base was in the `Upgrading` state, including factories. On bases where the stock factory scheduler upgrades factories back to back, every completed pass reported `upgrading=true` and the module ordered nothing for the whole game (4+ minutes of game time with `eligible` candidates present, base gate `ready`).
+- Factory upgrades are now excluded when latching the pass: they belong to the stock factory scheduler and are already filtered out as candidates by this module, so they can no longer suppress non-factory orders.
+- An observed non-factory upgrade, a pending order of this module and the 30 s spacing between orders keep latching the pass exactly as before.
+- Not the cause: mass shortage. In the same log the AI held a full mass storage; the pass was blocked by the latch, not by resources.
+- Diagnostics: `[COOP_STRUCTURE_UPGRADE] event=scan upgrading=` now reports only that non-factory latch. Counter vocabulary and the 96-line line budget are unchanged.
+- Tests: new probes assert that an upgrading factory no longer blocks a valid mex/structure order and that a non-factory upgrade still does. Whole repository suite passes in this environment.
+
+#CONFLICTWARN1.0 TEST (v38)
+- Compatibility warning added: do not enable Campaign AI Overhaul together with the original Coop AI Adjustments by Dhomie42. Simultaneous use of both mods is untested and may cause errors or even prevent the game from starting; use one or the other. Coexistence may be revisited after the original mod updates.
+- The warning is in the mod description shown by the mod manager, and the original mod's uid is declared in the `conflicts` metadata field.
+- Metadata only: game logic is byte-identical to v37.
+
+#OPTIONS1.0 TEST (v37)
+- Rebuilt the lobby options into three families: CAIO:LOG (log output), CAIO:DEBUG (debug subsystems) and CAIO:OPT (real gameplay systems), plus the new master option CAIO Difficulty.
+- New CAIO:LOG Game event log level: Compact (default, bounded operational events only) replaces the oversized diagnostic output; Full is an explicit opt-in for troubleshooting; Disabled writes nothing.
+- CAIO:DEBUG subsystems (engineering/platoon diagnostics, engineer attack trace, assist diagnostics, attack lifecycle, engineer census, transport diagnostics) are disabled by default and only write at Full log level.
+- CAIO:OPT defaults follow the standard: idle factory auto-upgrade enabled, idle non-factory structure auto-upgrade enabled, minimum base engineer staff at least 6, bonus factory engineers 2 per factory.
+- CAIO Difficulty (default Custom) overrides those CAIO:OPT behavior settings: Easy (staff 2, no bonus engineers, no upgrades), Medium (staff 4, 1 bonus engineer, non-factory upgrades only), Hard (staff 6, 3 bonus engineers, all upgrades, enemy AI adds one aggressive attack batch after a full loss), Ultrahard (staff 6, 8 bonus engineers, all upgrades, double aggression: two extra batches).
+- The attack pressure module now queues its extra batches per the difficulty aggression multiplier; dispatch through the stock AttackManager is unchanged.
+
+#CREDITS1.0 TEST (v36)
+- Author shown as MacJoystick; the description now opens with a fork notice naming the original Coop AI Adjustments by Dhomie42 and keeps all existing credits (Dhomie42, power526 (Discord) / MacJoystick (FAF), AI assistance)
+- Metadata only: game logic is byte-identical to v35
+- Preserve published v30-v35 archives and the Campaign_AI_Overhaul install folder; replace the complete folder for this experimental v36
+#UIDCHANGE1.0 TEST (v35)
+- New independent UID campaign_ai_overhaul_v34 replaces the inherited coop_ai_mod_v21; the mod no longer shadows or replaces the original Coop AI Adjustments in the lobby and mod manager
+- All internal active-mod self lookups follow the new UID; name, description and credits are unchanged
+- IMPORTANT: old copies no longer auto-replace each other - remove every previous copy manually (the original Coop AI Adjustments and any old-UID builds) before installing, otherwise two AI mods can be enabled at the same time
+- Preserve published v30-v34 archives and the Campaign_AI_Overhaul install folder; replace the complete folder for this experimental v35
+#FACTORYUPGRADE1.0 TEST (v34)
+- Resolve factory auto-upgrade targets canonically when the stock structure upgrade templates have no chain: the blueprint's own General.UpgradesTo under the shared reverse-metadata, structure and native CanBuild checks
+- Covers campaign support factories (for example z*95xx to z*96xx) and any other declared chain the stock templates omit; stock template chains keep precedence and no alternative branch is guessed
+- Honor the explicit Disabled factory auto-upgrade choice; one order per base per pass, busy/upgrading/T3 filters, pending grace and bonus guard behavior unchanged
+- Add bounded CoopFactoryAutoUpgrade order diagnostics (64 lines, diagnostic modes 2-6) and report the unit blueprint in the stock failsafe upgrade-ID warning; clean error-cap logs stay quiet
+- Preserve published v30-v33 archives and the Campaign_AI_Overhaul install folder; same UID, replace the complete folder for this experimental v34
+#STRUCTUREUPGRADE1.1 TEST (v33)
+- Admit initial named structures through exact maintained BaseManager template membership, even without a preassigned BaseName; no radius/world scans
+- Permit canonical upgrades after an exact map FinalUnit is reached; carry an identity/army/name-bound satisfaction witness through completed replacements and consult it in both stock completion callbacks and the failsafe loop
+- Preserve map FinalUnit values, outstanding goals, rebuilt units, ownership checks and factory behavior; do not infer goal completion from tech/category
+- Bound template/mission/registry traversal to four cursor transitions per step, including empty containers; remove the old global 64-entry mission-table rejection
+- Add bounded worker-start/gate/scan-rejection diagnostics; no per-building log flood, no claim of FAF or 4+ player performance validation
+- Rename the mod to Campaign AI Overhaul and update English credits: original work by Dhomie42; further development by power526 / MacJoystick with AI assistance
+- Preserve published v30/v31/v32 archives; same UID, replace the complete folder for this experimental v33
+#STRUCTUREUPGRADE1.0 TEST
+- Independent sequential non-factory upgrades of owned named BaseManager structures, using final merged blueprint UpgradesTo, compatible reverse metadata and native CanBuild
+- No hardcoded blueprint IDs, new PBM builders, template registration or guessed alternative branches; custom enhancements/script-only upgrades are not auto-discovered
+- Preserve explicit mission UpgradeTable entries; private compare-and-swap name migration through the existing common structure replacement registry
+- Four named registry slots per step, one own upgrade in flight per base, retry cooldown, deterministic phases and bounded diagnostic/error output
+- Preserve BONUSGUARD1.0, factory production/upgrade scheduling, AttackManager and existing objective bridges; FAF/modded-engine/multiplayer validation still required
+#BONUSGUARD1.0 TEST
+- Optional nearest-X/Z guard loans from the private bonus-helper pool to registered engineers building structures; no path or world scans
+- Preserve factory membership while loaned; retain at least one unloaned helper per factory and admit at most two observed guards/pending reservations per project
+- One budgeted selection worker per base, four member slots per step, deterministic ties and staggered helper maintenance; only existing helper threads issue commands
+- Do not disband accepted bonus helpers into normal staff when quota drops, a factory disappears, the base pauses or bonus production is disabled; hold privately and retry
+- Normal production priorities, singleton engineer orders, AttackManager and v30 objective replacement tracking unchanged
+#OBJECTIVETRACKING1.1 TEST
+- Separate a common physical replacement registry from objective-specific semantics; adapters register observers without map, faction or blueprint allowlists
+- Move lifecycle interception to the general FactoryUnit/StructureUnit UpgradingState; legitimate inherited delegates can omit the order argument
+- Preserve explicit unit-pair, same-army, completed/alive checks; isolate adapter failures and reject duplicate transitions
+- Remove the v29 shared Unit.OnStopBuild bridge and restore the original campaign-cheat hook unchanged
+- Add bounded lifecycle rejection/notification diagnostics and individual original target IDs; upgrades remain enabled
+- No claim of automatic support for arbitrary custom mission closures or replacement states that bypass the common hooks; the registry exposes an explicit adapter API
+#OBJECTIVETRACKING1.0 TEST
+- Preserve logical structure targets for stock SimObjectives.Kill / KillOrCapture through completed upgrades; no synthetic kill and no category-based target expansion
+- Guard per-target callbacks against duplicate death/reclaim/capture and stale old objects; retain stock counters, given semantics and target tags/UI markers
+- Shared Unit.OnStopBuild bridge handles factory and structure upgrades before old Destroy; cancelled upgrades are not migrated; original campaign cheat OnCreate hook is preserved
+- Auto-upgrade enabled in lobby by default; legacy positive bonus settings work without the new option; explicit Disabled remains honored
+- Added bounded per-objective registration/upgrade/terminal-event evidence; custom objective implementations and native NotifyUpgrade require in-game validation
+#OBJECTIVESAFETY1.0 TEST
+- Imported only the bonus-engineer integration from the 5657294 test archive into this older source baseline; no AttackManager/attack-pressure or diagnostic-menu changes
+- Split bonus engineers and idle factory auto-upgrade into independent lobby options; auto-upgrade defaults off, including absent/legacy options
+- Kept the BaseManager method lookup fix; checked refused upgrade requests before recording pending state
+- No synthetic death events or callback copying; scripted mission-requested upgrades are unchanged and may still need mission-specific fixes
+- This is containment, not universal objective tracking migration; FAF gameplay has not been tested
+
+#v21 (16.08.2025)
+- Temporary fix to the UI announcement system breaking the game which was caused by a recent FAF patch
+- Probably other misc. changes
+
+#v20 (23.03.2025)
+- Fixed BaseManager producing excessive amounts of Engineers in some cases
+- Implemented full BaseManager support for custom Support ACU counts, however all share the same single enhancement specifications per base
+- Various code overhauls to support the above feature, ACUs and sACUs use their own platoon thread
+- Initial iteration of updated UI and Sim code to improve the Campaign UI ping buttons *(lua\SimPingGroup.lua, lua\ui\game\objectives2.lua, lua\UserSync.lua)*
+- For the list of improvements, see the documentation in *lua\SimPingGroup.lua*
+
+#v19 (29.12.2024)
+- Fixed BaseManager engineering units sitting idle if they move out of their bases' radius, they will only assist applicable units inside their bases.
+- Further fixes, misc. adjustments.
+
+#v18 (22.06.2024)
+- Initial code rewrites for campaign-ai.lua, for the purposes of optimization, and easier usage
+- Fixed an issue for ConditionalBuilds where FormCallbacks didn't execute if the main platoon thread reassigns the unit. FormCallbacks are now executed before the main platoon thread is.
+- Improved the default scouting feature for the BaseManager, scouting platoons will consist as many units as many factories are capable of building them, and they will spread out proper.
+- Fixed BaseManager Engineers assisting external factory units, they will ignore them from now on.
+- Further fixes, misc. adjustments.
+
+#v17 (28.04.2024)
+- Fixed the build loop causing the game simulation to freeze (missing WaitTick inside the loop)
+
+#v16 (27.04.2024)
+- Further implementation of build callbacks for structure upgrades, now triggered by Engineers when they start building.
+- Changed the original BM upgrade thread into a fallback thread incase the above fails somehow.
+- Further fixes, misc. adjustments.
+
+# v15 (20.04.2024)
+- Implemented unit build callbacks for OpAI ConditionalBuilds.
+- Further tuning of unit build callback usage for the BaseManager in general.
+- Fixed T2 units being ignored by TMLs.
+- Misc, changes, and fixes.
+
+# v14 (16.12.2023)
+- Fixed a crash caused by using AI cheats.
+- Potential fix for some transport functionality, like wrong distribution of units, and in some SC1 maps, no rebuilding of transports in rare cases.
+
+# v13 (23.09.2023)
+- Reverted the OpAI overhaul, it causes too many issues with existing missions, instead a new individual file might be used for new custom/reworked missions.
+- Misc. changes, and fixes.
+
+# v12 (03.09.2023)
+- Added a **testing** version for the OpAI overhaul, see BaseOpAI.lua
+
+# v11 (30.08.2023)
+- Fixed (hopefully for the last time) the BaseManager's structure upgrade method, it's using unit build callbacks now.
+- Recoded the BaseManager's Engineer build function thread via unit build callbacks as well, they'll pick new structures to build faster once their current structure is finished, added a lobby option to set the delay for it.
+- Misc code cleanups, probably.
+
+# v10 (04.08.2023)
+- Code cleanups in preparation for the upcoming FAF patch, some of the mod's changes are included in the patch.
+- Attempt at fixing the BaseManager's structure upgrade method.
+
+# v9 (04.08.2023)
+- Code cleanups, adjustments.
+- Added FormCallbacks for OpAI ConditionalBuilds.
+- Other misc stuff I guess.
+
+# v8 (16.07.2023)
+- Fixed non-reworked SC1 campaign maps' AIs building infinite amount of transports
+- Slightly adjusted the amount of units the AIs need to form platoons for non-reworked SC1 campaign maps.
+- Further cleaned up the files found in the lua/AI/OpAI folder that were used by non-reworked SC1 campaign maps.
+- Misc. changes, code cleanups.
+
+# v7 (14.07.2023)
+- Added an option to allow AIs to use T3 Strategic Missile Launcher structures. This can mess with SMLs that are controlled via map script, so enable it at your own risk!
+- BaseManager now assigns TMLs and SMLs into new platoons, allowing it to use any number inside the base's radius.
+- Added AI functionality for SMLs, which can be enabled/disabled any time via the corresponding BaseManager funcionality
+- Cleaned up the files found in the lua/AI/OpAI folder that were used by non-reworked SC1 campaign maps.
+- Fixed non-reworked SC1 campaign maps' AIs not working properly (caused by some platoon AI function rewrites)
+- Misc. changes, code cleanups, bug fixes.
+
+# v6 (09.07.2023)
+- Added economy, and build power cheat options for AIs, they are applied to all AI armies, including allied ones.
+- Cleaned up the most commonly used *save.lua* files found in the lua/AI/OpAI folder, they contained a lot of duplicate data that weren't even used.
+
+# v5 (04.07.2023)
+- Fixed the BaseManager messing up ACU upgrades, for real this time
+- Fixed the BaseManager not considering its Engineers as dead if they were either reclaimed or captured.
+- AttackManager and PBM now cache their formed platoons' origin base.
+- With that, AIs should now only use transports to pick up land platoons units if their origin bases match.
+- Added the option to create unique transport platoons, and land platoons to pick unique transport platoons as well, just specify the 'BaseName' in PlatoonData
+- Added default transport platoons to the BaseManager, courtesy of 4z0t for the idea, and execution.
+- Added new build conditions for the above, also added build conditions to check the unit count of specific platoons.
+- Misc. changes, code cleanups.
+
+# v4 (29.06.2023)
+- Code cleanups, leftover removals
+
+# v3 (29.06.2023)
+- Fixed the BaseManager messing up ACU upgrades that have prerequisites
+- AttackManager.lua has been documented  to explain its purpose for campaign
+
+# v2 (06.2023)
+- Rewrote most commonly used build conditions, however this is pending a review
+- Slightly altered logic how the AI forms random air platoons, it can now pick up to 3 times a single unit type
+- AI will build/rebuild structures from their lowest available tech level, freeing up engineers faster
+- AI will upgrade its structures more reliably, especially its factories
+- AI will self-destruct any leftover units from transport attacks that didn't get loaded in time.
+
+# v1 (06.2023)
+- Initial tests with forming platoons
+- Added missing child type for the UEF 'Spreadhead' T3 MML

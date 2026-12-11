@@ -1,4 +1,10 @@
 Changelog
+#BONUSCAP1.0 (v49)
+- A base now has a hard ceiling of **24** bonus factory engineers. The per-factory option limit was never a base ceiling: with limit `I` and `N` registered factories the module staffs up to `N*I`. `game_28251918` ran Ultrahard (`I = 8`) on a base with `N = 8` and reached `members=64` by `t=367`, then stayed at 64 for the remaining 363 seconds - 64 bonus units built and adopted on top of the mission's own 20-engineer quota, with no further benefit.
+- The ceiling counts pending reservations as well as live helpers, so the last batch cannot overshoot it, and it is enforced in three places: `CanBuild`, `BuildStarted` and the per-unit `AdoptPlatoon` loop.
+- 24 is deliberately generous: three times the Ultrahard per-factory limit, enough for a wide base, and it still lets the base reach the point where both factories are loaded.
+- Nothing else changes: same batch sizing, same distribution, same accounting boundaries. Only the runaway `N*I` population is bounded.
+
 #TRACEBUDGET1.0 (v48)
 - The production trace no longer runs out of lines mid-game. In `game_28251846` army 5 hit the 320-line per-army cap at `t=387` while the game ran to `t=773`, so four hundred seconds of play had no data at all - including the one measurement the whole exercise exists for, whether the 44 adopted engineers ever build anything. `construction_engineers` was last reported at `t=185`.
 - The budget is now per **base** instead of per army, and the cap is 1200 lines. One base can no longer be starved by others, and 1200 lines is roughly ten minutes of the 20-second beat with five lines per base, versus six minutes before.
