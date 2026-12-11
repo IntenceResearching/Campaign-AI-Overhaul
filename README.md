@@ -1,4 +1,5 @@
-Fork of Coop Ai Adjustments v21 mod created by dhomie42. 
+Fork of Coop Ai Adjustments v21 mod created by dhomie42. Many thanks for the original creator!
+
 Renamed to Campaign AI Overhaul to be a different mod for future/completed upload to FAF Vault.
 
 Далее на русском:
