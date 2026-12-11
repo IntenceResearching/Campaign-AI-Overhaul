@@ -11,12 +11,14 @@ local CoopLife
 local CoopDiag
 local CoopAssist
 local CoopCensus
+local CoopAirTrace
 for _, mod in pairs(__active_mods or {}) do
     if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
         CoopLife = import(mod.location .. '/lua/CoopAttackLifecycle.lua')
         CoopAssist = import(mod.location .. '/lua/CoopAssistDiagnostics.lua')
         CoopCensus = import(mod.location .. '/lua/CoopEngineerCensus.lua')
         CoopDiag = import(mod.location .. '/lua/CoopAIDiagnostics.lua')
+        CoopAirTrace = import(mod.location .. '/lua/CoopAirUnitTrace.lua')
         break
     end
 end
@@ -539,6 +541,10 @@ AIBrain = Class(CampaignAIBrain) {
                                                 'location=' .. tostring(v.LocationType) .. ' type=' .. tostring(typev)
                                                 .. ' template=' .. CoopDiag.Describe(template))
                                         end
+                                        if CoopAirTrace then
+                                            CoopAirTrace.OnOrder(self, Builder.BuilderName, typev, template,
+                                                v.LocationType, self:GetPlatoonUniquelyNamed('ArmyPool'))
+                                        end
                                         self:BuildPlatoon(template, factories, ptnSize)
 										-- All the debug stuff isn't triggered, so the indexing might be the issue after a full cleanup
 										--self:PBMSetHandleBuilding(self.PBM.Platoons[typev][Index])
@@ -569,6 +575,7 @@ AIBrain = Class(CampaignAIBrain) {
             CoopLife.Snapshot(self)
             CoopAssist.Snapshot(self)
             if CoopCensus then CoopCensus.Snapshot(self) end
+            if CoopAirTrace then CoopAirTrace.Beat(self) end
             WaitSeconds(self.PBM.BuildCheckInterval)
         end
     end,
@@ -660,6 +667,7 @@ AIBrain = Class(CampaignAIBrain) {
                             'id=' .. tostring(hndl) .. ' units=' .. table.getn(hndl:GetPlatoonUnits())
                             .. ' ai=' .. CoopDiag.Describe(builder.PlatoonAIFunction) .. ' data=' .. CoopDiag.Describe(builder.PlatoonData))
                     end
+                    if CoopAirTrace then CoopAirTrace.OnFormed(self, builder.BuilderName, hndl) end
 					
 					-- First fork additional threads on the platoon, these are usually for utility, like enabling Stealth
 					-- If the main platoon AI reassigns units do a different one, these threads won't be forked in time otherwise

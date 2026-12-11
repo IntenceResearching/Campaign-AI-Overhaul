@@ -10,22 +10,24 @@
 | --- | --- | --- |
 | `Coop_AI_Mod/` | Сам мод — то, что попадает в ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` | нужен поставляемый код |
 | `downloads/Campaign_AI_Overhaul-vNN.zip` | Опубликованные сборки v33-v43, побайтово неизменяемые | нужен конкретный релиз |
+| `downloads/Coop_AI_Mod-*-test.zip` | Тестовые сборки (`-TEST` в имени мода), не публикуются в Vault | нужна проверка в игре |
 | `coop-ai-audit/` (здесь) | Документация: карта, `*-TEST.md` по сборкам, разборы логов | нужен контекст решения |
 | `coop-ai-audit/evidence/` | Игровые разборы, статические трассы, манифесты архивов (JSON) | нужно доказательство, а не вывод |
-| `coop-ai-audit/tests/` | 38 файлов тестов: изолированные Lua-пробы, гейты архивов, проверка зависимостей, регрессии | что-то меняется в коде или релизе |
+| `coop-ai-audit/tests/` | 41 файл тестов: изолированные Lua-пробы, гейты архивов, проверка зависимостей, регрессии | что-то меняется в коде или релизе |
 | `coop-ai-audit/tools/` | Сборщики архивов и генераторы индексов | нужен новый релиз |
 | `coop-ai-audit/tests/fixtures/releases/` | Замороженные входы релизов v31-v43 | пересобирается старый архив |
 
 ## 2. Порядок чтения
 
-1. **[UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md)** — текущая сборка v43 (опубликована в Vault): UID с номером релиза обязателен для Vault, код ищет мод по префиксу.
-2. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — v42: одна лицензия MIT, два правообладателя.
-3. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
-4. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: первая попытка убрать версию из UID (отменена в v43).
-5. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
-6. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
-7. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
-8. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
+1. **[AIRTRACE1.0](AIRTRACE1.0-TEST.md)** — текущая тестовая сборка (не в Vault): опциональная трасса отдельных самолётов для вопроса о простаивающих бомберах.
+2. **[UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md)** — опубликованная v43: UID с номером релиза обязателен для Vault, код ищет мод по префиксу.
+3. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — v42: одна лицензия MIT, два правообладателя.
+4. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
+5. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: первая попытка убрать версию из UID (отменена в v43).
+6. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
+7. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
+8. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
+9. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
 
 Документы `*-TEST.md` не переписываются задним числом: опубликованная сборка
 описывается своим документом, следующая — новым.
@@ -33,7 +35,7 @@
 ## 3. Как проверять
 
 ```bash
-python -m pytest coop-ai-audit/tests -q     # 344 passed, 18 skipped
+python -m pytest coop-ai-audit/tests -q     # 365 passed, 18 skipped
 ```
 
 18 skips — отсутствующая в этой среде замороженная игровая подложка. Тесты на
