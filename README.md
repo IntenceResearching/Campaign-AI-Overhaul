@@ -4,3 +4,5 @@ Renamed to Campaign AI Overhaul to be a different mod for future/completed uploa
 
 Далее на русском:
 Мод от dhomie42, который был приведён в более работоспособный лад, с добавлением мною новых механик, завязанных на поведении ИИ в Кампании. Функционал описан в настройках или описании мода.
+
+Created/edited via usage of AI or AI tools.
