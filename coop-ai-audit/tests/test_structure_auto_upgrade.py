@@ -32,7 +32,7 @@ def runtime(live=False):
             if c==2 then return u.factory==true end
             return u.tech and c==u.tech+2
         end
-        __blueprints={}; __active_mods={{uid='coop_ai_mod_v21',location='/mods/test'},{uid='campaign_ai_overhaul_v34',location='/mods/test'}}
+        __blueprints={}; __active_mods={{uid='coop_ai_mod_v21',location='/mods/test'},{uid='campaign_ai_overhaul',location='/mods/test'}}
         brain={BaseManagers={},GetArmyIndex=function() return 3 end}
         manager={AIBrain=brain,BaseName='B',Active=true,EngineerQuantity=2,CurrentEngineerCount=2,
             FunctionalityStates={Engineers=true,BuildEngineers=true},UpgradeTable={},

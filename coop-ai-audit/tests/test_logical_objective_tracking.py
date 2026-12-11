@@ -187,7 +187,7 @@ def runtime(hooked=True, folder='custom_coop_folder', state_bridges=True):
         lua.globals().trackingModule = tracking
         lua.globals().modLocation = '/mods/' + folder
         lua.execute('''
-            __active_mods={{uid='coop_ai_mod_v21',location=modLocation},{uid='campaign_ai_overhaul_v34',location=modLocation}}
+            __active_mods={{uid='coop_ai_mod_v21',location=modLocation},{uid='campaign_ai_overhaul',location=modLocation}}
             import=function(path)
                 if path==modLocation..'/lua/CoopObjectiveTracking.lua' then return trackingModule end
                 if path==modLocation..'/lua/CoopUnitReplacement.lua' then return replacementModule end

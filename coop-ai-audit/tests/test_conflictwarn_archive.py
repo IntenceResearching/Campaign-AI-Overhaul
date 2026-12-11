@@ -61,10 +61,13 @@ class ConflictWarnArchiveTests(unittest.TestCase):
             self.assertIn('byte-identical to v37', changelog)
             self.assertIn('#OPTIONS1.0 TEST (v37)', changelog)
 
-    def test_live_mod_info_matches_release(self):
+    def test_release_mod_info_matches_frozen_fixture(self):
+        # v38 metadata is frozen: the live tree continues past v38 (v39 rewrote
+        # the description), while the published artifact stays pinned.
+        fixture = ROOT / 'coop-ai-audit/tests/fixtures/releases/v38/mod_info.lua'
         with zipfile.ZipFile(io.BytesIO(self.result)) as new:
             self.assertEqual(new.read('Campaign_AI_Overhaul/mod_info.lua'),
-                             (MOD / 'mod_info.lua').read_bytes())
+                             fixture.read_bytes())
 
     def test_reproducible_output(self):
         self.assertEqual(self.result, V38.read_bytes())

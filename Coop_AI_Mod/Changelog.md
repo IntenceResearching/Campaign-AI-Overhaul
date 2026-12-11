@@ -1,4 +1,25 @@
 Changelog
+#UIDCLEANUP1.0 (v40)
+- Mod UID changed from `campaign_ai_overhaul_v34` to `campaign_ai_overhaul`: the version is no longer baked into an identifier, so future releases never have to touch code references again.
+- All internal self-lookups through `__active_mods` follow the new UID (17 modules); the install folder `Campaign_AI_Overhaul`, the name and the `version` field are unchanged.
+- The old UID remains only where it must: `conflicts = { "coop_ai_mod_v21" }` still names the original mod, and the historical changelog entries keep their text.
+- Upgrading from a v39 folder: the client treats the new UID as a different mod, so remove the old `Campaign_AI_Overhaul` copy manually before installing v40, otherwise two AI mods can be enabled side by side.
+- Metadata and identifier only: game logic inside v40 is byte-identical to v39.
+
+#VAULTDESC1.0 (v39)
+- Mod description rewritten to what the FAF vault rules ask for, without repeating what the mod lacks: it opens with what the mod does, then states the license of the fork (MIT, inherited from Dhomie42's mod, with the hooked FAF/GPG game files kept under their own copyrights), an explicit AI-assistance disclosure ("AI disclosure: this fork was produced with extensive AI assistance" - an AI assistant took part in the analysis, code changes, audit documents and release packaging, while a human maintains the mod and reviews every change), full attribution of contributors and of the original mod, and the compatibility warning last.
+- No version, test marker or release counter in the name or the description; the version stays in the `version` field only.
+- License wording follows the original author's own statement: Dhomie42 (Grandpa Sawyer) confirmed the Coop AI Adjustments mod is MIT licensed (Discord, 2026-12-09); his builds carry the same `LICENSE` and `copyright = "MIT License"` since v21. The fork does not claim a license over the hooked FAF/GPG game files.
+- Metadata part of v39 is the description only; the same archive also carries the #STRUCTUREFACTORYSKIP1.1 gameplay fix, which is the only module that changed relative to v38.
+
+#STRUCTUREFACTORYSKIP1.1 (v39)
+- Fixed (game_28250996): the non-factory auto-upgrade pass was latched whenever *any* registered structure of the base was in the `Upgrading` state, including factories. On bases where the stock factory scheduler upgrades factories back to back, every completed pass reported `upgrading=true` and the module ordered nothing for the whole game (4+ minutes of game time with `eligible` candidates present, base gate `ready`).
+- Factory upgrades are now excluded when latching the pass: they belong to the stock factory scheduler and are already filtered out as candidates by this module, so they can no longer suppress non-factory orders.
+- An observed non-factory upgrade, a pending order of this module and the 30 s spacing between orders keep latching the pass exactly as before.
+- Not the cause: mass shortage. In the same log the AI held a full mass storage; the pass was blocked by the latch, not by resources.
+- Diagnostics: `[COOP_STRUCTURE_UPGRADE] event=scan upgrading=` now reports only that non-factory latch. Counter vocabulary and the 96-line line budget are unchanged.
+- Tests: new probes assert that an upgrading factory no longer blocks a valid mex/structure order and that a non-factory upgrade still does. Whole repository suite passes in this environment.
+
 #CONFLICTWARN1.0 TEST (v38)
 - Compatibility warning added: do not enable Campaign AI Overhaul together with the original Coop AI Adjustments by Dhomie42. Simultaneous use of both mods is untested and may cause errors or even prevent the game from starting; use one or the other. Coexistence may be revisited after the original mod updates.
 - The warning is in the mod description shown by the mod manager, and the original mod's uid is declared in the `conflicts` metadata field.

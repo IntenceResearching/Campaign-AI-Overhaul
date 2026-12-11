@@ -1,0 +1,5 @@
+- Independent sequential non-factory upgrades of owned named BaseManager structures, using final merged blueprint UpgradesTo, compatible reverse metadata and native CanBuild
+- No hardcoded blueprint IDs, new PBM builders, template registration or guessed alternative branches; custom enhancements/script-only upgrades are not auto-discovered
+- Preserve explicit mission UpgradeTable entries; private compare-and-swap name migration through the existing common structure replacement registry
+- Four named registry slots per step, one own upgrade in flight per base, retry cooldown, deterministic phases and bounded diagnostic/error output
+- Preserve BONUSGUARD1.0, factory production/upgrade scheduling, AttackManager and existing objective bridges; FAF/modded-engine/multiplayer validation still required

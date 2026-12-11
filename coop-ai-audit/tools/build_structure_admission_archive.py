@@ -27,7 +27,7 @@ def build(data):
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         before = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
     after = dict(before)
-    for file in LOGIC + ['mod_info.lua']:
+    for file in LOGIC:
         after[PREFIX + file] = (FIXTURES / Path(file).name).read_bytes()
     # Apart from policy integration, preserve the original manager/thread code.
     name = PREFIX + 'hook/lua/AI/OpAI/BaseManager.lua'
@@ -61,6 +61,9 @@ def build(data):
     a, b = old.index(start), old.index(end, old.index(start))
     c, d = source.index(start), source.index(end, source.index(start))
     after[name] = (old[:a] + source[c:d] + old[b:]).encode()
+    # mod_info stays the historical v33 metadata (frozen fixture): the live tree
+    # describes the current vault-facing release, not this archived build.
+    after[PREFIX + 'mod_info.lua'] = (FIXTURES / 'mod_info.lua').read_bytes()
     name = PREFIX + 'Changelog.md'
     section = (FIXTURES / 'ChangelogSection.md').read_text()
     after[name] = before[name].decode().replace('Changelog\n', 'Changelog\n#STRUCTUREUPGRADE1.1 ARCHIVE TEST (v33)\n' + section + '\n', 1).encode()

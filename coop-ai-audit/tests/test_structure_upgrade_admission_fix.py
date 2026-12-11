@@ -83,6 +83,27 @@ class StructureAdmissionFixTests(unittest.TestCase):
             Scan(); assert(#orders==1)
         ''')
 
+    def test_factory_upgrade_never_starves_nonfactory_orders(self):
+        # game_28250996 (v38): every completed pass reported upgrading=true while
+        # the stock factory scheduler kept upgrading factories, so the module
+        # ordered nothing for 4+ minutes. Factory upgrades are not its business.
+        self.run_lua("""
+            local f=New(9,'sup_factory','sup_factory_next'); f.factory=true
+            local m=New(1,'source','dest'); Maintained(m); f.BaseName='B'
+            ScenarioInfo.UnitNames[3].N9=f
+            f.states.Upgrading=true
+            Scan(); assert(#orders==1 and orders[1].unit==m)
+        """)
+
+    def test_observed_nonfactory_upgrade_still_latches_the_pass(self):
+        self.run_lua("""
+            local other=New(9,'sensor','sensor_next'); Maintained(other); other.BaseName='B'
+            local m=New(1,'source','dest'); Maintained(m)
+            other.states.Upgrading=true
+            Scan(); assert(#orders==0)
+            other.states.Upgrading=false; now=100; Scan(); assert(#orders==1 and orders[1].unit==m)
+        """)
+
     def test_nil_base_without_membership_is_not_claimed(self):
         self.run_lua("local u=New(1,'source','dest'); u.BaseName=nil; Scan(); assert(#orders==0 and u.BaseName==nil)")
 
@@ -337,9 +358,10 @@ class StructureAdmissionFixTests(unittest.TestCase):
     def test_english_metadata_and_uid_preserve_requested_credits(self):
         lua=fixed_runtime();lua.execute((MOD/'mod_info.lua').read_text())
         self.assertEqual(lua.globals().name,'Campaign AI Overhaul')
-        self.assertEqual(lua.globals().uid,'campaign_ai_overhaul_v34')
-        self.assertEqual(lua.globals().version,38)
-        for text in ['Dhomie42','power526 (Discord) / MacJoystick (FAF)','AI tools']:
+        self.assertEqual(lua.globals().uid,'campaign_ai_overhaul')
+        self.assertEqual(lua.globals().version,40)
+        for text in ['Dhomie42','power526 (Discord) / MacJoystick (FAF)',
+                     'AI disclosure: this fork was produced with extensive AI assistance']:
             self.assertIn(text,lua.globals().description)
         self.assertTrue(lua.globals().description.isascii())
 

@@ -9,7 +9,7 @@ local function ResolveModule()
     if CAIOResolve ~= nil then return CAIOResolve or nil end
     CAIOResolve = false
     for _, mod in pairs(__active_mods or {}) do
-        if mod.uid == 'campaign_ai_overhaul_v34' then
+        if mod.uid == 'campaign_ai_overhaul' then
             local ok, module = pcall(import, mod.location .. '/lua/CAIOResolve.lua')
             if ok and type(module) == 'table' then CAIOResolve = module end
             break
@@ -30,7 +30,7 @@ local function CanonicalUpgradeModule()
     if StructureUpgrades ~= nil then return StructureUpgrades or nil end
     StructureUpgrades = false
     for _, mod in pairs(__active_mods or {}) do
-        if mod.uid == 'campaign_ai_overhaul_v34' then
+        if mod.uid == 'campaign_ai_overhaul' then
             local ok, module = pcall(import, mod.location .. '/lua/CoopStructureAutoUpgrade.lua')
             if ok and type(module) == 'table' then StructureUpgrades = module end
             break

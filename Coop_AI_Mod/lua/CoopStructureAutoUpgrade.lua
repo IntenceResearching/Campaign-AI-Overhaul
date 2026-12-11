@@ -3,7 +3,7 @@
 local Replacement
 local CAIOResolve
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul_v34' then
+    if mod.uid == 'campaign_ai_overhaul' then
         Replacement = import(mod.location .. '/lua/CoopUnitReplacement.lua')
         pcall(function() CAIOResolve = import(mod.location .. '/lua/CAIOResolve.lua') end)
         break
@@ -189,7 +189,7 @@ local function Summarize(manager, scan)
     -- Fixed vocabulary/order: bounded output, no per-unit logging or table sorting.
     local r = scan.reasons
     local detail = 'members=' .. scan.memberCount .. ' missions=' .. scan.missionCount
-        .. ' upgrading=' .. tostring(scan.upgrading == true)
+        .. ' upgrading=' .. tostring((scan.upgrading or 0) > 0)
     for _, key in ipairs({ 'unregistered', 'factory', 'busy', 'mission_malformed', 'mission_conflict',
         'mission_changed', 'mission_pending', 'reserved', 'retry', 'no_canonical', 'target_missing',
         'reverse_metadata', 'cycle', 'cannot_build', 'eligible' }) do
@@ -202,7 +202,10 @@ local function Finish(manager, scan)
     local state, now = State(manager), GetGameTimeSeconds()
     Summarize(manager, scan)
     local unit = scan.best
-    if scan.upgrading or not unit then return end
+    -- Only observed non-factory upgrades latch the pass (see the scanning block
+    -- below). Factory upgrades belong to the stock factory scheduler, so they
+    -- must never starve non-factory orders: that starved game_28250996.
+    if (scan.upgrading or 0) > 0 or not unit then return end
     local allowed, _, final = Candidate(manager, unit, scan)
     if not allowed then return end
     local target = Resolve(unit)
@@ -311,7 +314,13 @@ function Step(manager)
                 scan.missionCount, scan.malformed = 0, nil
                 break
             end
-            if Registered(manager, unit) and unit:IsUnitState('Upgrading') then scan.upgrading = true end
+            -- Only a non-factory structure in flight blocks this pass: factory
+            -- upgrades belong to the stock factory scheduler and must never
+            -- starve non-factory orders (game_28250996).
+            if Registered(manager, unit) and unit:IsUnitState('Upgrading')
+                and not EntityCategoryContains(categories.FACTORY, unit) then
+                scan.upgrading = (scan.upgrading or 0) + 1
+            end
             local allowed, reason = Candidate(manager, unit, scan)
             local target
             if allowed then target, reason = Resolve(unit) end

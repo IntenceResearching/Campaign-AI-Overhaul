@@ -45,8 +45,8 @@ def build(data):
     description = 'UNOFFICIAL STRUCTUREUPGRADE1.0 ARCHIVE TEST. Canonical runtime-blueprint upgrades of named BaseManager structures, including compatible mods; no PBM ID lists. Explicit mission upgrades excluded. BONUSGUARD1.0 and v30 objective bridges retained. Same UID: replace old copy.'
     after[name] = (metadata[:a] + 'description = "' + description + '"' + metadata[b:]).encode()
     name = PREFIX + 'Changelog.md'
-    source = (ROOT / name).read_text()
-    section = source.split('#STRUCTUREUPGRADE1.0 TEST\n', 1)[1].split('\n#', 1)[0]
+    # Frozen section: the live changelog keeps growing in later releases.
+    section = (ROOT / 'coop-ai-audit/tests/fixtures/releases/v32/ChangelogSection.md').read_text()
     after[name] = before[name].decode().replace('Changelog\n', 'Changelog\n#STRUCTUREUPGRADE1.0 ARCHIVE TEST\n' + section + '\n', 1).encode()
     changed = [n for n in sorted(before) if before[n] != after[n]]
     added = sorted(set(after) - set(before))

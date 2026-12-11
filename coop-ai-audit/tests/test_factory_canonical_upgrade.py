@@ -30,7 +30,7 @@ def runtime(coop_factory_upgrade=2, diagnostic_mode=2):
             if c==2 then return u.factory==true end
             return u.tech and c==u.tech+2
         end
-        __blueprints={}; __active_mods={{uid='campaign_ai_overhaul_v34',location='/mods/test'}}
+        __blueprints={}; __active_mods={{uid='campaign_ai_overhaul',location='/mods/test'}}
         modules={}
         import=function(p) assert(modules[p],'unknown import '..p); return modules[p] end
         modules['/lua/scenariotriggers.lua']={CreateUnitDestroyedTrigger=function() end}

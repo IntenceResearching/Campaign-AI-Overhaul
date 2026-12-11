@@ -5,8 +5,9 @@ v37 rebuilds the lobby options (CAIO:LOG / CAIO:DEBUG / CAIO:OPT families plus
 CAIO Difficulty), adds the CAIOResolve difficulty layer, gates the log output
 and updates the behavior defaults. Game logic outside the listed files stays
 byte-identical to v36. The published v36 archive is the authority for the
-attack pressure integration files and GenerateNaval; the source tree is the
-authority for everything in PATCH_PATHS. Archives v30-v36 are never modified.
+attack pressure integration files and GenerateNaval; the frozen v37 fixtures
+are the authority for everything in PATCH_PATHS. Archives
+v30-v36 are never modified.
 """
 import hashlib
 import io
@@ -47,16 +48,13 @@ def build():
     if actual != EXPECTED_BASE_SHA:
         raise SystemExit(f'baseline v36 sha mismatch: {actual}')
     patches = {}
+    # Every v37 input is frozen. The live tree moves on (v38 rewrote the metadata,
+    # v39 changed the structure auto-upgrade module, v40 changed the UID in all the
+    # self-lookups), so the v37 build must read its own fixture copies to stay
+    # byte-reproducible.
+    frozen = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v37'
     for rel in PATCH_PATHS:
-        # v37 metadata is frozen: the live tree continues past v37 in later
-        # releases; the historical v37 build must stay byte-reproducible.
-        if rel in ('mod_info.lua', 'Changelog.md'):
-            patches[rel] = (ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v37' / rel).read_bytes()
-            continue
-        src = SRC / rel
-        if not src.exists():
-            raise SystemExit(f'missing source file: {rel}')
-        patches[rel] = src.read_bytes()
+        patches[rel] = (frozen / Path(rel).name).read_bytes()
 
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
         entries = []
