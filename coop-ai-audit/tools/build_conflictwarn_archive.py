@@ -17,6 +17,9 @@ ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v37.zip'
 OUT = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v38.zip'
 SRC = ROOT / 'Coop_AI_Mod'
+# Frozen release inputs: the live tree continues past v38 (v39 fixed the module
+# and rewrote the description), so the published v38 artifact stays reproducible.
+FIXTURES = ROOT / 'coop-ai-audit/tests/fixtures/releases/v38'
 EXPECTED_BASE_SHA = '75e0bd194eaedb39f2ee420650ed17058a953c7b1bc4e1c4bc47be7866dda582'
 PREFIX = 'Campaign_AI_Overhaul/'
 
@@ -33,10 +36,9 @@ def build():
         before = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
     assert before and all(n.startswith(PREFIX) for n in before)
     after = dict(before)
-    after[PREFIX + 'mod_info.lua'] = (SRC / 'mod_info.lua').read_bytes()
+    after[PREFIX + 'mod_info.lua'] = (FIXTURES / 'mod_info.lua').read_bytes()
     name = PREFIX + 'Changelog.md'
-    source = (SRC / 'Changelog.md').read_text()
-    section = source.split('#CONFLICTWARN1.0 TEST (v38)\n', 1)[1].split('\n#', 1)[0].rstrip('\n')
+    section = (FIXTURES / 'ChangelogSection.md').read_text().rstrip('\n')
     after[name] = before[name].decode().replace(
         'Changelog\n', 'Changelog\n#CONFLICTWARN1.0 TEST (v38)\n' + section + '\n', 1).encode()
     changed = sorted(n for n in after if after[n] != before[n])
@@ -61,4 +63,6 @@ def build():
 
 
 if __name__ == '__main__':
-    build()
+    _, manifest = build()
+    (ROOT / 'coop-ai-audit/evidence/conflictwarn-archive-manifest.json').write_text(
+        json.dumps(manifest, indent=2) + '\n')

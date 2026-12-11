@@ -1,0 +1,3 @@
+- Compatibility warning added: do not enable Campaign AI Overhaul together with the original Coop AI Adjustments by Dhomie42. Simultaneous use of both mods is untested and may cause errors or even prevent the game from starting; use one or the other. Coexistence may be revisited after the original mod updates.
+- The warning is in the mod description shown by the mod manager, and the original mod's uid is declared in the `conflicts` metadata field.
+- Metadata only: game logic is byte-identical to v37.

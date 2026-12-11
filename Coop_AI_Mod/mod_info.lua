@@ -1,8 +1,8 @@
 name = "Campaign AI Overhaul"
 uid = "campaign_ai_overhaul_v34"
-version = 38
+version = 39
 copyright = "MIT License"
-description = "Fork of the original Coop AI Adjustments by Dhomie42. WARNING: do not enable this mod together with the original Coop AI Adjustments by Dhomie42 - running both mods at once is untested and may cause errors or even prevent the game from starting. Use one or the other. Improved AI behavior for cooperative campaigns: engineers adapted to each base's needs, more aggressive platoons, and a more active, responsive campaign AI. Most of the credit goes to Dhomie42, creator of the original Coop AI Adjustments. Further development by power526 (Discord) / MacJoystick (FAF), with assistance from AI tools."
+description = "Campaign AI Overhaul improves the AI of cooperative campaign missions: engineers are matched to each base's needs, platoons are more aggressive, and the campaign AI reacts faster. It is a fork of the original Coop AI Adjustments by Dhomie42 and follows the same MIT License. AI disclosure: this fork was produced with extensive AI assistance - an AI coding assistant took part in the analysis, the code changes, the audit documents and the release packaging, while a human maintains the mod and reviews every change. Attribution: original mod and most of the design by Dhomie42; further development by power526 (Discord) / MacJoystick (FAF) with AI assistance. Compatibility: WARNING - do not enable this mod together with the original Coop AI Adjustments by Dhomie42. Running both at once is untested and may cause errors or even prevent the game from starting."
 author = "MacJoystick"
 selectable = true
 enabled = true

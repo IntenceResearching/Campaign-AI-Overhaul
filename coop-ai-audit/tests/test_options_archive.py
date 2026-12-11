@@ -224,12 +224,15 @@ class ArchiveBuildTests(unittest.TestCase):
             # published v36 stays immutable
             self.assertEqual(hashlib.sha256(V36.read_bytes()).hexdigest(), EXPECTED_V36_SHA)
 
-    def test_parity_with_source_tree(self):
+    def test_parity_with_frozen_inputs(self):
         fixture_dir = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v37'
+        # Metadata and the structure auto-upgrade module are frozen at v37 (v38
+        # rewrote the metadata, v39 fixed the module); other files still track
+        # the live source tree.
+        frozen = {'mod_info.lua', 'Changelog.md', 'lua/CoopStructureAutoUpgrade.lua'}
         with zipfile.ZipFile(V37) as new:
             for rel in self.changed:
-                # metadata is frozen at the v37 release; logic tracks the source
-                expected = (fixture_dir / rel).read_bytes() if rel in ('mod_info.lua', 'Changelog.md') \
+                expected = (fixture_dir / Path(rel).name).read_bytes() if rel in frozen \
                     else (MOD / rel).read_bytes()
                 self.assertEqual(new.read('Campaign_AI_Overhaul/' + rel), expected, rel)
 

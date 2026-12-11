@@ -48,10 +48,12 @@ def build():
         raise SystemExit(f'baseline v36 sha mismatch: {actual}')
     patches = {}
     for rel in PATCH_PATHS:
-        # v37 metadata is frozen: the live tree continues past v37 in later
-        # releases; the historical v37 build must stay byte-reproducible.
-        if rel in ('mod_info.lua', 'Changelog.md'):
-            patches[rel] = (ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v37' / rel).read_bytes()
+        # Inputs that later releases keep changing are frozen: the live tree
+        # continues past v37 (v38 rewrote the metadata, v39 changed the structure
+        # auto-upgrade module), so the v37 build must stay byte-reproducible.
+        frozen = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v37'
+        if rel in ('mod_info.lua', 'Changelog.md', 'lua/CoopStructureAutoUpgrade.lua'):
+            patches[rel] = (frozen / Path(rel).name).read_bytes()
             continue
         src = SRC / rel
         if not src.exists():
