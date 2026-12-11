@@ -1,4 +1,4 @@
-"""Build the AIRTRACE1.0 test build from the current tree.
+"""Build the AIRTRACE1.0 test build from the frozen 1.0 snapshot.
 
 Same naming rule as the historic `Coop_AI_Mod-*-test.zip` builds: the folder stays
 `Coop_AI_Mod` and the TEST marker plus what the build adds live in `name` and
@@ -9,14 +9,20 @@ import hashlib, io, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / 'Coop_AI_Mod'
 OUT = ROOT / 'downloads/Coop_AI_Mod-airtrace1.0-test.zip'
+# AIRTRACE1.0 is a frozen snapshot: the directory is the input that produced this
+# build, not the current tree, so a later edit cannot silently change what was
+# tested in-game.
+SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/airtrace1.0/Coop_AI_Mod'
+SRC = SNAPSHOT
 PREFIX = 'Coop_AI_Mod/'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/airtrace-archive-manifest.json'
 SKIP = {'.git', '__pycache__'}
 
 
 def build():
+    if not SRC.is_dir():
+        raise SystemExit('AIRTRACE1.0 snapshot is missing: %s' % SRC)
     entries = {}
     for path in sorted(SRC.rglob('*')):
         if path.is_dir() or any(part in SKIP for part in path.parts):

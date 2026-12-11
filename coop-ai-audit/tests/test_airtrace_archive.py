@@ -14,7 +14,9 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+# The build's input is frozen: the archive must reproduce from the snapshot, not
+# from whatever the tree looks like today.
+SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/airtrace1.0/Coop_AI_Mod'
 ZIP = ROOT / 'downloads/Coop_AI_Mod-airtrace1.0-test.zip'
 V43 = ROOT / 'downloads/Campaign_AI_Overhaul-v43.zip'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/airtrace-archive-manifest.json'
@@ -29,12 +31,12 @@ TOUCHED = {'hook/lua/aibrains/campaign-ai.lua',
            'mod_info.lua'}
 
 
-def tree_entries():
+def snapshot_entries():
     out = {}
-    for path in sorted(MOD.rglob('*')):
+    for path in sorted(SNAPSHOT.rglob('*')):
         if path.is_dir() or '__pycache__' in path.parts:
             continue
-        out[NEW_PREFIX + path.relative_to(MOD).as_posix()] = path.read_bytes()
+        out[NEW_PREFIX + path.relative_to(SNAPSHOT).as_posix()] = path.read_bytes()
     return out
 
 
@@ -56,13 +58,23 @@ class AirTraceArchiveTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.data).hexdigest(), manifest['output_sha256'])
         self.assertEqual(len(self.data), manifest['output_bytes'])
 
-    def test_archive_matches_the_tree_exactly(self):
-        tree = tree_entries()
+    def test_archive_reproduces_from_the_frozen_snapshot(self):
+        tree = snapshot_entries()
         self.assertEqual(sorted(self.zip_entries), sorted(tree))
         for name, payload in tree.items():
             if name.endswith('mod_info.lua'):
                 continue  # the build rewrites name/description only
             self.assertEqual(self.zip_entries[name], payload, name)
+
+    def test_snapshot_is_the_shipped_code_plus_the_trace(self):
+        # Only the module, its call sites, the option, changelog and metadata may
+        # differ from what shipped in v43; the rest of the snapshot must be the
+        # published code, byte for byte.
+        for name, payload in snapshot_entries().items():
+            rel = name[len(NEW_PREFIX):]
+            if rel in TOUCHED or rel == NEW_MODULE:
+                continue
+            self.assertEqual(payload, self.old[OLD_PREFIX + rel], rel)
 
     def test_metadata_carries_the_test_marker(self):
         lua = LuaRuntime()
