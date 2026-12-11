@@ -1,0 +1,40 @@
+{
+  "redactions": [
+    "Player nicknames and account IDs replaced consistently across both logs",
+    "IPv4-shaped address tokens and network hostnames",
+    "Launch command rating, deviation, country and numgames profile values",
+    "Existing %USER% substitutions retained; CRLF and line numbers preserved"
+  ],
+  "logs": [
+    {
+      "original_name": "game_28245491.log",
+      "original_bytes": 1795916,
+      "original_sha256": "1619fd468eef0c139752489c99cc5f7bbe345f1262e92530f7acc2e9d0c28722",
+      "lines": 7522,
+      "path": "coop-ai-audit/evidence/logs/game_28245491.redacted.log.gz",
+      "stored_bytes": 144019,
+      "stored_sha256": "167ff8bf9b1bdcb2999f168044304625c0ded4b9a84392ff1d20488701ef5e49",
+      "redacted_content_sha256": "5eaa0b6f1f29ad743b99708aab64586371cafac08167e5f912aea5a784bdcbf4"
+    },
+    {
+      "original_name": "game_28245599.log",
+      "original_bytes": 16224323,
+      "original_sha256": "83e90485d9d39e7f7e8e4c5d821ccb4e51430fd64ad69103d2a2a604074b571e",
+      "lines": 66450,
+      "path": "coop-ai-audit/evidence/logs/game_28245599.redacted.log.gz",
+      "stored_bytes": 1136618,
+      "stored_sha256": "664822e5ee561198fe2d63198fe3db2acb89d8b6429cc0aa9e5f18fbee56c411",
+      "redacted_content_sha256": "c8eaa33156e057e1d47c466febb051711f98bda6503a9f0f30cb211a0659d8ea"
+    },
+    {
+      "original_name": "game_28245758.log",
+      "original_bytes": 9730221,
+      "original_sha256": "1c5748bcd24cd62b1a9082f60db3981a8af6cdd784b27f2a8147b576abd1b360",
+      "lines": 41531,
+      "path": "coop-ai-audit/evidence/logs/game_28245758.redacted.log.gz",
+      "stored_bytes": 659168,
+      "stored_sha256": "4decbea2e643971be258960bd0806d74ca12d4eaf2fed3ea82e7bc7a9cef007d",
+      "redacted_content_sha256": "c0d63912006e5011727962b4c3c2959f0ea766a9b1307da47d9e681fb2210f7f"
+    }
+  ]
+}

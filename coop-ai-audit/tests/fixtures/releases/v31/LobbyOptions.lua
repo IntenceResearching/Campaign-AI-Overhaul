@@ -1,0 +1,191 @@
+AIOpts = {
+    {
+        default = 1,
+        label = "Campaign AI cheats",
+        help = "Enable, or disable Campaign AI cheats, they are applied to all AI armies, including allied ones.",
+        key = 'CampaignAICheat',
+        values = {
+            {
+                text = "Disabled",
+                help = "Campaign AIs will not receive any cheat modifiers.",
+                key = 1,
+            },
+            {
+                text = "Enabled",
+                help = "Campaign AIs will receive cheat modifiers.",
+                key = 2,
+            },
+        },
+    },
+	{
+        default = 1,
+        label = "Campaign AI T3 Nuke Launchers",
+        help = "Enable, or disable Campaign AI T3 Nuke Launchers. This could mess with maps that use scripted methods of controlling Nuke Launchers. Enable this at your own risk!",
+        key = 'CampaignAINukes',
+        values = {
+            {
+                text = "Disabled",
+                help = "Campaign AIs won't do anything new with T3 Nuke Launchers.",
+                key = 1,
+            },
+            {
+                text = "Enabled",
+                help = "Campaign AIs will use T3 Nuke Launchers automatically, might mess up maps that use scripted methods of controlling Nuke Launchers.",
+                key = 2,
+            },
+        },
+    },
+	{
+        default = 1,
+        label = "Campaign AI Economy Cheat Rates:",
+        help = "Set the Economy cheat multiplier for the Campaign AIs, only relevant if the cheats are enabled. 1.0 rate is no change, in case you want to apply just 1 type of cheat.",
+        key = 'CampaignCheatMult',
+		value_text = "%s",
+        value_help = "Cheat multiplier of %s",
+        values = {
+            '1.0', '1.25', '1.5', '1.75', '2.0', '2.25', '2.5', '2.75', '3.0', '3.25', '3.5', '3.75', '4.0', '4.5', '5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0',
+        },
+    },
+	{
+        default = 1,
+        label = "Campaign AI Build Power Cheat Rates:",
+        help = "Set the Build Power cheat multiplier for the Campaign AIs, only relevant if the cheats are enabled. 1.0 rate is no change, in case you want to apply just 1 type of cheat.",
+		key = 'CampaignBuildMult',
+		value_text = "%s",
+        value_help = "Cheat multiplier of %s",
+        values = {
+			'1.0', '1.25', '1.5', '1.75', '2.0', '2.25', '2.5', '2.75', '3.0', '3.25', '3.5', '3.75', '4.0', '4.5', '5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0',
+        },
+    },
+	{
+        default = 1,
+        label = "Campaign AI Construction Delay:",
+        help = "Set the delay for AI Engineering units when to build another structure once it\'s current structure has been finished, in game ticks. 10 game ticks translates to 1 second, default is 5",
+		key = 'EngineerBuildDelay',
+		value_text = "%s",
+        value_help = "Build delay of %s",
+        values = {
+			'5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55', '60', '65', '70', '75', '80', '85', '90', '95', '100',
+        },
+    },
+    {
+        default = 1,
+        label = "Campaign AI transport diagnostics",
+        help = "Log transport demand and PBM handle snapshots at most every 10 simulation seconds per evaluated base. No transport policy changes.",
+        key = 'CampaignTransportDebug',
+        values = {
+            { text = "Disabled", help = "No additional transport logging.", key = 1 },
+            { text = "Enabled", help = "Diagnostic logging; may add simulation overhead.", key = 2 },
+        },
+    },
+    {
+        default = 4,
+        label = "Coop AI and engineer diagnostic mode",
+        help = "One selector for diagnostic logging. Every enabled mode includes core AI snapshots. Standard mode preserves the previous defaults: engineer census and assist decisions; detailed engineer attack tracing is opt-in. Attack lifecycle sampling remains a separate option. Diagnostics do not change gameplay policy.",
+        key = 'CoopDiagnosticMode',
+        values = {
+            { text = "Disabled", help = "No core or engineer diagnostic logs.", key = 1 },
+            { text = "Core AI only", help = "Basic engineering/platoon events and 30-second snapshots.", key = 2 },
+            { text = "Core + engineer census", help = "Add rotating engineer snapshots, up to 32 units per AI army every 30 seconds.", key = 3 },
+            { text = "Standard (census + assist)", help = "Core logs, engineer census and sampled assist decisions. Previous default behavior.", key = 4 },
+            { text = "Engineer attack trace", help = "Core logs plus up to three engineer transport-assault traces per AI army for two minutes.", key = 5 },
+            { text = "All engineer diagnostics", help = "Core logs, census, assist decisions and detailed engineer attack traces.", key = 6 },
+        },
+    },
+    {
+        default = 2,
+        label = "Coop AI attack lifecycle trace",
+        help = "Requires an enabled diagnostic mode above. Samples up to four AM platoons per army; increases simulation and log overhead. Diagnostic only, not attack pressure.",
+        key = 'CoopAttackLifecycle',
+        values = {
+            { text = "Disabled", help = "No attack lifecycle sampling.", key = 1 },
+            { text = "Enabled", help = "Observe sampled membership, deaths, locks, counters and PBM callbacks; events may be incomplete.", key = 2 },
+        },
+    },
+
+    {
+        default = 1,
+        label = "Experimental +1 AttackManager batch after full loss",
+        help = "TEST ONLY for supported single-pool stock AttackManager attack classes on any map. Side scope: allied AI, enemy AI, or all non-civilian AI. All initial members must be sampled Dead with no observed roster change. Adds one baseline-sized batch through the existing AttackManager and requires more child production. Multi-role AM, defense, custom/reactive and PBM-only paths remain untouched. Disabled by default; inspect logs and test in a new game.",
+        key = 'CoopAttackPressure',
+        values = {
+            { text = "Disabled", help = "No attack pressure changes.", key = 1 },
+            { text = "Allied AI only", help = "Apply to supported AI armies allied to every human player.", key = 2 },
+            { text = "Enemy AI only", help = "Apply to supported AI armies hostile to every human player.", key = 3 },
+            { text = "All AI", help = "Apply to all supported non-civilian AI armies, regardless of alliance.", key = 4 },
+        },
+    },
+    {
+        default = 1,
+        label = "Experimental minimum base engineer staff",
+        help = "Raises nonzero campaign BaseManager engineer quotas to this minimum, for allied and enemy AI. Preserves zero and higher quotas. May change mission balance.",
+        key = 'CoopEngineerMinimum',
+        values = {
+            { text = "Disabled", help = "Use the mission's original engineer quotas.", key = 0 },
+            { text = "At least 2", help = "Raise nonzero quotas below two to two.", key = 2 },
+            { text = "At least 3", help = "Raise nonzero quotas below three to three.", key = 3 },
+            { text = "At least 4", help = "Raise nonzero quotas below four to four.", key = 4 },
+            { text = "At least 6", help = "Raise nonzero quotas below six to six.", key = 6 },
+        },
+    },
+    {
+        default = 1,
+        label = "Experimental bonus factory engineers per factory",
+        help = "Build up to this many additional engineers for each eligible BaseManager factory, outside its normal engineer quota. Engineer tech matches the recipient factory. Does not enable factory auto-upgrade. Requires a fully staffed BaseManager engineer quota; bonus engineers use PBM, normal resources and the ordinary unit cap. 0 disables bonus engineers only.",
+        value_help = "Limit of %s additional engineers assigned to each eligible factory; 0 disables bonus engineers only.",
+        key = 'CoopFactoryEngineerAssist',
+        values = {
+            { text = "Disabled (0)", help = "No bonus factory engineers.", key = 0 },
+            { text = "1 per factory", key = 1 },
+            { text = "2 per factory", key = 2 },
+            { text = "3 per factory", key = 3 },
+            { text = "4 per factory", key = 4 },
+            { text = "5 per factory", key = 5 },
+            { text = "6 per factory", key = 6 },
+            { text = "7 per factory", key = 7 },
+            { text = "8 per factory", key = 8 },
+        },
+    },
+    {
+        default = 2,
+        label = "Idle factory auto-upgrade",
+        help = "Independent of bonus engineers. Enabled by default. Stock Kill and KillOrCapture structure targets follow completed upgrades without scoring them as kills. Custom mission tracking may require separate support. Requires a staffed nonzero engineer quota and no active or queued factory production.",
+        key = 'CoopFactoryAutoUpgrade',
+        values = {
+            { text = "Disabled", help = "Do not request extra idle factory upgrades; mission-requested upgrades are unchanged.", key = 1 },
+            { text = "Enabled", help = "Allow sequential idle factory upgrades with standard objective target migration.", key = 2 },
+        },
+    },
+    {
+        default = 2,
+        label = "Bonus factory engineers: temporary construction guard",
+        help = "Temporarily lend nearest bonus helpers (X/Z distance only) to registered engineers building structures. Keeps their factory membership and ordinary staff counters unchanged. Retains at least one unloaned helper per factory, admits up to two observed guards/reservations per project. No new construction orders or path checks. Existing useful loans are preserved.",
+        key = 'CoopBonusConstructionGuard',
+        values = {
+            { text = "Disabled", help = "Bonus helpers guard their assigned factories only.", key = 1 },
+            { text = "Enabled", help = "Allow bounded nearest-helper construction loans; bonus engineers must be enabled separately.", key = 2 },
+        },
+    },
+    {
+        default = 1,
+        label = "Experimental use available pool engineers first",
+        help = "Temporarily defer ordinary engineer production only while the base's existing PBM work builder can form from ArmyPool. Does not move units or change factory assist.",
+        key = 'CoopEngineerPoolFirst',
+        values = {
+            { text = "Disabled", help = "Keep existing engineer production conditions.", key = 1 },
+            { text = "Enabled", help = "Prefer available pool engineers; subject to PBM checks and timing.", key = 2 },
+        },
+    },
+    {
+        default = 1,
+        label = "Experimental construction assist limit",
+        help = "Limits observed guards and pending reservations for registered construction leaders in the generic assist thread. Other assist paths are unchanged.",
+        key = 'CoopAssistHandoffLimit',
+        values = {
+            { text = "Disabled", help = "Keep ASSIST1.0 handoff behavior.", key = 1 },
+            { text = "Two guards", help = "Limit generic assist to two guards or pending reservations per registered leader.", key = 2 },
+            { text = "Three guards", help = "Limit generic assist to three guards or pending reservations per registered leader.", key = 3 },
+            { text = "Four guards", help = "Limit generic assist to four guards or pending reservations per registered leader.", key = 4 },
+        },
+    },
+}

@@ -1,0 +1,56 @@
+{
+  "log_id": "game_28247420",
+  "map": "faf_coop_operation_red_revenge.v0002",
+  "result": "completed",
+  "mod_uid_version": "coop_ai_mod_v21 v33",
+  "reviewed": "FACTORYUPGRADE1.0-TEST.md",
+  "diagnostic_mode_2_events": {
+    "initial_structures_admitted": 218,
+    "mission_requirements_recorded": 68,
+    "replacements_registered": 41,
+    "structure_targets_ordered": 27,
+    "structure_targets_completed": 24,
+    "rejections_unknown_blueprint": 264
+  },
+  "structure_upgrade_chains_observed": {
+    "shield_t2_to_t3": {"chain": "4202->4301 (uab/ueb/xsb)", "orders": 8, "completed": 7},
+    "radar_to_omni": {"chain": "3201->3104 (uab/ueb/xsb)", "orders": 3, "completed": 3},
+    "mex_t2_to_t3": {"chain": "uab1202->uab1302", "orders": 3, "completed": 2},
+    "brewlan_eco_upgrades": {"chain": "1301->s*b1311 power, 1302->s*b1312 mex, 1303->s*b1313 fab", "orders": 13, "completed": 12},
+    "note": "sab/srb/ssb131x are BrewLAN custom eco buildings (confirmed in The-Balthazar/BrewLAN units/SAB1312 and SRB1313), not vanilla FAF; BrewLAN was active in this 32-mod party; the mod followed the merged blueprint UpgradesTo"
+  },
+  "factory_trace_evidence": {
+    "ordered_completed_pair": 1,
+    "chain_example": "uab3201->uab3104",
+    "resolved_by": "canonical blueprint General.UpgradesTo with shared structure and CanBuild checks",
+    "note": "proves the canonical path runs and orders in the real engine; the ordered target was a declared one-step chain"
+  },
+  "warnings_upgrade_id_not_found": {
+    "count": 204,
+    "cadence": "stock UpgradeCheckThread, about one per 10s per base per registered unit",
+    "observed_causes": [
+      "unit at declared final tech-3 unit whose upgrade target has no blueprint chain (final unit reached)",
+      "unit past the declared final unit (beyond final unit)"
+    ],
+    "classified_counts": {"final_unit_reached": 168, "beyond_final_unit": 36}
+  },
+  "diagnosis": [
+    "stock FindUpgradeBP and StructureUpgradeTemplates resolve headquarters chains only",
+    "declared support-factory chains (z*95xx->z*96xx and similar, UEB0201->UEB0301 and similar) never resolved in the mod factory upgrader",
+    "non-factory named structures upgraded fine in the same game; factory behavior below was the mod gap"
+  ],
+  "fix": {
+    "release": "v34 FACTORYUPGRADE1.0",
+    "changes": [
+      "canonical factory fallback on blueprint UpgradesTo with reverse metadata, structure and native CanBuild checks",
+      "stock template chains keep precedence; Disabled choice respected; busy/T3/pending filters unchanged",
+      "bounded factory order diagnostics (64 lines, modes 2-6) and failsafe warning reports the unit blueprint"
+    ],
+    "clean_log_noise": "none in default diagnostic mode 0"
+  },
+  "boundaries": [
+    "no claim of FAF or 4+ player performance validation; game run was single-player",
+    "rebuilding destroyed structures was not diagnosed here and is unchanged",
+    "WARN theory of the pre-existing unit noise is indirect; the new warning field confirms it in the next log"
+  ]
+}

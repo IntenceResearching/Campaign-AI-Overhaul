@@ -1,0 +1,11 @@
+FROZEN v32 NEGATIVE BASELINE -- PASS MEANS THE KNOWN ADMISSION GAP WAS REPRODUCED, NOT FIXED.
+No FAF or multiplayer run. Exact published v32 module; native APIs stubbed.
+
+test_achieved_map_final_is_permanently_reserved_in_v32 (test_v32_nonfactory_known_loss.FrozenV32NonfactoryAdmissionTests.test_achieved_map_final_is_permanently_reserved_in_v32) ... ok
+test_actual_log_confirms_permission_but_not_worker_or_nonfactory_orders (test_v32_nonfactory_known_loss.FrozenV32NonfactoryAdmissionTests.test_actual_log_confirms_permission_but_not_worker_or_nonfactory_orders) ... ok
+test_pinned_initial_spawn_path_leaves_named_structure_ineligible (test_v32_nonfactory_known_loss.FrozenV32NonfactoryAdmissionTests.test_pinned_initial_spawn_path_leaves_named_structure_ineligible) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.005s
+
+OK

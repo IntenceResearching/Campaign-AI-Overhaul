@@ -1,0 +1,68 @@
+{
+  "source": "game_28247222.log",
+  "bytes": 4383768,
+  "sha256": "7731c67748d6e1da09bdc7b33f39ce6f3f444ba377eefa69645b191ead4fe3e0",
+  "lines": 19566,
+  "scope": "Whitelisted diagnostic summary; raw log remains private. No FAF run by agent.",
+  "counts": {
+    "[COOP_STRUCTURE_UPGRADE]": 0,
+    "Error running lua script:": 0,
+    "[COOP_BONUS_LOAN]": 71,
+    "[COOP_UNIT_REPLACEMENT]": 8,
+    "BM Failsafe upgrade error": 177
+  },
+  "evidence": [
+    {
+      "line": 1446,
+      "text": "debug: GpgNetSend\tGameOption\tCoopDiagnosticMode\t6"
+    },
+    {
+      "line": 1451,
+      "text": "debug: GpgNetSend\tGameOption\tCoopStructureAutoUpgrade\t2"
+    },
+    {
+      "line": 1452,
+      "text": "debug: GpgNetSend\tGameOption\tCoopFactoryAutoUpgrade\t2"
+    },
+    {
+      "line": 1778,
+      "text": "info:         \"Coop AI Adjustments [STRUCTUREUPGRADE1.0 TEST]\" v32 (coop_ai_mod_v21)                      by Dhomie"
+    },
+    {
+      "line": 2577,
+      "text": "info:         \"Coop AI Adjustments [STRUCTUREUPGRADE1.0 TEST]\" v32 (coop_ai_mod_v21)                      by Dhomie"
+    },
+    {
+      "line": 6046,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097182 old_bp=xsb0101 new=2097308 new_bp=xsb0201"
+    },
+    {
+      "line": 6137,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097186 old_bp=xsb0102 new=2097311 new_bp=xsb0202"
+    },
+    {
+      "line": 8460,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097181 old_bp=xsb0201 new=2097307 new_bp=xsb0301"
+    },
+    {
+      "line": 8558,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097183 old_bp=xsb0202 new=2097309 new_bp=xsb0302"
+    },
+    {
+      "line": 8692,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097185 old_bp=xsb0202 new=2097294 new_bp=xsb0302"
+    },
+    {
+      "line": 9884,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097308 old_bp=xsb0201 new=2097182 new_bp=xsb0301"
+    },
+    {
+      "line": 10297,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097311 old_bp=xsb0202 new=2097293 new_bp=xsb0302"
+    },
+    {
+      "line": 10436,
+      "text": "info: [COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=2097188 old_bp=xsb0201 new=2097314 new_bp=xsb0301"
+    }
+  ]
+}

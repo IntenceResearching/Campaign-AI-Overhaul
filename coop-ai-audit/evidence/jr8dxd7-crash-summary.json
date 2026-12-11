@@ -1,0 +1,68 @@
+{
+  "source": "jr8dxd7.log",
+  "bytes": 862037,
+  "lines": 6951,
+  "sha256": "cafab5c7ed5302b1e4b043378a8dec83c6e8b920a79371833d31928cfb97d945",
+  "privacy": "Only whitelisted counts, relative module paths and line anchors. No full log, player names/IDs, addresses or machine paths published.",
+  "ui_onbeat": {
+    "missing_UMT_global": {
+      "count": 1,
+      "first_line": 2452,
+      "last_line": 2452
+    },
+    "nil_units_loop": {
+      "count": 245,
+      "first_line": 2460,
+      "last_line": 4588
+    },
+    "nil_attribute_assignment": {
+      "count": 169,
+      "first_line": 4595,
+      "last_line": 6907
+    }
+  },
+  "ui_onbeat_total": 415,
+  "hotbuild_import_failure_lines": [
+    2320,
+    2341
+  ],
+  "checksum_beat0_mismatch_lines": [
+    2348,
+    2351
+  ],
+  "desync": {
+    "line": 2449,
+    "beat": 1,
+    "tick": 0.20000000298023
+  },
+  "structure_worker": {
+    "started_line": 2450,
+    "gate_line": 2451,
+    "gate": "staffing",
+    "started_game_time": 1,
+    "ordered_count": 0,
+    "worker_error_count": 0
+  },
+  "graphics_warnings": [
+    {
+      "line": 6918,
+      "module": "DeviceD3D9.cpp",
+      "source_line": 866,
+      "message": "Invalid call"
+    },
+    {
+      "line": 6922,
+      "module": "DeviceD3D9.cpp",
+      "source_line": 779,
+      "message": "Not available while loading batched texture"
+    }
+  ],
+  "final_logged_objective_game_time": 43.100002288818,
+  "native_exception_or_oom_signature_found": false,
+  "conclusions": [
+    "Broken UI dependency/API expectation is directly evidenced (Beer -> UMT, missing global UMT; hotbuild import fails).",
+    "Initial simulation checksum divergence is directly evidenced; its cause is not identified by this single log.",
+    "The cause of a native process crash is not established: no exception stack/dump/exit code in attachment.",
+    "No new structure-upgrade command is logged; initial desync precedes that worker start. This does not rule out every other mod initialization path."
+  ]
+}

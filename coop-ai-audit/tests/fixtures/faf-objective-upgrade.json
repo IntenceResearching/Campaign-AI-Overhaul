@@ -1,0 +1,71 @@
+{
+  "repository": "FAForever/fa",
+  "commit": "f643861f1a37c4f7d72d66582d7cd495c442a515",
+  "license": "FAF repository/GPG copyright; extracted for source probes only",
+  "limitations": [
+    "NotifyUpgrade is a native call stubbed in tests, not executed",
+    "No LuaPlus engine, UI markers, save/load, capture or reclaim integration simulation"
+  ],
+  "sources": {
+    "lua/SimObjectives.lua": {
+      "sha256": "7e8573c0b43925be83cc345ea7442e6e6bc579d4a2d7d763ecec5ed731c4de6c"
+    },
+    "lua/scenariotriggers.lua": {
+      "sha256": "5d63bacbfd08ad59e97f889b07c76a74c6a7cea1c8efa76d8ce8177e8287fe0f"
+    },
+    "lua/sim/units/FactoryUnit.lua": {
+      "sha256": "6067af8f05a940a6b2aab693d257e92fba8da73508136127d2ef273eb1f67d09"
+    }
+  },
+  "snippets": {
+    "CreateTriggers": {
+      "path": "lua/SimObjectives.lua",
+      "start_line": 226,
+      "source": "function CreateTriggers(unit, objective, useOnKilledWhenReclaimed)\n    if objective.OnUnitGiven then\n        Triggers.CreateUnitGivenTrigger(objective.OnUnitGiven, unit)\n    end\n    if objective.OnUnitCaptured then\n        Triggers.CreateUnitCapturedTrigger(nil, objective.OnUnitCaptured, unit)\n    end\n    if objective.OnUnitKilled then\n        Triggers.CreateUnitDeathTrigger(objective.OnUnitKilled, unit)\n    end\n    if objective.OnUnitReclaimed then\n        Triggers.CreateUnitReclaimedTrigger(objective.OnUnitReclaimed, unit)\n    end\n    if useOnKilledWhenReclaimed then\n        Triggers.CreateUnitReclaimedTrigger(objective.OnUnitKilled, unit)\n    end\nend\n"
+    },
+    "KillOrCapture": {
+      "path": "lua/SimObjectives.lua",
+      "start_line": 1183,
+      "source": "function KillOrCapture(Type, Complete, Title, Description, Target)\n    local KilledOrCaptured = 0\n    local Total = table.getn(Target.Units)\n    local PercentRequired = Target.PercentRequired or 100\n    local NumRequired = math.ceil(Total * (PercentRequired / 100))\n\n    local image = GetActionIcon('KillOrCapture')\n    local objective = AddObjective(Type, Complete, Title, Description, image, Target)\n\n    -- Keep track of captured units so subsequent kills dont get counted\n    local captured = {}\n\n    objective.OnUnitKilled = function(unit)\n        if not objective.Active then\n            return\n        end\n        for _, v in captured do\n            if v == unit then\n                return\n            end\n        end\n\n        KilledOrCaptured = KilledOrCaptured + 1\n        objective:OnProgress(KilledOrCaptured, Total, NumRequired)\n        if KilledOrCaptured == NumRequired then\n            objective:OnResult(true, unit)\n        end\n    end\n\n    objective.OnUnitCaptured = function(unit)\n        if not objective.Active then\n            return\n        end\n        table.insert(captured, unit)\n        KilledOrCaptured = KilledOrCaptured + 1\n        objective:OnProgress(KilledOrCaptured, Total, NumRequired)\n        if KilledOrCaptured == NumRequired then\n            objective:OnResult(true, unit)\n        end\n    end\n\n    objective.OnUnitReclaimed = function(unit)\n        if not objective.Active then\n            return\n        end\n\n        KilledOrCaptured = KilledOrCaptured + 1\n        objective:OnProgress(KilledOrCaptured, Total, NumRequired)\n        if KilledOrCaptured == NumRequired then\n            objective:OnResult(true, unit)\n        end\n    end\n\n    objective.OnUnitGiven = function(unit, newUnit)\n        if not objective.Active then\n            return\n        end\n        for _, cUnit in captured do\n            if cUnit == unit then\n                table.insert(captured, newUnit)\n                break\n            end\n        end\n        OnUnitGivenBase(objective, Target, unit, newUnit, (Target.MarkUnits == nil) or Target.MarkUnits)\n        CreateTriggers(newUnit, objective)\n    end\n\n    for _, unit in Target.Units do\n        if not unit.Dead then\n            CreateTriggers(unit, objective)\n        else\n            objective.OnUnitKilled(unit)\n        end\n    end\n    objective:UpdateProgress(KilledOrCaptured, Total, NumRequired)\n\n    return objective\nend\n"
+    },
+    "CreateUnitDeathTrigger": {
+      "path": "lua/scenariotriggers.lua",
+      "start_line": 466,
+      "source": "function CreateUnitDeathTrigger(callback, unit)\n    unit:AddUnitCallback(callback, 'OnKilled')\nend\n"
+    },
+    "CreateUnitDestroyedTrigger": {
+      "path": "lua/scenariotriggers.lua",
+      "start_line": 470,
+      "source": "function CreateUnitDestroyedTrigger(callback, unit)\n    unit:AddUnitCallback(callback, 'OnReclaimed')\n    unit:AddUnitCallback(callback, 'OnCaptured')\n    unit:AddUnitCallback(callback, 'OnKilled')\nend\n"
+    },
+    "CreateUnitCapturedTrigger": {
+      "path": "lua/scenariotriggers.lua",
+      "start_line": 515,
+      "source": "function CreateUnitCapturedTrigger(cbOldUnit, cbNewUnit, unit)\n    unit:AddOnCapturedCallback(cbOldUnit, cbNewUnit)\nend\n"
+    },
+    "CreateUnitGivenTrigger": {
+      "path": "lua/scenariotriggers.lua",
+      "start_line": 568,
+      "source": "function CreateUnitGivenTrigger(callback, unit)\n    unit:AddUnitCallback(callback, 'OnGiven')\nend\n"
+    },
+    "CreateUnitReclaimedTrigger": {
+      "path": "lua/scenariotriggers.lua",
+      "start_line": 493,
+      "source": "function CreateUnitReclaimedTrigger(callback, unit)\n   unit:AddUnitCallback(callback, 'OnReclaimed')\nend\n"
+    },
+    "FactoryUpgradeOnStopBuild": {
+      "path": "lua/sim/units/FactoryUnit.lua",
+      "start_line": 482,
+      "source": "        OnStopBuild = function(self, unitBuilding, order)\n            UnitOnStopBuild(self, unitBuilding, order)\n            self:EnableDefaultToggleCaps()\n\n            if unitBuilding:GetFractionComplete() == 1 then\n                NotifyUpgrade(self, unitBuilding)\n                self:StopUpgradeEffects(unitBuilding)\n                self:PlayUnitSound('UpgradeEnd')\n\n                -- Since `Destroy` wouldn't do so, immediately unblock the build area\n                -- of the new factory by setting collision shape to none. This allows\n                -- the new factory to immediately start working on its queue.\n                self:SetCollisionShape(\"None\")\n\n                self:Destroy()\n            end\n        end\n"
+    }
+  },
+  "mission_registration": {
+    "repository": "FAForever/faf-coop-maps",
+    "commit": "2dd9766211bca5004438aa8638ed558d4e5e09d8",
+    "path": "X1CA_Coop_004/X1CA_Coop_004_script.lua",
+    "file_sha256": "3c40e8a452bc0861fe76e40b72c9c7f615326ed28d0f208f88352a3e83b7a010",
+    "start_line": 285,
+    "source": "function StartMission1()\n    ForkThread(CheatEconomy)\n\n    local units = ArmyBrains[Seraphim]:GetListOfUnits(categories.AIRSTAGINGPLATFORM + categories.FACTORY + categories.MASSEXTRACTION, false)\n    ---------------------------------------------\n    -- Primary Objective 1 - Destroy Seraphim Base\n    ---------------------------------------------\n    ScenarioInfo.M1P1 = Objectives.KillOrCapture(\n        'primary',                      -- type\n        'incomplete',                   -- complete\n        OpStrings.X04_M01_OBJ_010_010,  -- title\n        OpStrings.X04_M01_OBJ_010_020,  -- description\n        {                               -- target\n            FlashVisible = true,\n            Units = units,\n        }\n   )\n",
+    "deployment_note": "Public master snapshot, NOT verified identical to deployed x1ca_coop_004.v0023"
+  }
+}

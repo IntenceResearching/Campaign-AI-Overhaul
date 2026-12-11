@@ -1,0 +1,41 @@
+{
+  "hook/lua/aibrains/campaign-ai.lua": {
+    "source_sha256": "2e9e35228ea4f12d5156d69c2859715b0f7255a4b08ed1b7497636e434577e1d",
+    "archive_sha256": "2e9e35228ea4f12d5156d69c2859715b0f7255a4b08ed1b7497636e434577e1d",
+    "whole_file_equal": true,
+    "methods": {
+      "PBMAssistGivenFactory": {
+        "equal": true,
+        "sha256": "7a27533ca52f79cf883e83e436d221c65157877b293a8031744d2247d8c5b679"
+      },
+      "PlatoonBuildManagerThread": {
+        "equal": true,
+        "sha256": "0488c613a464a250492a528e16970b199788adc1a7adea63d0362fa8b03be4a7"
+      },
+      "PBMFormPlatoons": {
+        "equal": true,
+        "sha256": "a08ba4cdaef3b9a0bebf77c5846d8047d9d34c9a311bc9884232f8c67e000590"
+      },
+      "PBMBuildNumFactories": {
+        "equal": true,
+        "sha256": "b3aca20d29481d0d9d3c2b1a49fe43f91aa3a1108adfc97275e78c1fab0f0baa"
+      }
+    }
+  },
+  "hook/lua/AI/OpAI/BaseManager.lua": {
+    "source_sha256": "a3da3d4d31fd30fbd5ca19c20be07333a12c3711cd7d7f58c27670b1f23d6014",
+    "archive_sha256": "a3da3d4d31fd30fbd5ca19c20be07333a12c3711cd7d7f58c27670b1f23d6014",
+    "whole_file_equal": true,
+    "methods": {
+      "LoadDefaultBaseEngineers": {
+        "equal": true,
+        "sha256": "b317598705d4e20e17c9e71b90afd84fb3c13aa38b427ac0ae7f89b34239104e"
+      }
+    }
+  },
+  "lua/CoopBonusFactoryEngineers.lua": {
+    "source_sha256": "7149e8dd5aeda190378e8fc7e9f5f265b5e7d03c73da5d94e6f0aa196803f147",
+    "archive_sha256": "7149e8dd5aeda190378e8fc7e9f5f265b5e7d03c73da5d94e6f0aa196803f147",
+    "whole_file_equal": true
+  }
+}

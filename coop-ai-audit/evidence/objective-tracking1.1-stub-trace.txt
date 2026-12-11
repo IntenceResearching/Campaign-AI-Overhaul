@@ -1,0 +1,16 @@
+ISOLATED STUB TRACE ONLY -- NOT A FAF GAME LOG
+Pinned FAF methods + production common-state hooks; Class/State and native NotifyUpgrade are stubs.
+Two completed replacements omit order; objective progress stays zero until real Kill in stub.
+
+[COOP_OBJECTIVE_UPGRADE] event=hook_loaded revision=objectivetracking1.1 support=Kill,KillOrCapture
+[COOP_OBJECTIVE_UPGRADE] t=0 event=target_registered objective=Objective0 kind=KillOrCapture old=1 old_bp=t1 new=nil new_bp=nil
+[COOP_OBJECTIVE_UPGRADE] t=0 event=target_registered objective=Objective0 kind=KillOrCapture old=2 old_bp=t1 new=nil new_bp=nil
+[COOP_OBJECTIVE_UPGRADE] t=0 event=registered objective=Objective0 kind=KillOrCapture old=nil old_bp=nil new=nil new_bp=nil
+[COOP_OBJECTIVE_UPGRADE] t=0 event=upgraded objective=Objective0 kind=KillOrCapture old=1 old_bp=t1 new=1001 new_bp=t2
+[COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=1 old_bp=t1 new=1001 new_bp=t2
+[COOP_OBJECTIVE_UPGRADE] t=0 event=upgraded objective=Objective0 kind=KillOrCapture old=1001 old_bp=t2 new=2001 new_bp=t3
+[COOP_UNIT_REPLACEMENT] source=factory_state order=nil result=notified old=1001 old_bp=t2 new=2001 new_bp=t3
+[COOP_OBJECTIVE_UPGRADE] t=0 event=killed objective=Objective0 kind=KillOrCapture old=2001 old_bp=t3 new=2001 new_bp=t3
+[COOP_OBJECTIVE_UPGRADE] t=0 event=progress:1/2:total=2 objective=Objective0 kind=KillOrCapture old=nil old_bp=nil new=nil new_bp=nil
+[COOP_OBJECTIVE_UPGRADE] t=0 event=killed objective=Objective0 kind=KillOrCapture old=2 old_bp=t1 new=2 new_bp=t1
+[COOP_OBJECTIVE_UPGRADE] t=0 event=progress:2/2:total=2 objective=Objective0 kind=KillOrCapture old=nil old_bp=nil new=nil new_bp=nil

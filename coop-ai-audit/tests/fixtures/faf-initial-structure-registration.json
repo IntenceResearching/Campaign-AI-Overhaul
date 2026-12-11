@@ -1,0 +1,8 @@
+{
+  "repository": "FAForever/fa",
+  "ref": "f643861f1a37c4f7d72d66582d7cd495c442a515",
+  "path": "lua/AI/OpAI/BaseManager.lua",
+  "file_sha256": "9d0345f4cb4aa76d68472a474492b54eedcab84f82a0ab626331c396d7d26ea3",
+  "source": "function BM:SpawnGroup(groupName, uncapturable, balance)\n    local unitGroup = ScenarioUtils.CreateArmyGroup(self.AIBrain.Name, groupName, nil, balance)\n    ---@cast unitGroup -nil\n    for _, v in unitGroup do\n        if self.FactoryBuildRateBuff then\n            Buff.ApplyBuff(v, self.FactoryBuildRateBuff)\n        end\n        if self.EngineerBuildRateBuff then\n            Buff.ApplyBuff(v, self.EngineerBuildRateBuff)\n        end\n        if uncapturable then\n            v:SetCapturable(false)\n            v:SetReclaimable(false)\n        end\n        if EntityCategoryContains(categories.SILO, v) then\n            if ScenarioInfo.Options.Difficulty == 1 then\n                v:GiveNukeSiloAmmo(1)\n                v:GiveTacticalSiloAmmo(1)\n            else\n                v:GiveNukeSiloAmmo(2)\n                v:GiveTacticalSiloAmmo(2)\n            end\n        end\n    end\nend",
+  "scope": "Comparative pinned inherited SpawnGroup; native CreateArmyGroup is stubbed. Not proof of installed game source."
+}

@@ -1,0 +1,10 @@
+ISOLATED STUB TRACE -- NOT A FAF GAME OR MULTIPLAYER LOG
+Two private helpers, one loan, completed project, guard returns home.
+Owned count remains 2 throughout; ordinary staff remains 1; no disbands.
+
+[COOP_BONUS_LOAN] event=guard_home t=0 base=B helper=1 leader=1 home=1 examined=0 started=0 ended=0 guard_orders=1
+[COOP_BONUS_LOAN] event=guard_home t=0 base=B helper=2 leader=1 home=1 examined=0 started=0 ended=0 guard_orders=2
+[COOP_BONUS_LOAN] event=reserved t=0 base=B helper=1 leader=100 home=1 examined=2 started=1 ended=0 guard_orders=2
+[COOP_BONUS_LOAN] event=guard_project t=0 base=B helper=1 leader=100 home=1 examined=2 started=1 ended=0 guard_orders=3
+[COOP_BONUS_LOAN] event=project_ended t=0 base=B helper=1 leader=100 home=1 examined=2 started=1 ended=1 guard_orders=3
+[COOP_BONUS_LOAN] event=guard_home t=0 base=B helper=1 leader=1 home=1 examined=2 started=1 ended=1 guard_orders=4

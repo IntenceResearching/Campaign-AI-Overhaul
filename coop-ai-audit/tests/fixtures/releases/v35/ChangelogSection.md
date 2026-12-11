@@ -1,0 +1,4 @@
+- New independent UID campaign_ai_overhaul_v34 replaces the inherited coop_ai_mod_v21; the mod no longer shadows or replaces the original Coop AI Adjustments in the lobby and mod manager
+- All internal active-mod self lookups follow the new UID; name, description and credits are unchanged
+- IMPORTANT: old copies no longer auto-replace each other - remove every previous copy manually (the original Coop AI Adjustments and any old-UID builds) before installing, otherwise two AI mods can be enabled at the same time
+- Preserve published v30-v34 archives and the Campaign_AI_Overhaul install folder; replace the complete folder for this experimental v35

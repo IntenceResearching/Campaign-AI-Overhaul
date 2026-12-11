@@ -1,0 +1,391 @@
+{
+  "source": {
+    "name": "game_28247042.log",
+    "bytes": 25713360,
+    "lines": 101486,
+    "sha256": "31f751b2d3e11b54bca2abd6c961efc6ae7ad06c452f87862c97f8ad04bbea86"
+  },
+  "version_markers": {
+    "OBJECTIVETRACKING1.1_v30": [
+      1317,
+      2118
+    ]
+  },
+  "options": {
+    "CoopDiagnosticMode": {
+      "line": 986,
+      "value": 6
+    },
+    "CoopAttackLifecycle": {
+      "line": 987,
+      "value": 2
+    },
+    "CoopAttackPressure": {
+      "line": 988,
+      "value": 4
+    },
+    "CoopEngineerMinimum": {
+      "line": 989,
+      "value": 6
+    },
+    "CoopFactoryEngineerAssist": {
+      "line": 990,
+      "value": 4
+    },
+    "CoopFactoryAutoUpgrade": {
+      "line": 991,
+      "value": 2
+    },
+    "CoopEngineerPoolFirst": {
+      "line": 992,
+      "value": 2
+    },
+    "CoopAssistHandoffLimit": {
+      "line": 993,
+      "value": 4
+    }
+  },
+  "lua_script_errors": 0,
+  "replacement_error_or_rejection_markers": 0,
+  "bm_upgrade_id_warning_count": 1392,
+  "pbm_orders": {
+    "total": 452,
+    "by_kind": {
+      "other": 276,
+      "base_staff": 18,
+      "bonus_helper": 158
+    },
+    "by_location": {
+      "ForwardNorthSeraph": {
+        "base_staff": 7,
+        "other": 37,
+        "bonus_helper": 9
+      },
+      "ForwardSouthSeraph": {
+        "base_staff": 6,
+        "other": 47,
+        "bonus_helper": 8
+      },
+      "M1_Seraph_West": {
+        "other": 75,
+        "bonus_helper": 41,
+        "base_staff": 1
+      },
+      "M2_Seraph_LowerBase": {
+        "other": 46,
+        "base_staff": 2,
+        "bonus_helper": 59
+      },
+      "M2_Seraph_UpperBase": {
+        "other": 71,
+        "bonus_helper": 41,
+        "base_staff": 2
+      }
+    },
+    "longest_consecutive_bonus_stream": {
+      "count": 29,
+      "elapsed_seconds": 282.8,
+      "first": {
+        "line": 61731,
+        "t": 2516.2,
+        "army": 3,
+        "builder": "CoopBonusFactoryEngineer_T2_Land_M2_Seraph_LowerBase",
+        "location": "M2_Seraph_LowerBase",
+        "type": "Land",
+        "kind": "bonus_helper"
+      },
+      "last": {
+        "line": 70654,
+        "t": 2799.0,
+        "army": 3,
+        "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+        "location": "M2_Seraph_LowerBase",
+        "type": "Land",
+        "kind": "bonus_helper"
+      },
+      "orders": [
+        {
+          "line": 61731,
+          "t": 2516.2,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T2_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 62384,
+          "t": 2526.3,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 62430,
+          "t": 2536.4,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 62550,
+          "t": 2546.5,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 63298,
+          "t": 2556.6,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 63330,
+          "t": 2566.7,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 63446,
+          "t": 2576.8,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 64186,
+          "t": 2586.9,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 64247,
+          "t": 2597.0,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 64363,
+          "t": 2607.1,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 65015,
+          "t": 2617.2,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 65158,
+          "t": 2627.3,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 65282,
+          "t": 2637.4,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 65942,
+          "t": 2647.5,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 65970,
+          "t": 2657.6,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 66202,
+          "t": 2667.7,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 66865,
+          "t": 2677.8,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 66899,
+          "t": 2687.9,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 67135,
+          "t": 2698.0,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 67814,
+          "t": 2708.1,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 67845,
+          "t": 2718.2,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 68086,
+          "t": 2728.3,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 68751,
+          "t": 2738.4,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 68784,
+          "t": 2748.5,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 69040,
+          "t": 2758.6,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 69704,
+          "t": 2768.7,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 69737,
+          "t": 2778.8,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 69977,
+          "t": 2788.9,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        },
+        {
+          "line": 70654,
+          "t": 2799.0,
+          "army": 3,
+          "builder": "CoopBonusFactoryEngineer_T3_Land_M2_Seraph_LowerBase",
+          "location": "M2_Seraph_LowerBase",
+          "type": "Land",
+          "kind": "bonus_helper"
+        }
+      ]
+    },
+    "note": "order markers are emitted before BuildPlatoon; they do not prove completion, or identify the physical producing factory."
+  },
+  "bonus_pbm_formed": 155,
+  "pressure": {
+    "events": {
+      "cohort_watch_start": 112,
+      "sampled_full_cohort_loss": 110,
+      "child_quota": 169,
+      "batch_selected": 123,
+      "batch_formed": 123,
+      "trace_skipped": 53,
+      "batch_deferred": 1
+    },
+    "formed_kinds": {
+      "normal": 60,
+      "bonus": 48,
+      "stock": 15
+    },
+    "size_mismatch_lines": [],
+    "note": "batch_formed lacks master/unit IDs; no universal mapping from kind=bonus to a visually observed squad is asserted."
+  }
+}

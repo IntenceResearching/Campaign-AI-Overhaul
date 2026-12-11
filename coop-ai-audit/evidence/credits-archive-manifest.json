@@ -1,0 +1,264 @@
+{
+  "baseline": "UIDCHANGE1.0 v35",
+  "baseline_sha256": "94bdd36e99daf3019dd66dc2572f19b2cb8323efe79cd69f2636792f0a9fb175",
+  "changed_entries": [
+    "Campaign_AI_Overhaul/Changelog.md",
+    "Campaign_AI_Overhaul/mod_info.lua"
+  ],
+  "entries": {
+    "Campaign_AI_Overhaul/Changelog.md": {
+      "baseline": "7d0d5721685da96f49ccd64423ed7295a30ccb6442de34d0f65ac8a02577955c",
+      "output": "484154e8ceac029b29e2f984cdc53d0b2286dfbea88f9ca4d306dcce04808d87"
+    },
+    "Campaign_AI_Overhaul/LICENSE": {
+      "baseline": "4897a66191b48d09da1d27899ad7b2075ff8a5a420a11d13afa91695dd47c403",
+      "output": "4897a66191b48d09da1d27899ad7b2075ff8a5a420a11d13afa91695dd47c403"
+    },
+    "Campaign_AI_Overhaul/README.md": {
+      "baseline": "842bb17bdd03be46144a61ed663d8c219a3c2fc81057ebfadf812e8ddddca447",
+      "output": "842bb17bdd03be46144a61ed663d8c219a3c2fc81057ebfadf812e8ddddca447"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/AttackManager.lua": {
+      "baseline": "b1941da244b259d9b9f16b9fe4a60e4fa21bc8fcc49562a3646530e3dea4dde0",
+      "output": "b1941da244b259d9b9f16b9fe4a60e4fa21bc8fcc49562a3646530e3dea4dde0"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/AirAttacks_EditorFunctions.lua": {
+      "baseline": "915c25b4188ff72355fec23d1e56bf925912e4c1dc459c76d5be9dfa7283eaa5",
+      "output": "915c25b4188ff72355fec23d1e56bf925912e4c1dc459c76d5be9dfa7283eaa5"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/AirAttacks_save.lua": {
+      "baseline": "146369a90804b1a4e4284afd110be2554a2fa2a1d894f4521b9f95fb67518b6a",
+      "output": "146369a90804b1a4e4284afd110be2554a2fa2a1d894f4521b9f95fb67518b6a"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/AirScout_EditorFunctions.lua": {
+      "baseline": "15c817db0c09a64b9e1a2bbe10fe5d5911955d8b9055e0af74e355e8ca33267e",
+      "output": "15c817db0c09a64b9e1a2bbe10fe5d5911955d8b9055e0af74e355e8ca33267e"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/AirScout_save.lua": {
+      "baseline": "790fb16303f1dc92080f5612a1809e7e8dc82907b55bcede5e3d73ba7fd1042d",
+      "output": "790fb16303f1dc92080f5612a1809e7e8dc82907b55bcede5e3d73ba7fd1042d"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/BaseManager.lua": {
+      "baseline": "9832adf7718bb074726fb205a6fa9317af4d49afb0e860f8af204ba85382977b",
+      "output": "9832adf7718bb074726fb205a6fa9317af4d49afb0e860f8af204ba85382977b"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/BaseManagerEngineerBuilders.lua": {
+      "baseline": "5cdb642851f77c729be37964762cf9036efe3df309f9536b5b34b499eb5787f7",
+      "output": "5cdb642851f77c729be37964762cf9036efe3df309f9536b5b34b499eb5787f7"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/BaseManagerPlatoonThreads.lua": {
+      "baseline": "44fa29cea42622fef55658fc017f9cc807b8dc1650fadb9598edb6adb988eb8e",
+      "output": "44fa29cea42622fef55658fc017f9cc807b8dc1650fadb9598edb6adb988eb8e"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/BasicLandAttack_EditorFunctions.lua": {
+      "baseline": "2b16d003ef45eba35ae6e3b91d702c98e157fea5f63ebd9a7589231cc91bfa2c",
+      "output": "2b16d003ef45eba35ae6e3b91d702c98e157fea5f63ebd9a7589231cc91bfa2c"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/BasicLandAttack_save.lua": {
+      "baseline": "4419fb91ca93ac17bce8273e18af608a668254819554f52699908da9ced315b0",
+      "output": "4419fb91ca93ac17bce8273e18af608a668254819554f52699908da9ced315b0"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/BomberEscort_EditorFunctions.lua": {
+      "baseline": "d9bd8b5a1035c86d40efbefdc5e59f3847a4c4f856c4f16c5b3469e5507a21ea",
+      "output": "d9bd8b5a1035c86d40efbefdc5e59f3847a4c4f856c4f16c5b3469e5507a21ea"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/BomberEscort_save.lua": {
+      "baseline": "edbf8847ec9ec8fb1978c9f1820ed8161c8cbdf0814ef163f4dc8d812c1fa6e8",
+      "output": "edbf8847ec9ec8fb1978c9f1820ed8161c8cbdf0814ef163f4dc8d812c1fa6e8"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/EngineerAttack_save.lua": {
+      "baseline": "f396ba31d629449f6f4d160200464f2da7d3d3364c3718caa13e14107263072d",
+      "output": "f396ba31d629449f6f4d160200464f2da7d3d3364c3718caa13e14107263072d"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/GenerateNaval.lua": {
+      "baseline": "5de96f5463a426e7569406e8ba8a0432564715448091928ce0a33920ac33749f",
+      "output": "5de96f5463a426e7569406e8ba8a0432564715448091928ce0a33920ac33749f"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/HeavyLandAttack_EditorFunctions.lua": {
+      "baseline": "2e2941369679095475ad1375085acb91aa1911a6eb970214406cdabaf2e8fc0c",
+      "output": "2e2941369679095475ad1375085acb91aa1911a6eb970214406cdabaf2e8fc0c"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/HeavyLandAttack_save.lua": {
+      "baseline": "8c7bc3301dc4462b6545b34fe4d32cf3608f90218c07ea24bb5b2df0184eeb46",
+      "output": "8c7bc3301dc4462b6545b34fe4d32cf3608f90218c07ea24bb5b2df0184eeb46"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/LandAssault_EditorFunctions.lua": {
+      "baseline": "3ab6531579bcea9c3a3f266d0be5ea1d4a8c2fe565643b248eba7076f0ef4c65",
+      "output": "3ab6531579bcea9c3a3f266d0be5ea1d4a8c2fe565643b248eba7076f0ef4c65"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/LandAssault_save.lua": {
+      "baseline": "9119d3ef9612b8dffc774a855c81c2e454551b58e23f6e257f27892c4dac977d",
+      "output": "9119d3ef9612b8dffc774a855c81c2e454551b58e23f6e257f27892c4dac977d"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/NavalAttacks_EditorFunctions.lua": {
+      "baseline": "c1b920381bd49b71180fb1673c51946d6a2e05386024cbaf078f3828084b0b8b",
+      "output": "c1b920381bd49b71180fb1673c51946d6a2e05386024cbaf078f3828084b0b8b"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/NavalAttacks_save.lua": {
+      "baseline": "774349912a32e9f94400ad46f750c939098d726591f466a563b5f1123d9ddcbb",
+      "output": "774349912a32e9f94400ad46f750c939098d726591f466a563b5f1123d9ddcbb"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/NavalFleet_EditorFunctions.lua": {
+      "baseline": "61673a4dbe51cd2745b2515cd277b02363201ecc56b01af93df50ce4d6145d0e",
+      "output": "61673a4dbe51cd2745b2515cd277b02363201ecc56b01af93df50ce4d6145d0e"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/NavalFleet_save.lua": {
+      "baseline": "82c109772746ccf857546e524dc75a3e00d134539c4260641af9c2c989c55480",
+      "output": "82c109772746ccf857546e524dc75a3e00d134539c4260641af9c2c989c55480"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/ReactiveAI.lua": {
+      "baseline": "224f7a811fc6ce8e24ebb8cd1c02c68ba16060484bfbacc69b22d3ce9789a804",
+      "output": "224f7a811fc6ce8e24ebb8cd1c02c68ba16060484bfbacc69b22d3ce9789a804"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/aiarchetype-balanced.lua": {
+      "baseline": "291cba3eaf81c5e6ef51d0a88e9d3c6168ae84ffb9a052fa83d79a5951199c5b",
+      "output": "291cba3eaf81c5e6ef51d0a88e9d3c6168ae84ffb9a052fa83d79a5951199c5b"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/lightairattack_EditorFunctions.lua": {
+      "baseline": "aaa87cf30b8a0dbed0453a96f328f75cddb76c5b7afa6f21e51c7b6def462d70",
+      "output": "aaa87cf30b8a0dbed0453a96f328f75cddb76c5b7afa6f21e51c7b6def462d70"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/OpAI/lightairattack_save.lua": {
+      "baseline": "3d7c990c2cb768c73b234446da459aa0051e7d1208b310eb4e1f37755b8ef3fb",
+      "output": "3d7c990c2cb768c73b234446da459aa0051e7d1208b310eb4e1f37755b8ef3fb"
+    },
+    "Campaign_AI_Overhaul/hook/lua/AI/aiutilities.lua": {
+      "baseline": "1f3d101fc4aea18b1d42a07c47af0a929403faa3208ef6ef65cc72997dd2dee4",
+      "output": "1f3d101fc4aea18b1d42a07c47af0a929403faa3208ef6ef65cc72997dd2dee4"
+    },
+    "Campaign_AI_Overhaul/hook/lua/BuildingTemplates.lua": {
+      "baseline": "f19552d5cb3db56a6195efc0e8e8f7dfe47f2bbb091c133d1acbd81c9c4ef8ed",
+      "output": "f19552d5cb3db56a6195efc0e8e8f7dfe47f2bbb091c133d1acbd81c9c4ef8ed"
+    },
+    "Campaign_AI_Overhaul/hook/lua/ScenarioPlatoonAI.lua": {
+      "baseline": "43ab71a205d56bc86fb9f56a4fbfc8ed41d406b762cd286da5e9b8cd1cfe3824",
+      "output": "43ab71a205d56bc86fb9f56a4fbfc8ed41d406b762cd286da5e9b8cd1cfe3824"
+    },
+    "Campaign_AI_Overhaul/hook/lua/SimObjectives.lua": {
+      "baseline": "49b6c7c5486dc1678d5164cbc2d8c7ee173702e05f9500de95fa3fd0ea27e46b",
+      "output": "49b6c7c5486dc1678d5164cbc2d8c7ee173702e05f9500de95fa3fd0ea27e46b"
+    },
+    "Campaign_AI_Overhaul/hook/lua/SimPingGroup.lua": {
+      "baseline": "5e75088885acf9566c8be8ce60321b8617c7d1efc256564785a79de6a93daa37",
+      "output": "5e75088885acf9566c8be8ce60321b8617c7d1efc256564785a79de6a93daa37"
+    },
+    "Campaign_AI_Overhaul/hook/lua/UserSync.lua": {
+      "baseline": "55f6c9e26f9d567f6bbcb2954797568486511012c90fd27f33981c3e9afd40f6",
+      "output": "55f6c9e26f9d567f6bbcb2954797568486511012c90fd27f33981c3e9afd40f6"
+    },
+    "Campaign_AI_Overhaul/hook/lua/aibrains/campaign-ai.lua": {
+      "baseline": "92f0a1e06504ee7c2403927394b77745a67f3fb1a749daeeebbd89b1dd49a809",
+      "output": "92f0a1e06504ee7c2403927394b77745a67f3fb1a749daeeebbd89b1dd49a809"
+    },
+    "Campaign_AI_Overhaul/hook/lua/editor/AMPlatoonHelperFunctions.lua": {
+      "baseline": "d6166dd2995ff32500316f3e29563b00965f16ab94551ea857700796904fb3c3",
+      "output": "d6166dd2995ff32500316f3e29563b00965f16ab94551ea857700796904fb3c3"
+    },
+    "Campaign_AI_Overhaul/hook/lua/editor/BaseManagerBuildConditions.lua": {
+      "baseline": "6d6f9540ae2f87fe112502312e1be3791f11ce5672004d81639b1a23e534b357",
+      "output": "6d6f9540ae2f87fe112502312e1be3791f11ce5672004d81639b1a23e534b357"
+    },
+    "Campaign_AI_Overhaul/hook/lua/editor/MiscBuildConditions.lua": {
+      "baseline": "262bfa9943def7810dbe5803c611e805d5bd26674828aa554eaf4b147e40e9d6",
+      "output": "262bfa9943def7810dbe5803c611e805d5bd26674828aa554eaf4b147e40e9d6"
+    },
+    "Campaign_AI_Overhaul/hook/lua/editor/OtherArmyUnitCountBuildConditions.lua": {
+      "baseline": "fec7373fc8a505de4d4140b4b270e4a1e18633bbb9a1d8dcb0681020eebbb6c2",
+      "output": "fec7373fc8a505de4d4140b4b270e4a1e18633bbb9a1d8dcb0681020eebbb6c2"
+    },
+    "Campaign_AI_Overhaul/hook/lua/editor/PlatoonCountBuildConditions.lua": {
+      "baseline": "48709f12b0489c5454315a89c92ded78abb488ca7cad185e2f51509fc323007a",
+      "output": "48709f12b0489c5454315a89c92ded78abb488ca7cad185e2f51509fc323007a"
+    },
+    "Campaign_AI_Overhaul/hook/lua/editor/UnitCountBuildConditions.lua": {
+      "baseline": "c0817601eeac3bfb9c117fa9611cf2f18a80227673faaf11a4a6986bf19d1a4c",
+      "output": "c0817601eeac3bfb9c117fa9611cf2f18a80227673faaf11a4a6986bf19d1a4c"
+    },
+    "Campaign_AI_Overhaul/hook/lua/platoon.lua": {
+      "baseline": "99a8a9715e54d89b71d8b82f4cc2d24ecc42c2cdd9537325cf40f8e3b262abbf",
+      "output": "99a8a9715e54d89b71d8b82f4cc2d24ecc42c2cdd9537325cf40f8e3b262abbf"
+    },
+    "Campaign_AI_Overhaul/hook/lua/platoontemplates.lua": {
+      "baseline": "c1ce6526ab2ba73b20144cf3a85a1b611a510e9dba9f07b8f30febb39990e1d5",
+      "output": "c1ce6526ab2ba73b20144cf3a85a1b611a510e9dba9f07b8f30febb39990e1d5"
+    },
+    "Campaign_AI_Overhaul/hook/lua/sim/ScenarioUtilities.lua": {
+      "baseline": "b744ab4a60b4decc7c016a047b9c14a798255e79c1ee03c5bf7d13cbc010a44e",
+      "output": "b744ab4a60b4decc7c016a047b9c14a798255e79c1ee03c5bf7d13cbc010a44e"
+    },
+    "Campaign_AI_Overhaul/hook/lua/sim/Unit.lua": {
+      "baseline": "8fff496e53a469d4bc7332d903dab9dd1c20aed74ac3d356480c9840609ee5c5",
+      "output": "8fff496e53a469d4bc7332d903dab9dd1c20aed74ac3d356480c9840609ee5c5"
+    },
+    "Campaign_AI_Overhaul/hook/lua/sim/units/FactoryUnit.lua": {
+      "baseline": "5212ac07282dede07d0152d53900486c2c9c85332c26db03e852ccae94b0c0e5",
+      "output": "5212ac07282dede07d0152d53900486c2c9c85332c26db03e852ccae94b0c0e5"
+    },
+    "Campaign_AI_Overhaul/hook/lua/sim/units/StructureUnit.lua": {
+      "baseline": "82c62b35207121219e45de7f6a7e2254c19d55e249d41f7b2a9434c48fff2721",
+      "output": "82c62b35207121219e45de7f6a7e2254c19d55e249d41f7b2a9434c48fff2721"
+    },
+    "Campaign_AI_Overhaul/hook/lua/ui/controls/worldview.lua": {
+      "baseline": "1bc9ba11051c5a75a6678d9b38c294158634adf5126e3ee2797c90d2786c5d00",
+      "output": "1bc9ba11051c5a75a6678d9b38c294158634adf5126e3ee2797c90d2786c5d00"
+    },
+    "Campaign_AI_Overhaul/hook/lua/ui/game/announcement/AbstractAnnouncement.lua": {
+      "baseline": "492e617fcf3c4a65b7484d37f8f547f42e0e9593573ee816b684fe80e375b16d",
+      "output": "492e617fcf3c4a65b7484d37f8f547f42e0e9593573ee816b684fe80e375b16d"
+    },
+    "Campaign_AI_Overhaul/hook/lua/ui/game/objectives2.lua": {
+      "baseline": "20cb23bdf2b563fb93cd5d4a5f11ea55752472c5c0da1b9c285f9da77997b109",
+      "output": "20cb23bdf2b563fb93cd5d4a5f11ea55752472c5c0da1b9c285f9da77997b109"
+    },
+    "Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua": {
+      "baseline": "b45113eee583a8c6b904dc20c4fda5564ad93595230cda09e9b02c8336b5c33e",
+      "output": "b45113eee583a8c6b904dc20c4fda5564ad93595230cda09e9b02c8336b5c33e"
+    },
+    "Campaign_AI_Overhaul/lua/CoopAIDiagnostics.lua": {
+      "baseline": "49aed554fb269061d73c966a32a12cbd45a6ce95d77a76a1019ddc3babe6f62b",
+      "output": "49aed554fb269061d73c966a32a12cbd45a6ce95d77a76a1019ddc3babe6f62b"
+    },
+    "Campaign_AI_Overhaul/lua/CoopAssistDiagnostics.lua": {
+      "baseline": "f1a7e1ffd360c358c45924e66c536a1b4230f1f9f433aa52c18ffa8dc0eedf79",
+      "output": "f1a7e1ffd360c358c45924e66c536a1b4230f1f9f433aa52c18ffa8dc0eedf79"
+    },
+    "Campaign_AI_Overhaul/lua/CoopAttackLifecycle.lua": {
+      "baseline": "8de79cfefd6fb542dab0a3415da4e13111403aa96cfe4b35cb42f76942a6f82e",
+      "output": "8de79cfefd6fb542dab0a3415da4e13111403aa96cfe4b35cb42f76942a6f82e"
+    },
+    "Campaign_AI_Overhaul/lua/CoopAttackPressure.lua": {
+      "baseline": "a1d8fe9d0ead2ec044e4965c6fc338fe66c4e714d4b8747a8c56872358298707",
+      "output": "a1d8fe9d0ead2ec044e4965c6fc338fe66c4e714d4b8747a8c56872358298707"
+    },
+    "Campaign_AI_Overhaul/lua/CoopBonusFactoryEngineers.lua": {
+      "baseline": "bf19416dcb4f1ae1db3cc47844062266c69b3e4c16744e15f7187f8374fa9e9a",
+      "output": "bf19416dcb4f1ae1db3cc47844062266c69b3e4c16744e15f7187f8374fa9e9a"
+    },
+    "Campaign_AI_Overhaul/lua/CoopEngineerCensus.lua": {
+      "baseline": "b787b8832739571e34ad7147c51b49848d50e0e0901a795d2dfc0b3248b0c879",
+      "output": "b787b8832739571e34ad7147c51b49848d50e0e0901a795d2dfc0b3248b0c879"
+    },
+    "Campaign_AI_Overhaul/lua/CoopEngineerStaffPolicy.lua": {
+      "baseline": "78c706671cb0e72f52fad76dbe71ea51b16d5dba309848434b3b34c73218a904",
+      "output": "78c706671cb0e72f52fad76dbe71ea51b16d5dba309848434b3b34c73218a904"
+    },
+    "Campaign_AI_Overhaul/lua/CoopObjectiveTracking.lua": {
+      "baseline": "a6cb20c2f2fab26048165196ab73316f1e3b1f88ba4b5234256ad3243eab270f",
+      "output": "a6cb20c2f2fab26048165196ab73316f1e3b1f88ba4b5234256ad3243eab270f"
+    },
+    "Campaign_AI_Overhaul/lua/CoopStructureAutoUpgrade.lua": {
+      "baseline": "94eecf8f90860072eb26c0c875bdcde9b4f3744aab4a87bca9826f9f28c8dc9b",
+      "output": "94eecf8f90860072eb26c0c875bdcde9b4f3744aab4a87bca9826f9f28c8dc9b"
+    },
+    "Campaign_AI_Overhaul/lua/CoopUnitReplacement.lua": {
+      "baseline": "815152001b7b22d64ad2520b7667d77a51d3ed1ce62c87dc010d045f56f41524",
+      "output": "815152001b7b22d64ad2520b7667d77a51d3ed1ce62c87dc010d045f56f41524"
+    },
+    "Campaign_AI_Overhaul/mod_info.lua": {
+      "baseline": "49123fb61a2a911470c63ac15cb50d73063b76623c1b2a50802fbfdc9f7be66c",
+      "output": "221e65abf30eeea6c9e53cb106aa573615c5c85d092124a43a5bc2976ad9601b"
+    }
+  },
+  "output_bytes": 190901,
+  "output_sha256": "707a813bf6213185ade147aa6b002ea76bc69bf9e7c0da90217dfe68a9b69b1f"
+}

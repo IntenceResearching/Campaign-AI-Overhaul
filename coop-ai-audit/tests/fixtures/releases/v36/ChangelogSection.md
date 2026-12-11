@@ -1,0 +1,3 @@
+- Author shown as MacJoystick; the description now opens with a fork notice naming the original Coop AI Adjustments by Dhomie42 and keeps all existing credits (Dhomie42, power526 (Discord) / MacJoystick (FAF), AI assistance)
+- Metadata only: game logic is byte-identical to v35
+- Preserve published v30-v35 archives and the Campaign_AI_Overhaul install folder; replace the complete folder for this experimental v36

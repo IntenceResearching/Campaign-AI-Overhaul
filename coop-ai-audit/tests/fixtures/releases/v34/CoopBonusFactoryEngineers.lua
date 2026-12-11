@@ -1,0 +1,665 @@
+-- Optional bonus factory engineers, produced through the existing PBM.
+-- These units are deliberately separate from BaseManager EngineerQuantity,
+-- CurrentEngineerCount, PermanentAssisters and NumPermanentAssisting.
+local TriggerFile = import('/lua/scenariotriggers.lua')
+local UpgradeTemplates = import('/lua/upgradetemplates.lua')
+
+local PendingGraceSeconds = 30
+local AssistantCheckTicks = 150
+
+-- Canonical upgrade resolution shared with the structure policy module. The
+-- stock StructureUpgradeTemplates intentionally list no support factory chains
+-- (campaign z*95xx -> z*96xx); those factories declare their own
+-- General.UpgradesTo and are resolved by the same canonical checks.
+local StructureUpgrades
+local function CanonicalUpgradeModule()
+    if StructureUpgrades ~= nil then return StructureUpgrades or nil end
+    StructureUpgrades = false
+    for _, mod in pairs(__active_mods or {}) do
+        if mod.uid == 'coop_ai_mod_v21' then
+            local ok, module = pcall(import, mod.location .. '/lua/CoopStructureAutoUpgrade.lua')
+            if ok and type(module) == 'table' then StructureUpgrades = module end
+            break
+        end
+    end
+    return StructureUpgrades or nil
+end
+
+local function OptionLimit()
+    local value = ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CoopFactoryEngineerAssist
+    value = tonumber(value)
+    if not value then return 0 end
+    -- The visible Disabled choice has key 0. The lobby `default` field is a
+    -- 1-based index into the values array; it is not the selected value key.
+    value = math.floor(value)
+    if value < 0 then return 0 end
+    if value > 8 then return 8 end
+    return value
+end
+
+local function FactoryTech(unit)
+    if not unit or unit.Dead then return 0 end
+    if EntityCategoryContains(categories.TECH3, unit) then return 3 end
+    if EntityCategoryContains(categories.TECH2, unit) then return 2 end
+    if EntityCategoryContains(categories.TECH1, unit) then return 1 end
+    return 0
+end
+
+local function IsBaseFactory(unit)
+    if not unit or unit.Dead then return false end
+    return EntityCategoryContains(categories.FACTORY - categories.EXTERNALFACTORYUNIT, unit)
+end
+
+local function State(manager)
+    local state = manager.CoopBonusFactoryEngineerState
+    if not state then
+        state = { helpers = {}, pending = {} }
+        manager.CoopBonusFactoryEngineerState = state
+    end
+    state.helpers = state.helpers or {}
+    state.pending = state.pending or {}
+    state.loans = state.loans or {}
+    state.homeMembers = state.homeMembers or {}
+    state.members = state.members or {}
+    state.memberSlots = state.memberSlots or {}
+    state.freeSlots = state.freeSlots or {}
+    state.loanStats = state.loanStats or { examined = 0, started = 0, ended = 0, guardOrders = 0 }
+    return state
+end
+
+local function Manager(brain, baseName)
+    if not brain or not brain.BaseManagers then return nil end
+    return brain.BaseManagers[baseName]
+end
+
+local function Factories(manager)
+    if not manager or not manager.GetAllBaseFactories then return nil end
+    local ok, units = pcall(manager.GetAllBaseFactories, manager)
+    if not ok or type(units) ~= 'table' then return nil end
+    return units
+end
+
+local function StaffReady(manager)
+    if not manager or not manager.Active or not manager.FunctionalityStates
+        or manager.FunctionalityStates.Engineers ~= true
+        or manager.FunctionalityStates.BuildEngineers ~= true then return false end
+    if type(manager.EngineerQuantity) ~= 'number' or manager.EngineerQuantity <= 0
+        or type(manager.CurrentEngineerCount) ~= 'number'
+        or type(manager.GetEngineersBuilding) ~= 'function' then return false end
+    local ok, building = pcall(manager.GetEngineersBuilding, manager)
+    if not ok or type(building) ~= 'number' then return false end
+    -- Zero-quota and incompletely staffed bases are never given bonus engineers.
+    return manager.CurrentEngineerCount + building >= manager.EngineerQuantity
+end
+
+local function HasMatchingEngineerBeingBuilt(factory, techLevel)
+    if not IsBaseFactory(factory) or not factory.IsUnitState
+        or not factory:IsUnitState('Building') then return false end
+    local unit = factory.UnitBeingBuilt
+    return unit and not unit.Dead and EntityCategoryContains(categories.ENGINEER, unit)
+        and FactoryTech(unit) == techLevel
+end
+
+local function ClearStalePending(manager, techLevel)
+    local state = State(manager)
+    local pending = state.pending[techLevel]
+    if not pending then return end
+    local now = GetGameTimeSeconds()
+    if now - pending.startedAt >= PendingGraceSeconds
+        and not HasMatchingEngineerBeingBuilt(pending.factory, techLevel) then
+        state.pending[techLevel] = nil
+    end
+end
+
+local function CountAssigned(manager, factory, exceptTech)
+    local state = State(manager)
+    local count = 0
+    for unit, target in pairs(state.helpers) do
+        if not unit.Dead and target == factory then count = count + 1 end
+    end
+    for tech, pending in pairs(state.pending) do
+        if tech ~= exceptTech and pending.factory == factory then count = count + 1 end
+    end
+    return count
+end
+
+local function CandidateFactory(manager, techLevel, limit, exceptTech)
+    local factories = Factories(manager)
+    if not factories then return nil end
+    local best, bestCount, bestId
+    for _, factory in pairs(factories) do
+        if IsBaseFactory(factory) and FactoryTech(factory) == techLevel
+            and not (factory.IsUnitState and factory:IsUnitState('Upgrading')) then
+            local count = CountAssigned(manager, factory, exceptTech)
+            if count < limit then
+                local id = factory.EntityId or 0
+                if not best or count < bestCount or (count == bestCount and id < bestId) then
+                    best, bestCount, bestId = factory, count, id
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function FactoryBusy(factory)
+    if not factory or factory.Dead or not factory.IsUnitState then return true end
+    for _, state in ipairs({ 'Building', 'Upgrading', 'BeingBuilt' }) do
+        local ok, busy = pcall(factory.IsUnitState, factory, state)
+        if not ok or busy then return true end
+    end
+    if not factory.GetNumBuildOrders then return true end
+    local ok, count = pcall(factory.GetNumBuildOrders, factory, categories.ALLUNITS)
+    return not ok or type(count) ~= 'number' or count > 0
+end
+
+local function NextFactoryUpgrade(brain, factory)
+    if not brain or not brain.GetFactionIndex then return nil end
+    local ok, factionIndex = pcall(brain.GetFactionIndex, brain)
+    if not ok then return nil end
+    local templates = UpgradeTemplates and UpgradeTemplates.StructureUpgradeTemplates
+    local factionTemplates = templates and templates[factionIndex]
+    if factionTemplates and brain.FindUpgradeBP then
+        local found, upgradeId = pcall(brain.FindUpgradeBP, brain, factory.UnitId, factionTemplates)
+        if found and upgradeId then return upgradeId end
+    end
+    -- Stock chains end here for campaign support factories and any other
+    -- canonical chain the templates omit. Resolve the blueprint's own
+    -- UpgradesTo with the shared structure-policy checks; nothing is guessed.
+    local upgrades = CanonicalUpgradeModule()
+    if upgrades and upgrades.Resolve then
+        local done, upgradeId = pcall(upgrades.Resolve, factory)
+        if done and upgradeId then return upgradeId end
+    end
+    return nil
+end
+
+-- Bounded diagnostics for auto-upgrade orders, including the canonical
+-- fallback path above. Gated on the shared diagnostic mode like TraceLoan.
+local function TraceFactory(manager, event, unit, target)
+    local mode = ScenarioInfo and ScenarioInfo.Options and tonumber(ScenarioInfo.Options.CoopDiagnosticMode)
+    if not mode or mode < 2 or mode > 6 then return end
+    local state = State(manager)
+    state.factoryLogs = state.factoryLogs or 0
+    if state.factoryLogs >= 64 then return end
+    state.factoryLogs = state.factoryLogs + 1
+    LOG('[COOP_FACTORY_UPGRADE] event=' .. event .. ' t=' .. tostring(GetGameTimeSeconds())
+        .. ' base=' .. tostring(manager.BaseName) .. ' unit=' .. tostring(unit and unit.EntityId)
+        .. ' bp=' .. tostring(unit and unit.UnitId) .. ' target=' .. tostring(target))
+end
+
+local PendingForTech
+
+local function TryUpgradeIdleFactory(brain, manager)
+    -- Enabled by the lobby default, or by legacy positive bonus presets.
+    -- An explicit Disabled choice is still honored; tracking is not optional.
+    local options = ScenarioInfo and ScenarioInfo.Options or {}
+    local choice = options.CoopFactoryAutoUpgrade
+    if choice ~= 2 and not (choice == nil and OptionLimit() > 0) then return false end
+    local factories = Factories(manager)
+    if not factories or type(manager.CoopBonusUpgradeFactory) ~= 'function' then return false end
+
+    -- Upgrade only one factory per base at a time. If the normal AI already
+    -- has an upgrade in progress, leave it alone and do not compete with it.
+    for _, factory in pairs(factories) do
+        if IsBaseFactory(factory) and factory.IsUnitState then
+            local ok, upgrading = pcall(factory.IsUnitState, factory, 'Upgrading')
+            if not ok or upgrading then return false end
+        end
+    end
+
+    local state = State(manager)
+    for techLevel = 1, 3 do
+        if PendingForTech(manager, techLevel) then return false end
+    end
+
+    local best, bestTech, bestId, bestUpgrade
+    local now = GetGameTimeSeconds()
+    for _, factory in pairs(factories) do
+        local techLevel = FactoryTech(factory)
+        if IsBaseFactory(factory) and techLevel > 0 and techLevel < 3
+            and not factory.SetToUpgrade and not FactoryBusy(factory) then
+            local pending = factory.CoopBonusFactoryUpgradePending
+            if pending then
+                if factory.UnitId ~= pending.unitId or now - pending.startedAt >= PendingGraceSeconds then
+                    factory.CoopBonusFactoryUpgradePending = nil
+                end
+            end
+            if not factory.CoopBonusFactoryUpgradePending then
+                local upgradeId = NextFactoryUpgrade(brain, factory)
+                local id = factory.EntityId or 0
+                if upgradeId and (not best or techLevel < bestTech
+                    or (techLevel == bestTech and id < bestId)) then
+                    best, bestTech, bestId, bestUpgrade = factory, techLevel, id, upgradeId
+                end
+            end
+        end
+    end
+
+    if not best then return false end
+    -- Reuse BaseManager name/base bookkeeping. Stock objective registrations
+    -- migrate through the common completed-replacement registry.
+    local ok, issued = pcall(manager.CoopBonusUpgradeFactory, manager, best, bestUpgrade)
+    if not ok or not issued then return false end
+    best.CoopBonusFactoryUpgradePending = {
+        unitId = best.UnitId,
+        startedAt = now,
+    }
+    TraceFactory(manager, 'ordered', best, bestUpgrade)
+    return true
+end
+
+PendingForTech = function(manager, techLevel)
+    ClearStalePending(manager, techLevel)
+    return State(manager).pending[techLevel]
+end
+
+-- PBM build condition. The target factory's own tech determines the engineer
+-- blueprint; PBM still chooses a compatible, available land factory to build it.
+function CanBuild(brain, techLevel, baseName)
+    local limit = OptionLimit()
+    if type(techLevel) ~= 'number' or techLevel < 1 or techLevel > 3 then return false end
+    local manager = Manager(brain, baseName)
+    if not StaffReady(manager) or PendingForTech(manager, techLevel) then return false end
+
+    -- Auto-upgrade has its own permission, enabled in the lobby. PBM evaluates
+    -- this condition even with zero bonus engineers, so the options are independent.
+    -- Existing mission-requested BaseManager upgrades are not changed here.
+    if TryUpgradeIdleFactory(brain, manager) then return false end
+    if limit <= 0 then return false end
+    return CandidateFactory(manager, techLevel, limit, nil) ~= nil
+end
+
+-- PBM callback fired when its bonus engineer build begins. A separate
+-- per-tier reservation prevents another PBM pass from exceeding a factory cap.
+function BuildStarted(brain, platoonData)
+    if not platoonData then return false end
+    local baseName = platoonData.BaseName
+    local techLevel = tonumber(platoonData.TechLevel)
+    local manager = Manager(brain, baseName)
+    local limit = OptionLimit()
+    if limit <= 0 or not techLevel or techLevel < 1 or techLevel > 3
+        or not StaffReady(manager) then return false end
+    local state = State(manager)
+    if PendingForTech(manager, techLevel) then return false end
+    local target = CandidateFactory(manager, techLevel, limit, nil)
+    -- Reserve the tier even if the recipient changed between PBM condition
+    -- evaluation and callback. The result thread will reselect or release it.
+    state.pending[techLevel] = {
+        factory = target,
+        startedAt = GetGameTimeSeconds(),
+    }
+    return true
+end
+
+-- Ownership (helpers/homeMembers) is independent of a temporary guard target.
+-- No accepted helper is disbanded into ArmyPool by this module.
+local function SetHome(state, unit, home)
+    local old = state.helpers[unit]
+    if old and state.homeMembers[old] then
+        state.homeMembers[old][unit] = nil
+        if not next(state.homeMembers[old]) then state.homeMembers[old] = nil end
+    end
+    state.helpers[unit] = home
+    if home then
+        state.homeMembers[home] = state.homeMembers[home] or {}
+        state.homeMembers[home][unit] = true
+    end
+end
+
+local function LoanEnabled()
+    return ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CoopBonusConstructionGuard == 2
+end
+
+local function TraceLoan(manager, event, unit, leader)
+    local mode = ScenarioInfo and ScenarioInfo.Options and tonumber(ScenarioInfo.Options.CoopDiagnosticMode)
+    if not mode or mode < 2 or mode > 6 then return end
+    local state = State(manager)
+    state.loanLogs = state.loanLogs or 0
+    if state.loanLogs >= 128 then return end
+    state.loanLogs = state.loanLogs + 1
+    LOG('[COOP_BONUS_LOAN] event=' .. event .. ' t=' .. tostring(GetGameTimeSeconds())
+        .. ' base=' .. tostring(manager.BaseName)
+        .. ' helper=' .. tostring(unit and unit.EntityId) .. ' leader=' .. tostring(leader and leader.EntityId)
+        .. ' home=' .. tostring(unit and state.helpers[unit] and state.helpers[unit].EntityId)
+        .. ' examined=' .. tostring(state.loanStats.examined)
+        .. ' started=' .. tostring(state.loanStats.started) .. ' ended=' .. tostring(state.loanStats.ended)
+        .. ' guard_orders=' .. tostring(state.loanStats.guardOrders))
+end
+
+local function ReleaseLoan(manager, unit, reason)
+    local state = State(manager)
+    local loan = state.loans[unit]
+    if not loan then return end
+    state.loans[unit] = nil
+    local registry = manager.CoopConstructionAssistReservations
+    if registry and registry[unit] and registry[unit].bonus then registry[unit] = nil end
+    state.loanStats.ended = state.loanStats.ended + 1
+    TraceLoan(manager, reason, unit, loan.leader)
+end
+
+local function RemoveHelper(brain, baseName, unit)
+    local manager = unit.CoopBonusFactoryManager or Manager(brain, baseName)
+    if manager then
+        local state = State(manager)
+        ReleaseLoan(manager, unit, 'removed')
+        SetHome(state, unit, nil)
+        local slot = state.memberSlots[unit]
+        if slot then
+            state.members[slot] = false
+            state.memberSlots[unit] = nil
+            table.insert(state.freeSlots, slot)
+        end
+    end
+    unit.CoopBonusFactoryBaseName = nil
+    unit.CoopBonusFactoryTech = nil
+    unit.CoopBonusFactoryManager = nil
+    unit.CoopBonusCommandTarget = nil
+end
+
+local function BonusHelperDead(unit)
+    if unit then RemoveHelper(nil, unit.CoopBonusFactoryBaseName, unit) end
+end
+
+local function ValidRecipient(manager, factory, techLevel)
+    return IsBaseFactory(factory) and FactoryTech(factory) >= techLevel
+        and not (factory.IsUnitState and factory:IsUnitState('Upgrading'))
+end
+
+local function ReplacementHome(manager, techLevel, army)
+    local best, bestCount, bestId
+    for _, factory in pairs(Factories(manager) or {}) do
+        if ValidRecipient(manager, factory, techLevel) and factory.Army == army then
+            local count = CountAssigned(manager, factory, nil)
+            local id = factory.EntityId or 0
+            if count < OptionLimit() and (not best or count < bestCount or (count == bestCount and id < bestId)) then
+                best, bestCount, bestId = factory, count, id
+            end
+        end
+    end
+    return best
+end
+
+local function Operating(manager)
+    return manager and manager.Active and OptionLimit() > 0 and manager.FunctionalityStates
+        and manager.FunctionalityStates.Engineers == true
+end
+
+local function ValidProject(manager, leader, project, army)
+    return leader and not leader.Dead and leader.Army == army
+        and manager:IsConstructionUnit(leader) and leader:IsUnitState('Building')
+        and project and not project.Dead and leader.UnitBeingBuilt == project
+        and EntityCategoryContains(categories.STRUCTURE, project) and project:GetFractionComplete() < 1
+end
+
+-- Admission only: count existing guards plus the shared generic-assist pending
+-- registry. Fail closed for unusually large registries rather than scan forever.
+-- At most two total observed guards/pending entries are admitted by bonus loans.
+local function ProjectRoom(manager, leader)
+    local guards = leader:GetGuards() or {}
+    local count = table.getn(guards)
+    if count >= 2 then return false end
+    local now = GetGameTimeSeconds()
+    local inspected = 0
+    for unit, entry in pairs(manager.CoopConstructionAssistReservations or {}) do
+        inspected = inspected + 1
+        if inspected > 16 then return false end
+        if not unit.Dead and entry.leader == leader and now < entry.untilTime then
+            local observed = false
+            for _, guard in ipairs(guards) do if guard == unit then observed = true end end
+            if not observed then count = count + 1 end
+        end
+    end
+    return count < 2
+end
+
+local function AvailableAtHome(state, home)
+    local available, inspected = 0, 0
+    for unit in pairs(state.homeMembers[home] or {}) do
+        inspected = inspected + 1
+        if inspected > 8 then return 0 end -- configured per-factory maximum
+        if not unit.Dead and not state.loans[unit] and unit.Army == home.Army
+            and unit:GetGuardedUnit() == home then available = available + 1 end
+    end
+    return available
+end
+
+local function Borrowable(manager, state, unit)
+    local home = state.helpers[unit]
+    return unit and not unit.Dead and not state.loans[unit]
+        and home and unit.Army == home.Army and unit.CoopBonusFactoryManager == manager
+        and unit:GetAIBrain() == state.brain
+        and ValidRecipient(manager, home, unit.CoopBonusFactoryTech)
+        and unit:GetGuardedUnit() == home and AvailableAtHome(state, home) >= 2
+end
+
+-- One step per base per second, no world/category scan, no path API, no sort.
+-- A pass examines at most four member slots per step. A new pass selects one
+-- registered construction leader round-robin; active loans are never reshuffled.
+function ConstructionStep(manager)
+    local state = State(manager)
+    if not LoanEnabled() or not Operating(manager) then state.selection = nil; return 0 end
+    local selection = state.selection
+    if not selection then
+        local leaders = manager.ConstructionEngineers or {}
+        state.leaderCursor = (state.leaderCursor or 0) + 1
+        if state.leaderCursor > table.getn(leaders) then state.leaderCursor = 1 end
+        local leader = leaders[state.leaderCursor]
+        local project = leader and leader.UnitBeingBuilt
+        if not leader or not state.brain or leader.Army ~= state.brain:GetArmyIndex()
+            or not ValidProject(manager, leader, project, leader.Army)
+            or not ProjectRoom(manager, leader) then return 0 end
+        selection = { leader = leader, project = project, cursor = 1, count = table.getn(state.members) }
+        state.selection = selection
+    end
+    local examined = 0
+    while examined < 4 and selection.cursor <= selection.count do
+        local unit = state.members[selection.cursor]
+        selection.cursor = selection.cursor + 1
+        examined = examined + 1
+        if unit and Borrowable(manager, state, unit) and unit.Army == selection.leader.Army then
+            local p, q = unit:GetPosition(), selection.leader:GetPosition()
+            local distance = (p[1] - q[1]) ^ 2 + (p[3] - q[3]) ^ 2
+            if not selection.best or distance < selection.distance
+                or (distance == selection.distance and unit.EntityId < selection.best.EntityId) then
+                selection.best, selection.distance = unit, distance
+            end
+        end
+    end
+    state.loanStats.examined = state.loanStats.examined + examined
+    if selection.cursor > selection.count then
+        state.selection = nil
+        local unit, leader = selection.best, selection.leader
+        if unit and Borrowable(manager, state, unit)
+            and ValidProject(manager, leader, selection.project, unit.Army) and ProjectRoom(manager, leader) then
+            state.loans[unit] = { leader = leader, project = selection.project }
+            manager.CoopConstructionAssistReservations = manager.CoopConstructionAssistReservations or {}
+            manager.CoopConstructionAssistReservations[unit] = {
+                leader = leader, untilTime = GetGameTimeSeconds() + 30, bonus = true,
+            }
+            state.loanStats.started = state.loanStats.started + 1
+            TraceLoan(manager, 'reserved', unit, leader)
+        end
+    end
+    return examined
+end
+
+local function ConstructionWorker(brain, baseName, manager)
+    -- Deterministic phase offset avoids starting every base on the same tick.
+    local phase = brain:GetArmyIndex()
+    for i = 1, string.len(baseName) do phase = math.mod(phase * 33 + string.byte(baseName, i), 10) end
+    WaitTicks(1 + phase)
+    TraceLoan(manager, 'worker_started')
+    local errors = 0
+    while Manager(brain, baseName) == manager and LoanEnabled() and Operating(manager)
+        and next(State(manager).memberSlots) do
+        local ok, message = pcall(ConstructionStep, manager)
+        if not ok then
+            State(manager).selection = nil
+            if errors < 4 then WARN('[COOP_BONUS_LOAN] event=worker_error reason=' .. tostring(message)) end
+            errors = errors + 1
+        end
+        WaitTicks(10)
+    end
+    State(manager).worker = nil
+    State(manager).selection = nil
+end
+
+local function StartWorker(brain, baseName, manager)
+    local state = State(manager)
+    if LoanEnabled() and not state.worker then
+        state.worker = brain:ForkThread(ConstructionWorker, baseName, manager)
+    end
+end
+
+-- The helper's existing thread is the ONLY issuer of guard/stop commands.
+-- The base worker only reserves loans; it cannot fight the helper's commands.
+function MaintainAssistant(brain, platoon, unit, baseName, techLevel)
+    local manager = unit.CoopBonusFactoryManager
+    if unit.Dead or unit:GetAIBrain() ~= brain or not brain:PlatoonExists(platoon) then
+        RemoveHelper(brain, baseName, unit)
+        return false
+    end
+    if not manager then return false end
+    local state = State(manager)
+    if Manager(brain, baseName) ~= manager or not Operating(manager) then
+        ReleaseLoan(manager, unit, 'suspended')
+        if not unit.CoopBonusHeld then
+            platoon:Stop(); unit.CoopBonusCommandTarget = nil; unit.CoopBonusHeld = true
+        end
+        return true -- retain private membership, never hand off to normal staff
+    end
+    unit.CoopBonusHeld = nil
+    StartWorker(brain, baseName, manager)
+    local home = state.helpers[unit]
+    if not ValidRecipient(manager, home, techLevel) or home.Army ~= unit.Army then
+        ReleaseLoan(manager, unit, 'home_changed')
+        local replacement = ReplacementHome(manager, techLevel, unit.Army)
+        if replacement then SetHome(state, unit, replacement); home = replacement
+        else
+            if not unit.CoopBonusWaiting then
+                platoon:Stop(); unit.CoopBonusCommandTarget = nil; unit.CoopBonusWaiting = true
+            end
+            return true -- no eligible factory: stay private and retry later
+        end
+    end
+    unit.CoopBonusWaiting = nil
+    local loan = state.loans[unit]
+    if loan and (not LoanEnabled() or not ValidProject(manager, loan.leader, loan.project, unit.Army)) then
+        ReleaseLoan(manager, unit, 'project_ended')
+        loan = nil
+    end
+    if loan and AvailableAtHome(state, home) == 0 then
+        ReleaseLoan(manager, unit, 'factory_minimum')
+        loan = nil
+    end
+    local target = loan and loan.leader or home
+    if loan then
+        -- Keep an in-flight reservation alive until GetGuards observes it.
+        manager.CoopConstructionAssistReservations = manager.CoopConstructionAssistReservations or {}
+        manager.CoopConstructionAssistReservations[unit] = {
+            leader = target, untilTime = GetGameTimeSeconds() + 30, bonus = true,
+        }
+    end
+    local guarded = unit:GetGuardedUnit()
+    if guarded == target then
+        unit.CoopBonusCommandTarget = target
+    elseif unit.CoopBonusCommandTarget ~= target or guarded
+        or (unit.IsIdleState and unit:IsIdleState()) then
+        platoon:Stop()
+        IssueGuard({unit}, target)
+        unit.CoopBonusCommandTarget = target
+        state.loanStats.guardOrders = state.loanStats.guardOrders + 1
+        TraceLoan(manager, loan and 'guard_project' or 'guard_home', unit, target)
+    end
+    -- A nil GetGuardedUnit while travelling is NOT a reason to reset an
+    -- unchanged guard order every maintenance interval. Retry only if idle.
+    return true
+end
+
+local function AssistantThread(platoon)
+    local brain = platoon:GetBrain()
+    local unit = platoon:GetPlatoonUnits()[1]
+    local data = platoon.PlatoonData or {}
+    local baseName, techLevel = data.CoopBonusFactoryBaseName, tonumber(data.CoopBonusFactoryTech)
+    if not unit or not techLevel then return end
+    WaitTicks(1 + math.mod(unit.EntityId, AssistantCheckTicks))
+    local errors = 0
+    while true do
+        local ok, running = pcall(MaintainAssistant, brain, platoon, unit, baseName, techLevel)
+        if ok and not running then return end
+        if not ok then
+            if errors < 4 then WARN('[COOP_BONUS_LOAN] event=helper_error reason=' .. tostring(running)) end
+            errors = errors + 1
+        end
+        WaitTicks(AssistantCheckTicks)
+    end
+end
+
+-- The constructed unit is separated from PBM's production platoon and never
+-- enters the normal BaseManager engineer counters or permanent-assist registry.
+function AdoptPlatoon(platoon)
+    local brain = platoon:GetBrain()
+    local data = platoon.PlatoonData or {}
+    local baseName = data.BaseName
+    local techLevel = tonumber(data.TechLevel)
+    local manager = Manager(brain, baseName)
+    local units = platoon:GetPlatoonUnits()
+    if not manager or not techLevel or table.getn(units) ~= 1
+        or not EntityCategoryContains(categories.ENGINEER, units[1])
+        or FactoryTech(units[1]) ~= techLevel then
+        if manager and techLevel then State(manager).pending[techLevel] = nil end
+        brain:DisbandPlatoon(platoon)
+        return
+    end
+
+    local state = State(manager)
+    local pending = state.pending[techLevel]
+    state.pending[techLevel] = nil
+    local target
+    if pending and ValidRecipient(manager, pending.factory, techLevel)
+        and CountAssigned(manager, pending.factory, nil) < OptionLimit() then
+        target = pending.factory
+    end
+    if not target then
+        target = CandidateFactory(manager, techLevel, OptionLimit(), nil)
+    end
+    if not target or OptionLimit() <= 0 or not StaffReady(manager) then
+        brain:DisbandPlatoon(platoon)
+        return
+    end
+
+    local unit = units[1]
+    platoon:Stop()
+    local assistant = brain:MakePlatoon('', '')
+    brain:AssignUnitsToPlatoon(assistant, {unit}, 'Support', 'None')
+    assistant:SetPlatoonData({
+        CoopBonusFactoryBaseName = baseName,
+        CoopBonusFactoryTech = techLevel,
+    })
+    unit.CoopBonusFactoryBaseName = baseName
+    unit.CoopBonusFactoryTech = techLevel
+    unit.CoopBonusFactoryManager = manager
+    state.brain = brain
+    SetHome(state, unit, target)
+    local slot = table.remove(state.freeSlots) or (table.getn(state.members) + 1)
+    state.members[slot] = unit
+    state.memberSlots[unit] = slot
+    TriggerFile.CreateUnitDestroyedTrigger(BonusHelperDead, unit)
+    assistant:ForkAIThread(AssistantThread)
+end
+
+function CountForFactory(manager, factory)
+    return CountAssigned(manager, factory, nil)
+end
+
+return {
+    ConstructionStep = ConstructionStep,
+    MaintainAssistant = MaintainAssistant,
+    GetLimit = OptionLimit,
+    FactoryTech = FactoryTech,
+    CanBuild = CanBuild,
+    BuildStarted = BuildStarted,
+    AdoptPlatoon = AdoptPlatoon,
+    CountForFactory = CountForFactory,
+}

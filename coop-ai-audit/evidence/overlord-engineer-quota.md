@@ -1,0 +1,23 @@
+# ВНИМАНИЕ: другая миссия — не текущий FA Mission 6
+
+Эта заметка ошибочно сопоставлялась с текущей игрой. Пользователь уточнил миссию; актуальная проверка — [FA Mission 6](fa-overlord-engineers.md). Ниже — данные другого Overlord, не применять к текущему матчу.
+
+# Overlord: проверка сценарных квот инженеров
+
+Наблюдение пользователя: после катсцены, открывающей большую часть карты, 30 инженеров стоят на rally point, других инженеров базы пользователь не обнаружил. Пока это наблюдение, не измерение состояния PBM/очередей/счётчиков по replay.
+
+Проверены **публичные исходники** карты `FAF_Coop_Operation_Overlord_Surth_Velsok` репозитория FAForever/faf-coop-maps, commit [2dd9766211bca5004438aa8638ed558d4e5e09d8](https://github.com/FAForever/faf-coop-maps/tree/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok). Это не скачанная из vault установленная копия: идентичность конкретной игры и версии не установлена. [Scenario](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/FAF_Coop_Operation_Overlord_Surth_Velsok_scenario.lua#L1) называет карту `Seraphim Mission 5: Operation Overlord Surth-Velsok`, `map_version=1`.
+
+В Lua миссии нет явного вызова `SetEngineerCount(30)`/`SetTotalEngineerCount(30)` или `SetMaximumConstructionEngineers(30)`. Это только текстовая проверка скачанных Lua файлов, не доказательство отсутствия косвенной настройки при runtime. Наоборот, есть заданные по сложности квоты `StartNonZeroBase`/`StartEmptyBase`. [FAF StartNonZeroBase](https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/AI/OpAI/BaseManager.lua#L1420) вызывает `SetEngineerCount`, а [SetEngineerCount](https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/AI/OpAI/BaseManager.lua#L1076) при двойной таблице выбирает первое число из первой тройки по Difficulty как **общую квоту**, из второй — permanent factory assist внутри этой квоты, не дополнительно к ней. В ASSIST1.2 соответствующие унаследованные методы могут быть затронуты иными overlay; их runtime результат не измерен.
+
+| База/этап | Общая квота easy/normal/hard | Permanent assist easy/normal/hard | Сценарий |
+|---|---:|---:|---|
+| P1 Seraphim 1 | 10/14/18 | 8/12/16 | [P1](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/SeraphimaiP1.lua#L18-L23) |
+| P2 Seraphim 1 | 8/12/16 | 6/9/12 | [P2](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/SeraphimaiP2.lua#L17-L22) |
+| P2 Cybran 1 | 8/11/14 | 6/9/12 | [P2](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/CybranaiP2.lua#L11-L15) |
+| P4 Seraphim 1 | 24/33/45 | 19/28/38 | [P3 файл, P4 база](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/SeraphimaiP3.lua#L17-L22) |
+| P4 Cybran 1 | 14/20/27 | 11/16/22 | [P3 файл, P4 база](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/CybranaiP3.lua#L30-L35) |
+
+Таблица не перечисляет все базы и не суммирует квоты армий. У P1 Seraphim 2/3 дополнительно задан `SetMaximumConstructionEngineers(4)` ([база 2](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/SeraphimaiP1.lua#L643-L648), [база 3](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/SeraphimaiP1.lua#L908-L913)) — это лимит лидеров строительства, не 4 человека общего штата. В отдельных P1 OpAI задано по 4 T1 инженера в child-отряде ([пример](https://github.com/FAForever/faf-coop-maps/blob/2dd9766211bca5004438aa8638ed558d4e5e09d8/FAF_Coop_Operation_Overlord_Surth_Velsok/SeraphimaiP1.lua#L518-L526)); это не общая штатная квота.
+
+Неизвестны точная армия/имя базы на скриншоте, уровень сложности, соответствие скачанной карты установленной копии, состояние опций и исполнение при переходе этапа. Число 30 само по себе не подтверждает лимит 30 и не доказывает работу/отсутствие регистрации; инженеры разных баз/отрядов могут соседствовать. Если после катсцены группа всё ещё простаивает, надо проверить replay/log на PBM builder/handles, pool, создание одноюнитных platoons, `CurrentEngineerCount`, `EngineersBuilding`, `EngineerQuantity`, `NumPermanentAssisting`, команды, местоположение базы и последствия смены этапа. Не менять отрядам планы без доказательства критерия вмешательства.

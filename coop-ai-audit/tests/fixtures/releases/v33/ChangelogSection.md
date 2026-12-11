@@ -1,0 +1,7 @@
+- Admit initial named structures through exact maintained BaseManager template membership, even without a preassigned BaseName; no radius/world scans
+- Permit canonical upgrades after an exact map FinalUnit is reached; carry an identity/army/name-bound satisfaction witness through completed replacements and consult it in both stock completion callbacks and the failsafe loop
+- Preserve map FinalUnit values, outstanding goals, rebuilt units, ownership checks and factory behavior; do not infer goal completion from tech/category
+- Bound template/mission/registry traversal to four cursor transitions per step, including empty containers; remove the old global 64-entry mission-table rejection
+- Add bounded worker-start/gate/scan-rejection diagnostics; no per-building log flood, no claim of FAF or 4+ player performance validation
+- Rename the mod to Campaign AI Overhaul and update English credits: original work by Dhomie42; further development by power526 / MacJoystick with AI assistance
+- Preserve published v30/v31/v32 archives; same UID, replace the complete folder for this experimental v33

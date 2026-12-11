@@ -1,0 +1,3 @@
+Ran 316 tests in 0.883s
+OK (skipped=18)
+wrote /home/user/PrivateStuff/downloads/Campaign_AI_Overhaul-v38.zip bytes=193458 sha256=f95abd408d3210e145fa42d80b512e9e45511c9a98e310f1287714a06af2205c

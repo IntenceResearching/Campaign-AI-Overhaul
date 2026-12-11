@@ -1,0 +1,5 @@
+- Optional nearest-X/Z guard loans from the private bonus-helper pool to registered engineers building structures; no path or world scans
+- Preserve factory membership while loaned; retain at least one unloaned helper per factory and admit at most two observed guards/pending reservations per project
+- One budgeted selection worker per base, four member slots per step, deterministic ties and staggered helper maintenance; only existing helper threads issue commands
+- Do not disband accepted bonus helpers into normal staff when quota drops, a factory disappears, the base pauses or bonus production is disabled; hold privately and retry
+- Normal production priorities, singleton engineer orders, AttackManager and v30 objective replacement tracking unchanged

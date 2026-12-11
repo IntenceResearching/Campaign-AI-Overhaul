@@ -1,0 +1,25 @@
+{
+  "source_filename": "game_28242542.log",
+  "sha256": "fa8eb062b25824bee148b9bcc58d41201a6865035166c29c109ed9bb4b93231f",
+  "lines": 10794,
+  "diagnostic_events": {
+    "master_condition_false": 960,
+    "master_check": 960,
+    "snapshot": 63,
+    "pbm_compact": 4,
+    "form": 388,
+    "formed": 44,
+    "condition_false": 1880,
+    "order": 38,
+    "base": 51,
+    "engineering_unit": 41,
+    "handles": 3177,
+    "platoon": 120,
+    "sacu_accepted": 1,
+    "sacu_task": 9,
+    "combine": 12,
+    "dispatch": 12,
+    "assist_missing_data": 8
+  },
+  "error_running_lua_script_count": 0
+}

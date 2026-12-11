@@ -1,0 +1,79 @@
+{
+  "repository": "FAForever/fa",
+  "ref": "f643861f1a37c4f7d72d66582d7cd495c442a515",
+  "scope": "Pinned Lua/API declaration excerpts, not native engine implementation. Native factory-assist scheduling is not simulated.",
+  "snippets": {
+    "CreateEngineerPlatoonTemplate": {
+      "path": "lua/AI/OpAI/BaseManager.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/AI/OpAI/BaseManager.lua",
+      "file_sha256": "9d0345f4cb4aa76d68472a474492b54eedcab84f82a0ab626331c396d7d26ea3",
+      "line": 2052,
+      "source_sha256": "d7ed2949493ed42e9186d2328f51b52803e500a755e9cbd4b6f18b0d23f931bd",
+      "source": "function BM:CreateEngineerPlatoonTemplate(techLevel, platoonSize)\n    local faction = self.AIBrain:GetFactionIndex()\n    local size = platoonSize or 5\n    local template = {\n        'EngineerThing',\n        'NoPlan',\n        { 'uel', 1, size, 'Support', 'None' },\n    }\n\n    if techLevel == 1 then\n        template[3][1] = template[3][1] .. '0105'\n    elseif techLevel == 2 then\n        template[3][1] = template[3][1] .. '0208'\n    else\n        template[3][1] = template[3][1] .. '0309'\n    end\n\n    template = ScenarioUtils.FactionConvert(template, faction)\n\n    return template\nend"
+    },
+    "PBMUpdatePrimaryFactory": {
+      "path": "lua/aibrains/campaign-ai.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/aibrains/campaign-ai.lua",
+      "file_sha256": "621e0e98b2ae19aa76b0ded29258bdb02592bc1c7827b0c55b95852cb87fa705",
+      "line": 559,
+      "source_sha256": "a01648001fc7b2e5d3e635ebad4df09496fdcf884a969b9643cc2f95a6c7f29f",
+      "source": "PBMUpdatePrimaryFactory = function(self, loc, type, factories)\n        local primaries = loc.PrimaryFactories\n        local current = primaries[type]\n        if not current or current.Dead or current:IsUnitState('Upgrading') or self:PBMCheckHighestTechFactory(factories, current) then\n            current = self:PBMGetPrimaryFactory(factories)\n            primaries[type] = current\n        end\n        self:PBMAssistGivenFactory(factories, current)\n    end"
+    },
+    "PBMSetPrimaryFactories": {
+      "path": "lua/aibrains/campaign-ai.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/aibrains/campaign-ai.lua",
+      "file_sha256": "621e0e98b2ae19aa76b0ded29258bdb02592bc1c7827b0c55b95852cb87fa705",
+      "line": 571,
+      "source_sha256": "9b220508ede85a4be13b2fedd3dd7aa6b4979f68e3b9271ab89de9ba9caaa2ad",
+      "source": "PBMSetPrimaryFactories = function(self)\n        for _, v in self.PBM.Locations do\n            local factories = self:GetAvailableFactories(v.Location, v.Radius)\n            local airFactories = {}\n            local landFactories = {}\n            local seaFactories = {}\n            local gates = {}\n            for _, factory in factories do\n                if EntityCategoryContains(airFactoryCategories, factory) and self:PBMFactoryLocationCheck(factory, v) then\n                    TableInsert(airFactories, factory)\n                elseif EntityCategoryContains(landFactoryCategories, factory) and self:PBMFactoryLocationCheck(factory, v) then\n                    TableInsert(landFactories, factory)\n                elseif EntityCategoryContains(navalFactoryCategories, factory) and self:PBMFactoryLocationCheck(factory, v) then\n                    TableInsert(seaFactories, factory)\n                elseif EntityCategoryContains(gateFactoryCategories, factory) and self:PBMFactoryLocationCheck(factory, v) then\n                    TableInsert(gates, factory)\n                end\n            end\n\n            if not TableEmpty(airFactories) then\n                self:PBMUpdatePrimaryFactory(v, \"Air\", airFactories)\n            end\n\n            if not TableEmpty(landFactories) then\n                self:PBMUpdatePrimaryFactory(v, \"Land\", landFactories)\n            end\n\n            if not TableEmpty(seaFactories) then\n                self:PBMUpdatePrimaryFactory(v, \"Sea\", seaFactories)\n            end\n\n            if not TableEmpty(gates) then\n                if not v.PrimaryFactories.Gate or v.PrimaryFactories.Gate.Dead then\n                    v.PrimaryFactories.Gate = self:PBMGetPrimaryFactory(gates)\n                end\n                self:PBMAssistGivenFactory(gates, v.PrimaryFactories.Gate)\n            end\n\n            if not v.RallyPoint or TableEmpty(v.RallyPoint) then\n                self:PBMSetRallyPoint(airFactories, v, nil)\n                self:PBMSetRallyPoint(landFactories, v, nil)\n                self:PBMSetRallyPoint(seaFactories, v, nil, \"Naval Rally Point\")\n                self:PBMSetRallyPoint(gates, v, nil)\n            end\n        end\n    end"
+    },
+    "PBMGetPrimaryFactory": {
+      "path": "lua/aibrains/campaign-ai.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/aibrains/campaign-ai.lua",
+      "file_sha256": "621e0e98b2ae19aa76b0ded29258bdb02592bc1c7827b0c55b95852cb87fa705",
+      "line": 748,
+      "source_sha256": "40f9312fee3d3544bab70e96a91bef850138b2e92feb50ca853088e1fa767dad",
+      "source": "PBMGetPrimaryFactory = function(self, factories)\n        for kc, vc in techCategoryTableDesc do\n            for k, v in factories do\n                if EntityCategoryContains(vc, v) and not v:IsUnitState('Upgrading') then\n                    return v\n                end\n            end\n        end---@diagnostic disable-line: missing-return\n    end"
+    },
+    "PBMCanFactoryBuildNextPlatoon": {
+      "path": "lua/aibrains/campaign-ai.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/aibrains/campaign-ai.lua",
+      "file_sha256": "621e0e98b2ae19aa76b0ded29258bdb02592bc1c7827b0c55b95852cb87fa705",
+      "line": 762,
+      "source_sha256": "ca82b3e91b67016bf8303f2fd14029d969e873d93c1d87b4e9eea52c56559493",
+      "source": "PBMCanFactoryBuildNextPlatoon = function(self, factory)\n        if factory:GetNumBuildOrders(allUnitsCategories) > 0 then\n            return false\n        end\n\n        local guards = factory:GetGuards()\n        for _, fac in pairs(guards) do\n            if fac:GetNumBuildOrders(allUnitsCategories) > 0 or fac:IsUnitState('Building') then\n                return false\n            end\n        end\n\n        return true\n    end"
+    },
+    "PBMAssistGivenFactory": {
+      "path": "lua/aibrains/campaign-ai.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/aibrains/campaign-ai.lua",
+      "file_sha256": "621e0e98b2ae19aa76b0ded29258bdb02592bc1c7827b0c55b95852cb87fa705",
+      "line": 621,
+      "source_sha256": "30051f7a20ad5cb39e4da32d1eb7c032cdd31a9af90a31dd9ef06f56008a6305",
+      "source": "PBMAssistGivenFactory = function(self, factories, primary)\n        for _, v in factories do\n            if not v.Dead and not (v:IsUnitState('Building') or v:IsUnitState('Upgrading')) then\n                local guarded = v:GetGuardedUnit()\n                if not guarded or guarded.EntityId ~= primary.EntityId then\n                    IssueToUnitClearCommands(v)\n                    IssueToUnitFactoryAssist(v, primary)\n                end\n            end\n        end\n    end"
+    },
+    "PBMPlatoonTimeOutThread": {
+      "path": "lua/aibrains/campaign-ai.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/aibrains/campaign-ai.lua",
+      "file_sha256": "621e0e98b2ae19aa76b0ded29258bdb02592bc1c7827b0c55b95852cb87fa705",
+      "line": 1683,
+      "source_sha256": "830cc51051af1d41a14c9f388ce9ed40a906f4a8543e9aea78a11d907aaa4a1a",
+      "source": "PBMPlatoonTimeOutThread = function(self, platoon)\n        local minWait = 5 -- 240 CAMPAIGNS\n        if platoon.BuildTimeOut and platoon.BuildTimeOut < minWait then\n            WaitSeconds(minWait)\n        else\n            WaitSeconds(platoon.BuildTimeOut or 600)\n        end\n        self:PBMSetBuildingHandleFalse(platoon)\n    end"
+    },
+    "BuildPlatoonDeclaration": {
+      "path": "engine/Sim/CAiBrain.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/engine/Sim/CAiBrain.lua",
+      "file_sha256": "24a7d8bdd973705242c8d88458b8fca0fb5c65827edaaf2e2fb806a2c030ec1d",
+      "line": 38,
+      "source_sha256": "3c65a49f84a5ed4bb3faa697d1e95c55aa4060322c05cc7d3421f154f3712ca9",
+      "source": "--- Orders factories to build a platoon.\n---@param template table # Format: {name, plan, {bpID, min, max, squad, formation}, {...}, ...} .\n---@param factories Unit[] # Table of units-factories to build the platoon.\n---@param count number # How many times to built it.\nfunction CAiBrain:BuildPlatoon(template, factories, count)\nend"
+    },
+    "CanBuildPlatoonDeclaration": {
+      "path": "engine/Sim/CAiBrain.lua",
+      "url": "https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/engine/Sim/CAiBrain.lua",
+      "file_sha256": "24a7d8bdd973705242c8d88458b8fca0fb5c65827edaaf2e2fb806a2c030ec1d",
+      "line": 60,
+      "source_sha256": "99c44eba538cfa775c4151e01f78cf19b27f55d2c4ecb452f12933d925618991",
+      "source": "--- Filters factories that can build the platoon and returns them.\n-- Usually passed table with only one factory as AI picks the highest tech factory as a primary and others are assisting.\n---@param template PlatoonTemplate # Platoon's template.\n---@param factories FactoryUnit[] # containing units-factories.\n---@return FactoryUnit[]? tblUnits # containing units-factories.\nfunction CAiBrain:CanBuildPlatoon(template, factories)\nend"
+    }
+  }
+}

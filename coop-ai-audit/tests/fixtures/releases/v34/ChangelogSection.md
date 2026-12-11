@@ -1,0 +1,5 @@
+- Resolve factory auto-upgrade targets canonically when the stock structure upgrade templates have no chain: the blueprint's own General.UpgradesTo under the shared reverse-metadata, structure and native CanBuild checks
+- Covers campaign support factories (for example z*95xx to z*96xx) and any other declared chain the stock templates omit; stock template chains keep precedence and no alternative branch is guessed
+- Honor the explicit Disabled factory auto-upgrade choice; one order per base per pass, busy/upgrading/T3 filters, pending grace and bonus guard behavior unchanged
+- Add bounded CoopFactoryAutoUpgrade order diagnostics (64 lines, diagnostic modes 2-6) and report the unit blueprint in the stock failsafe upgrade-ID warning; clean error-cap logs stay quiet
+- Preserve published v30-v33 archives and the Campaign_AI_Overhaul install folder; same UID, replace the complete folder for this experimental v34

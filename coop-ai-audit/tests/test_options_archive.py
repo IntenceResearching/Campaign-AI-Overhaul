@@ -1,0 +1,238 @@
+"""OPTIONS1.0 v37: lobby families, difficulty resolution, log gates, archive build."""
+import hashlib
+import importlib.util
+import io
+import unittest
+import zipfile
+from pathlib import Path
+
+from lupa import LuaRuntime
+
+ROOT = Path(__file__).resolve().parents[2]
+MOD = ROOT / 'Coop_AI_Mod'
+V36 = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v36.zip'
+V37 = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v37.zip'
+
+EXPECTED_V36_SHA = '707a813bf6213185ade147aa6b002ea76bc69bf9e7c0da90217dfe68a9b69b1f'
+
+
+def menu():
+    lua = LuaRuntime()
+    lua.execute((MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+    return {o.key: o for o in lua.globals().AIOpts.values()}
+
+
+def resolve_module():
+    lua = LuaRuntime()
+    lua.execute('ScenarioInfo={Options={}}')
+    resolve = lua.execute((MOD / 'lua/CAIOResolve.lua').read_text())
+    lua.globals().resolve = resolve
+    return lua, resolve
+
+
+def builder():
+    path = ROOT / 'coop-ai-audit/tools/build_options_archive.py'
+    spec = importlib.util.spec_from_file_location('options_builder', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class MenuTests(unittest.TestCase):
+    def test_families_and_unique_keys(self):
+        lua = LuaRuntime()
+        lua.execute((MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        labels = [str(o.label) for o in lua.globals().AIOpts.values()]
+        keys = [str(o.key) for o in lua.globals().AIOpts.values()]
+        self.assertEqual(len(keys), len(set(keys)))
+        for prefix in ('CAIO Difficulty', 'CAIO:LOG', 'CAIO:DEBUG', 'CAIO:OPT'):
+            self.assertTrue(any(l.startswith(prefix) for l in labels), prefix)
+        self.assertEqual(labels[0], 'CAIO Difficulty')
+        # every non-difficulty option belongs to exactly one family
+        for label in labels[1:]:
+            self.assertTrue(
+                label.startswith(('CAIO:LOG', 'CAIO:DEBUG', 'CAIO:OPT')), label)
+
+    def test_standard_behavior_defaults(self):
+        opts = menu()
+        # lobby `default` is a 1-based index into values; runtime reads keys.
+        self.assertEqual(opts['CoopEngineerMinimum'].default, 5)
+        self.assertEqual(opts['CoopEngineerMinimum']['values'][5].key, 6)
+        self.assertEqual(opts['CoopFactoryEngineerAssist'].default, 3)
+        self.assertEqual(opts['CoopFactoryEngineerAssist']['values'][3].key, 2)
+        self.assertEqual(opts['CoopStructureAutoUpgrade'].default, 2)
+        self.assertEqual(opts['CoopStructureAutoUpgrade']['values'][2].key, 2)
+        self.assertEqual(opts['CoopFactoryAutoUpgrade'].default, 2)
+        self.assertEqual(opts['CoopFactoryAutoUpgrade']['values'][2].key, 2)
+
+    def test_log_and_difficulty_defaults(self):
+        opts = menu()
+        self.assertEqual(opts['CAIODifficulty'].default, 1)
+        self.assertEqual(opts['CAIODifficulty']['values'][1].key, 1)  # Custom
+        self.assertEqual(opts['CAIOLogLevel'].default, 2)
+        self.assertEqual(opts['CAIOLogLevel']['values'][2].key, 2)  # Compact
+        self.assertEqual(opts['CAIOLogLevel']['values'][3].key, 3)  # Full
+        for key in ('CoopAIDiagnostics', 'CoopEngineerAttackTrace', 'CoopAssistDiagnostics',
+                    'CoopAttackLifecycle', 'CoopEngineerCensus', 'CampaignTransportDebug'):
+            self.assertEqual(opts[key].default, 1, key)  # debug family off by default
+
+    def test_difficulty_preset_help_mentions_override(self):
+        opts = menu()
+        self.assertIn('Custom', opts['CAIODifficulty'].help)
+        self.assertIn('Ultrahard', opts['CAIODifficulty'].help)
+
+
+class ResolveTests(unittest.TestCase):
+    def test_custom_is_noop(self):
+        lua, resolve = resolve_module()
+        lua.execute('ScenarioInfo.Options={CAIODifficulty=1,CoopEngineerMinimum=4,CoopFactoryEngineerAssist=7}')
+        lua.execute('resolve.Apply()')
+        self.assertEqual(lua.eval('ScenarioInfo.Options.CoopEngineerMinimum'), 4)
+        self.assertEqual(lua.eval('ScenarioInfo.Options.CoopFactoryEngineerAssist'), 7)
+        self.assertEqual(lua.eval('resolve.Boost()'), 1)
+
+    def test_preset_override_table(self):
+        expectations = {
+            2: dict(CoopEngineerMinimum=2, CoopFactoryEngineerAssist=0,
+                    CoopStructureAutoUpgrade=1, CoopFactoryAutoUpgrade=1,
+                    CoopAttackPressure=1, boost=1),
+            3: dict(CoopEngineerMinimum=4, CoopFactoryEngineerAssist=1,
+                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=1,
+                    CoopAttackPressure=1, boost=1),
+            4: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=3,
+                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
+                    CoopAttackPressure=3, boost=1),
+            5: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=8,
+                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
+                    CoopAttackPressure=3, boost=2),
+        }
+        for preset, want in expectations.items():
+            lua, resolve = resolve_module()
+            lua.execute(
+                'ScenarioInfo.Options={CAIODifficulty=%d,CoopEngineerMinimum=0,CoopFactoryEngineerAssist=0,'
+                'CoopStructureAutoUpgrade=2,CoopFactoryAutoUpgrade=2,CoopAttackPressure=4}' % preset)
+            lua.execute('resolve.Apply()')
+            for key, value in want.items():
+                field = 'ScenarioInfo.CoopAttackPressureBoost' if key == 'boost' \
+                    else 'ScenarioInfo.Options.' + key
+                self.assertEqual(lua.eval(field), value, (preset, key))
+            # idempotent
+            lua.execute('resolve.Apply()')
+            self.assertEqual(lua.eval('resolve.Boost()'), want['boost'])
+
+    def test_hard_and_ultrahard_arm_enemy_aggression(self):
+        for preset, boost in ((4, 1), (5, 2)):
+            lua, resolve = resolve_module()
+            lua.execute('ScenarioInfo.Options={CAIODifficulty=%d}' % preset)
+            self.assertEqual(lua.eval('resolve.Boost()'), boost)
+            self.assertEqual(lua.eval('ScenarioInfo.Options.CoopAttackPressure'), 3)
+
+
+class LogLevelTests(unittest.TestCase):
+    def test_levels(self):
+        lua, resolve = resolve_module()
+        for raw, level, events, full in ((None, 2, True, False),
+                                         (1, 1, False, False),
+                                         (2, 2, True, False),
+                                         (3, 3, True, True)):
+            lua.execute('ScenarioInfo.Options={CAIOLogLevel=%s}' % ('nil' if raw is None else raw))
+            self.assertEqual(lua.eval('resolve.LogLevel()'), level, raw)
+            self.assertEqual(lua.eval('resolve.EventsEnabled()'), events, raw)
+            self.assertEqual(lua.eval('resolve.FullEnabled()'), full, raw)
+        lua.execute('ScenarioInfo.Options={CAIOLogLevel=3}')
+        self.assertEqual(lua.eval('resolve.DebugEnabled(2)'), True)
+        self.assertEqual(lua.eval('resolve.DebugEnabled(1)'), False)
+
+    def test_debug_modules_require_full_level(self):
+        lua = LuaRuntime()
+        lua.execute('''
+            math.mod=math.fmod; table.getn=function(t) return #t end
+            ScenarioInfo={Options={}}; logs={}; now=0
+            GetGameTimeSeconds=function() return now end
+            LOG=function(s) table.insert(logs,s) end
+        ''')
+        lua.execute((MOD / 'lua/CoopAIDiagnostics.lua').read_text())
+        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=2,CAIOLogLevel=2}')
+        self.assertEqual(lua.eval('Enabled()'), False)
+        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=2,CAIOLogLevel=3}')
+        self.assertEqual(lua.eval('Enabled()'), True)
+        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=1,CAIOLogLevel=3}')
+        self.assertEqual(lua.eval('Enabled()'), False)
+
+    def test_operational_events_respect_disabled_level(self):
+        lua = LuaRuntime()
+        lua.execute('''
+            math.mod=math.fmod; table.getn=function(t) return #t end
+            ScenarioInfo={Options={CAIOLogLevel=1,CoopStructureAutoUpgrade=2},UnitNames={[3]={}}}
+            GetGameTimeSeconds=function() return 0 end
+            logs={}; LOG=function(s) table.insert(logs,s) end
+            WARN=function(s) end
+        ''')
+        resolve = lua.execute((MOD / 'lua/CAIOResolve.lua').read_text())
+        lua.globals().resolve = resolve
+        replacement = lua.execute((MOD / 'lua/CoopUnitReplacement.lua').read_text())
+        lua.globals().replacement = replacement
+        lua.execute("import=function(p) if p=='/mods/test/lua/CoopUnitReplacement.lua' then return replacement end; return resolve end")
+        lua.execute('__active_mods={{uid="campaign_ai_overhaul_v34",location="/mods/test"}}')
+        lua.execute('''
+            old={EntityId=1,UnitId='old',CoopReplacementObservers={}}; new={EntityId=2,UnitId='new'}
+            replacement.NotifyUpgradeComplete(old,new)
+        ''')
+        self.assertEqual(lua.eval('#logs'), 0)
+        lua.execute('ScenarioInfo.Options.CAIOLogLevel=2')
+        lua.execute('''
+            old2={EntityId=3,UnitId='old2',CoopReplacementObservers={}}; new2={EntityId=4,UnitId='new2'}
+            replacement.NotifyUpgradeComplete(old2,new2)
+        ''')
+        self.assertEqual(lua.eval('#logs'), 1)
+
+
+class ArchiveBuildTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = builder()
+        cls.sha, cls.changed = cls.module.build()
+
+    def test_baseline_guard(self):
+        module = builder()
+        with self.assertRaises(SystemExit):
+            module.EXPECTED_BASE_SHA = '0' * 64
+            module.build()
+
+    def test_output_is_v37_zip(self):
+        data = V37.read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), self.sha)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            names = z.namelist()
+            self.assertIn('Campaign_AI_Overhaul/lua/CAIOResolve.lua', names)
+            meta = z.read('Campaign_AI_Overhaul/mod_info.lua').decode()
+            self.assertIn('version = 37', meta)
+            self.assertIn('author = "MacJoystick"', meta)
+            self.assertIn('Fork of the original Coop AI Adjustments by Dhomie42.', meta)
+            self.assertIn('campaign_ai_overhaul_v34', meta)
+            changelog = z.read('Campaign_AI_Overhaul/Changelog.md').decode()
+            self.assertIn('#OPTIONS1.0 TEST (v37)', changelog)
+
+    def test_changed_scope_and_unchanged_rest(self):
+        with zipfile.ZipFile(V36) as old, zipfile.ZipFile(V37) as new:
+            self.assertEqual(sorted(old.namelist() + ['Campaign_AI_Overhaul/lua/CAIOResolve.lua']),
+                             sorted(new.namelist()))
+            changed = sorted(n.split('/', 1)[1] for n in new.namelist()
+                             if n in old.namelist() and new.read(n) != old.read(n))
+            changed += ['lua/CAIOResolve.lua']
+            self.assertEqual(sorted(self.changed), sorted(changed))
+            # published v36 stays immutable
+            self.assertEqual(hashlib.sha256(V36.read_bytes()).hexdigest(), EXPECTED_V36_SHA)
+
+    def test_parity_with_source_tree(self):
+        fixture_dir = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v37'
+        with zipfile.ZipFile(V37) as new:
+            for rel in self.changed:
+                # metadata is frozen at the v37 release; logic tracks the source
+                expected = (fixture_dir / rel).read_bytes() if rel in ('mod_info.lua', 'Changelog.md') \
+                    else (MOD / rel).read_bytes()
+                self.assertEqual(new.read('Campaign_AI_Overhaul/' + rel), expected, rel)
+
+
+if __name__ == '__main__':
+    unittest.main()

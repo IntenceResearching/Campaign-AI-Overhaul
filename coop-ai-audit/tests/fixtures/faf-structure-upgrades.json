@@ -1,0 +1,81 @@
+{
+  "repository": "FAForever/fa",
+  "ref": "f643861f1a37c4f7d72d66582d7cd495c442a515",
+  "scope": "Pinned source excerpts only; not proof of installed FAF version, native CanBuild, mod compatibility or multiplayer.",
+  "files": [
+    {
+      "path": "units/UEB1103/UEB1103_unit.bp",
+      "sha256": "f19f7da0e1d96bbca25444b66faec77d54336db3dd8a7654910e44d99b6e2506",
+      "metadata": [
+        {
+          "line": 92,
+          "source": "        UpgradesTo = \"ueb1202\","
+        }
+      ]
+    },
+    {
+      "path": "units/UEB1202/UEB1202_unit.bp",
+      "sha256": "7b6114ef084c7692dcbba3887b7bfb1805b6dcfbf4d7e243c5f2f57fe669882e",
+      "metadata": [
+        {
+          "line": 91,
+          "source": "        UpgradesFrom = \"ueb1103\","
+        },
+        {
+          "line": 92,
+          "source": "        UpgradesFromBase = \"ueb1103\","
+        },
+        {
+          "line": 93,
+          "source": "        UpgradesTo = \"ueb1302\","
+        }
+      ]
+    },
+    {
+      "path": "units/UEB3101/UEB3101_unit.bp",
+      "sha256": "65799adb5558853d5ea121f8c310c85b42bb359b4b6004fef27ee8baf091d310",
+      "metadata": [
+        {
+          "line": 121,
+          "source": "        UpgradesTo = \"ueb3201\","
+        }
+      ]
+    },
+    {
+      "path": "units/UEB3201/UEB3201_unit.bp",
+      "sha256": "5392ab943b6bf1ffe18fc42cee081fc9ff2a671b860c1a06c8eee328dab6ea2c",
+      "metadata": [
+        {
+          "line": 116,
+          "source": "        UpgradesFrom = \"ueb3101\","
+        },
+        {
+          "line": 117,
+          "source": "        UpgradesTo = \"ueb3104\","
+        }
+      ]
+    },
+    {
+      "path": "units/URB4202/URB4202_unit.bp",
+      "sha256": "2b974883feec88dec690b43f8db97c669a7cebbae75d5891605e83d915ed4839",
+      "metadata": [
+        {
+          "line": 130,
+          "source": "        UpgradesTo = \"urb4204\","
+        }
+      ]
+    },
+    {
+      "path": "lua/sim/units/StructureUnit.lua",
+      "sha256": "20723e7acbfd8ea61c825ebaa842470d0d3edd7a25e343129dd1074feee85fdd",
+      "line": 602,
+      "source": "        local performUpgrade = false\n\n        if targetBp.General.UpgradesFrom == builderBp.BlueprintId then\n            performUpgrade = true\n        elseif targetBp.General.UpgradesFrom == builderBp.General.UpgradesTo then\n            performUpgrade = true\n        elseif targetBp.General.UpgradesFromBase ~= \"none\" then\n            -- Try testing against the base\n            if targetBp.General.UpgradesFromBase == builderBp.BlueprintId then\n                performUpgrade = true\n            elseif targetBp.General.UpgradesFromBase == builderBp.General.UpgradesFromBase then\n                performUpgrade = true\n            end\n        end\n\n        if performUpgrade and order == 'Upgrade' then\n            ChangeState(self, self.UpgradingState)\n"
+    },
+    {
+      "path": "engine/Sim/Unit.lua",
+      "sha256": "9a5a88afe32fd7c575734b5e5f4aa8a212b0c8526f2f1fb9e45feb7c3b84c316",
+      "line": 103,
+      "source": "---@return boolean\nfunction Unit:CanBuild(blueprintID)\nend\n"
+    }
+  ]
+}
