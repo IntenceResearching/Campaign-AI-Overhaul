@@ -3,7 +3,7 @@
 local CoopTracking
 local CoopReplacement
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul' then
+    if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
         CoopTracking = import(mod.location .. '/lua/CoopObjectiveTracking.lua')
         CoopReplacement = import(mod.location .. '/lua/CoopUnitReplacement.lua')
         break

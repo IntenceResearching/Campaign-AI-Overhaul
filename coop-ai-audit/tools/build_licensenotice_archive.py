@@ -113,7 +113,9 @@ def build():
     # The pre-v42 notice must be gone, not duplicated.
     assert 'Copyright (c) 2023 Dhomie\n' not in text
 
-    live_meta = (SRC / 'mod_info.lua').read_text()
+    # Historical release: the metadata is read from the v42 fixture, not from the
+    # live tree, so v43+ editing mod_info.lua cannot change this archive.
+    live_meta = (FROZEN / 'mod_info.lua').read_text()
     assert 'version = 42' in live_meta
     assert 'Copyright (c) 2026 Editor+' in live_meta
     old_meta = before[PREFIX + 'mod_info.lua'].decode()

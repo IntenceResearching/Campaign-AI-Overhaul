@@ -36,6 +36,6 @@ mod metadata declares that conflict.
 
 - Every player in a co-op session must run the same version of the mod.
 - Do not run this mod together with the original Coop AI Adjustments.
-- Updating from a build older than v40: remove the old install folder first. The mod
-  UID changed in v40, so the client treats the old and the new copy as two different
-  mods.
+- Updating: remove the old install folder first. Every release carries a new UID (the
+  vault rejects a UID that was already used), so the client treats the old and the new
+  copy as two different mods.

@@ -15,19 +15,20 @@ This repository holds **two different things**, and they should not be confused:
 | --- | --- |
 | [`Coop_AI_Mod/`](Coop_AI_Mod) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
 | [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 38 test files. Not shipped with the mod |
-| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v42.zip`, byte-frozen |
+| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v43.zip`, byte-frozen |
 
 Start with [`coop-ai-audit/README.md`](coop-ai-audit/README.md) - it is the map of the audit
 side. For the current build see
-[`coop-ai-audit/LICENSENOTICE1.0-TEST.md`](coop-ai-audit/LICENSENOTICE1.0-TEST.md) (v42:
-one MIT licence with two copyright holders; `uid = "campaign_ai_overhaul"`, `version = 42`).
+[`coop-ai-audit/UIDPERRELEASE1.0-TEST.md`](coop-ai-audit/UIDPERRELEASE1.0-TEST.md) (v43:
+the vault needs a fresh UID per upload, so `uid = "campaign_ai_overhaul_43"`, `version = 43`,
+while the code matches the mod by UID prefix and needs no edit per release).
 
 ## Install
 
 1. Download the ZIP from [`downloads/`](downloads) or from the releases of this repository.
 2. Unpack `Campaign_AI_Overhaul/` into the FAF `mods/` folder.
-3. **Remove the old install folder first** when coming from a build older than v40 - the UID
-   changed, so the client sees the old and the new copy as two different mods.
+3. **Remove the old install folder first** - every release carries a new UID (the vault rejects
+   a reused one), so the client treats the old and the new copy as two different mods.
 4. Every player in a co-op session must run the same version.
 5. Do not enable this mod together with the original Coop AI Adjustments.
 

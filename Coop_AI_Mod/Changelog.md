@@ -1,4 +1,11 @@
 Changelog
+#UIDPERRELEASE1.0 (v43)
+- New mod UID: `campaign_ai_overhaul` -> `campaign_ai_overhaul_43`. The vault upload rejects a UID that already exists ("A mod with UID ... already exists"), so the constant UID introduced in v40 made every later upload impossible. The engine documentation is explicit: every version of a mod needs its own `uid`, while the `name` stays identical so the client still recognises it as one mod.
+- The version number is therefore back in the UID, but the matching rule in the code is not: all 20 self-lookups now use a prefix check (`uid` that starts with `campaign_ai_overhaul`) instead of an exact comparison, so future releases only change `mod_info.lua` and never touch code again. That was the actual goal of the v40 cleanup and it is kept. The constant `20` is the length of `campaign_ai_overhaul` itself.
+- The exact-match guard is gone on purpose: the client can hold several versions of the same mod, and a prefix match finds whichever copy is active.
+- Upgrading: v43 is a different UID from v40-v42, so remove the old `Campaign_AI_Overhaul` folder before installing, exactly as in the v39 -> v40 step.
+- Game logic inside v43 is byte-identical to v42; only the identifier and the matching rule changed.
+
 #LICENSENOTICE1.0 (v42)
 - `LICENSE` now names both copyright holders: Dhomie (2023, original Coop AI Adjustments) and Editor+ (2026, fork changes). It is still one MIT licence text, not a second licence or a licence choice; the original mod's notice is kept because the MIT terms require it to travel with the code.
 - The mod description says the same, and `LICENSE` at the repository root is now byte-identical to the shipped one, so the repository banner and the package no longer disagree about who holds the copyright.
