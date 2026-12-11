@@ -66,7 +66,8 @@ class ProductionTraceTests(unittest.TestCase):
             brain = {
                 GetArmyIndex = function() return 5 end,
                 BaseManagers = {Base1 = manager},
-                PBM = {Locations = {Base1 = loc}, Platoons = {Land = builders, Air = {}}},
+                -- PBM.Locations is an ARRAY; the name lives in LocationType.
+                PBM = {Locations = {loc}, Platoons = {Land = builders, Air = {}}},
                 PBMCheckBuildConditions = function(self) checked = checked + 1; return true end,
                 PBMGetAllFactories = function(self, name) return {airFac, landFac, guardFac} end,
             }
@@ -187,6 +188,24 @@ class ProductionTraceTests(unittest.TestCase):
         out = self.text(lua)
         self.assertIn('building=read_error', out)
         self.assertIn('conditions=read_error', out)
+
+    def test_locations_are_an_array_so_the_base_name_is_location_type(self):
+        # Regression: reading the table key instead of LocationType printed
+        # "base=1 missing=manager" for every army in game_28251274.
+        lua = self.runtime()
+        self.enable(lua)
+        lua.execute('Snapshot(brain)')
+        out = self.text(lua)
+        self.assertIn('base=Base1', out)
+        self.assertNotIn('base=1 ', out)
+        self.assertNotIn('missing=manager', out)
+        self.assertIn('bases=1', out)
+
+    def test_location_without_type_is_reported_not_guessed(self):
+        lua = self.runtime()
+        self.enable(lua)
+        lua.execute('brain.PBM.Locations = {{PrimaryFactories = {}}}; Snapshot(brain)')
+        self.assertIn('missing=location_type', self.text(lua))
 
     def test_rate_limit_and_line_budget(self):
         lua = self.runtime()

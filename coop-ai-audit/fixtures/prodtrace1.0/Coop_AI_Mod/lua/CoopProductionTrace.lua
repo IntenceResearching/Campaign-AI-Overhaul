@@ -239,12 +239,20 @@ function Snapshot(brain)
     nextSample[army] = now + BEAT_SECONDS
     Budget(brain)
     Log(brain, 'snapshot', 'level=' .. Level() .. ' bases=' .. Count(brain.BaseManagers))
-    for baseName, location in pairs(Locations(brain)) do
-        local manager = brain.BaseManagers and brain.BaseManagers[baseName]
-        TraceBase(brain, baseName, manager)
-        TraceFactories(brain, baseName, location)
-        TraceBonus(brain, baseName, manager)
-        TraceEngineerBuilders(brain, baseName)
+    -- PBM.Locations is an ARRAY of location specs (PBMAddBuildLocation appends),
+    -- so the base name is spec.LocationType, never the array index. Reading the
+    -- index produced "base=1 missing=manager" for every army in game_28251274.
+    for _, location in pairs(Locations(brain)) do
+        local baseName = type(location) == 'table' and location.LocationType or nil
+        if baseName == nil then
+            Log(brain, 'base', 'missing=location_type')
+        else
+            local manager = brain.BaseManagers and brain.BaseManagers[baseName]
+            TraceBase(brain, baseName, manager)
+            TraceFactories(brain, baseName, location)
+            TraceBonus(brain, baseName, manager)
+            TraceEngineerBuilders(brain, baseName)
+        end
     end
 end
 
