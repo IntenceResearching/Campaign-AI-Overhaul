@@ -1,4 +1,11 @@
 Changelog
+#TRACEBUDGET1.0 (v48)
+- The production trace no longer runs out of lines mid-game. In `game_28251846` army 5 hit the 320-line per-army cap at `t=387` while the game ran to `t=773`, so four hundred seconds of play had no data at all - including the one measurement the whole exercise exists for, whether the 44 adopted engineers ever build anything. `construction_engineers` was last reported at `t=185`.
+- The budget is now per **base** instead of per army, and the cap is 1200 lines. One base can no longer be starved by others, and 1200 lines is roughly ten minutes of the 20-second beat with five lines per base, versus six minutes before.
+- A base with no `BaseManager` is reported at most twice and then skipped entirely. In the previous log 195 of 1100 lines were `base=MAIN state=absent` from five AI armies that never build a base; those lines burned the same budget the one real base needed, and they said nothing new after the first one.
+- Every line now carries its base name in the header (`army=5 base=M1_Seraph_Base order ...`) instead of repeating `base=` inside the detail, so a line can never be attributed to the wrong base.
+- Diagnostics only: same reads, no orders, no writes, no waits. Off by default.
+
 #FACTORYBATCH1.0 (v47)
 - Bonus factory engineers are now ordered **one per eligible factory** instead of one at a time. `game_28251332` showed 21 orders between t=104 and t=367, every one of them from the air factory at `T3_Air`, while the land factory sat behind a queue of 7.9 and never received an order. Eight registered factories were being staffed by a single builder issuing a single unit per 10-second PBM pass, so the order rate was the bottleneck, not the engineer quota (which was full at 20/20).
 - The order now uses the stock PBM "one per factory" mode: the bonus template sets `min = -1`, and `PBMBuildNumFactories` resolves the size at order time from the factories that can actually build that engineer. A T2/T3 factory counts for a T1 order; a T1 factory never counts for a T3 order. The shared `CreateEngineerPlatoonTemplate` used by ordinary BaseManager engineers is untouched (`min=1, max=5`).
