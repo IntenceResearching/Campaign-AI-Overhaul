@@ -447,6 +447,72 @@ class EngineerProductionRecon(unittest.TestCase):
         """)
 
 
+    # --- v49: a ceiling on the bonus population itself ----------------------
+
+    def test_bonus_population_is_capped_per_base_not_per_factory(self):
+        # game_28251918: Ultrahard (per-factory limit 8) on a base with 8
+        # registered factories reached members=64 and stayed there for 363
+        # seconds. The per-factory limit is not a base ceiling.
+        lua = bonus_runtime()
+        lua.execute("""
+            -- Eight factories, the per-factory limit is 8: without a base cap the
+            -- module would happily staff 64 units.
+            local facs = {}
+            for i = 1, 8 do
+                local f = Factory(700 + i, 1)
+                f.Army = 3
+                facs[i] = f
+            end
+            manager.factories = facs
+            -- Keep ordering and adopting until the module refuses.
+            for pass = 1, 40 do
+                bonus.BuildStarted(brain, {BaseName = 'B', TechLevel = 1})
+                local units = {}
+                for i = 1, 8 do units[i] = Engineer(1000 + pass * 10 + i) end
+                bonus.AdoptPlatoon(Delivery(units))
+            end
+            local n = 0
+            for u in pairs(manager.CoopBonusFactoryEngineerState.helpers) do n = n + 1 end
+            assert(n == 24, 'bonus population was ' .. tostring(n))
+        """)
+
+    def test_capacity_stops_ordering_before_the_units_exist(self):
+        # The ceiling must count pending reservations too, otherwise the last
+        # batch overshoots it.
+        lua = bonus_runtime()
+        lua.execute("""
+            local facs = {}
+            for i = 1, 8 do
+                local f = Factory(800 + i, 1); f.Army = 3; facs[i] = f
+            end
+            manager.factories = facs
+            local ordered = 0
+            for pass = 1, 40 do
+                if bonus.BuildStarted(brain, {BaseName = 'B', TechLevel = 1}) then
+                    ordered = ordered + 1
+                    -- Deliver and adopt immediately so pending is released.
+                    local units = {}
+                    for i = 1, 8 do units[i] = Engineer(2000 + pass * 10 + i) end
+                    bonus.AdoptPlatoon(Delivery(units))
+                end
+            end
+            assert(ordered < 40)
+            local n = 0
+            for u in pairs(manager.CoopBonusFactoryEngineerState.helpers) do n = n + 1 end
+            assert(n <= 24, 'adopted ' .. tostring(n))
+        """)
+
+    def test_capacity_does_not_block_a_small_base(self):
+        # A base with one factory and a low limit must be unaffected.
+        lua = bonus_runtime()
+        lua.execute("""
+            ScenarioInfo.Options.CoopFactoryEngineerAssist = 2
+            assert(bonus.BuildStarted(brain, {BaseName = 'B', TechLevel = 1}))
+            assert(bonus.AdoptPlatoon(Delivery({Engineer(3000), Engineer(3001)})) == 2)
+            assert(bonus.BuildStarted(brain, {BaseName = 'B', TechLevel = 1}))
+        """)
+
+
 
 if __name__ == '__main__':
     unittest.main()

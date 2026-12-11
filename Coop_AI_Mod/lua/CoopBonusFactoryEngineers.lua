@@ -21,6 +21,18 @@ end
 local PendingGraceSeconds = 30
 local AssistantCheckTicks = 150
 
+-- Hard ceiling on bonus engineers for ONE base.
+--
+-- The per-factory option limit is not a base ceiling. With I = CoopFactoryEngineerAssist
+-- and N registered factories the module happily staffs N*I units: game_28251918 ran
+-- Ultrahard (I = 8) on a base with 8 registered factories and reached members=64 by
+-- t=367, then stayed there for the remaining 363 seconds. That is 64 units built and
+-- adopted for no further benefit, on top of the mission's own 20-engineer quota.
+--
+-- 24 is deliberately generous: it is three times the Ultrahard per-factory limit and
+-- comfortably covers a wide base, while stopping the N*I runaway allowed.
+local MAX_BONUS_PER_BASE = 24
+
 -- Canonical upgrade resolution shared with the structure policy module. The
 -- stock StructureUpgradeTemplates intentionally list no support factory chains
 -- (campaign z*95xx -> z*96xx); those factories declare their own
@@ -132,6 +144,22 @@ end
 -- `batch` is the number of units from the current order that already claimed
 -- this factory. Without it every unit of one batch would see the same count and
 -- land on the same factory, which is exactly the pile-up this order avoids.
+-- Live bonus population of the base. Helpers are the accepted units; pending
+-- reservations cover units already ordered but not yet delivered.
+local function Population(manager)
+    local state = State(manager)
+    local helpers, pending = 0, 0
+    for unit in pairs(state.helpers) do
+        if not unit.Dead then helpers = helpers + 1 end
+    end
+    for tech in pairs(state.pending) do pending = pending + 1 end
+    return helpers + pending
+end
+
+local function AtCapacity(manager)
+    return Population(manager) >= MAX_BONUS_PER_BASE
+end
+
 local function CountAssigned(manager, factory, exceptTech, batch)
     local state = State(manager)
     local count = batch or 0
@@ -284,6 +312,8 @@ function CanBuild(brain, techLevel, baseName)
     if type(techLevel) ~= 'number' or techLevel < 1 or techLevel > 3 then return false end
     local manager = Manager(brain, baseName)
     if not StaffReady(manager) or PendingForTech(manager, techLevel) then return false end
+    -- Stop ordering once the base has its ceiling, whatever the factory count says.
+    if AtCapacity(manager) then return false end
 
     -- Auto-upgrade has its own permission, enabled in the lobby. PBM evaluates
     -- this condition even with zero bonus engineers, so the options are independent.
@@ -305,6 +335,7 @@ function BuildStarted(brain, platoonData)
         or not StaffReady(manager) then return false end
     local state = State(manager)
     if PendingForTech(manager, techLevel) then return false end
+    if AtCapacity(manager) then return false end
     local target = CandidateFactory(manager, techLevel, limit, nil)
     -- Reserve the tier even if the recipient changed between PBM condition
     -- evaluation and callback. The result thread will reselect or release it.
@@ -651,7 +682,8 @@ function AdoptPlatoon(platoon)
     local claimed = {}
     for _, unit in ipairs(units) do
         if unit and not unit.Dead and EntityCategoryContains(categories.ENGINEER, unit)
-            and FactoryTech(unit) == techLevel and OptionLimit() > 0 and StaffReady(manager) then
+            and FactoryTech(unit) == techLevel and OptionLimit() > 0 and StaffReady(manager)
+            and not AtCapacity(manager) then
             local target
             if pending and ValidRecipient(manager, pending.factory, techLevel)
                 and CountAssigned(manager, pending.factory, nil, claimed[pending.factory]) < OptionLimit() then
