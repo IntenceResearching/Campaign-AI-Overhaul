@@ -1,0 +1,3 @@
+- Replaced the shipped `README.md`, which was still the placeholder text of the imported repository ("# FAF-Campaign-Experiments", "used to test changes/fixes"), with a real README for this mod: what it does, an explicit statement that it is an independent fork of Coop AI Adjustments maintained upstream by Dhomie42 (Grandpa Sawyer), where to look inside the package, the licence and credit split, the AI-assistance disclosure, and the installation/compatibility notes.
+- Documentation only: no Lua file and no game logic changes relative to v40. In the metadata only `version = 41` moved; the UID, name, description, author and conflicts are untouched.
+- Same UID (`campaign_ai_overhaul`) and same install folder, so v41 replaces v40 in place.
