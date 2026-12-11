@@ -12,6 +12,7 @@ local CoopDiag
 local CoopAssist
 local CoopCensus
 local CoopAirTrace
+local CoopProd
 for _, mod in pairs(__active_mods or {}) do
     if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
         CoopLife = import(mod.location .. '/lua/CoopAttackLifecycle.lua')
@@ -19,6 +20,7 @@ for _, mod in pairs(__active_mods or {}) do
         CoopCensus = import(mod.location .. '/lua/CoopEngineerCensus.lua')
         CoopDiag = import(mod.location .. '/lua/CoopAIDiagnostics.lua')
         CoopAirTrace = import(mod.location .. '/lua/CoopAirUnitTrace.lua')
+        CoopProd = import(mod.location .. '/lua/CoopProductionTrace.lua')
         break
     end
 end
@@ -545,6 +547,10 @@ AIBrain = Class(CampaignAIBrain) {
                                             CoopAirTrace.OnOrder(self, Builder.BuilderName, typev, template,
                                                 v.LocationType, self:GetPlatoonUniquelyNamed('ArmyPool'))
                                         end
+                                        if CoopProd then
+                                            CoopProd.OnOrder(self, Builder.BuilderName, typev, template,
+                                                v.LocationType)
+                                        end
                                         self:BuildPlatoon(template, factories, ptnSize)
 										-- All the debug stuff isn't triggered, so the indexing might be the issue after a full cleanup
 										--self:PBMSetHandleBuilding(self.PBM.Platoons[typev][Index])
@@ -576,6 +582,7 @@ AIBrain = Class(CampaignAIBrain) {
             CoopAssist.Snapshot(self)
             if CoopCensus then CoopCensus.Snapshot(self) end
             if CoopAirTrace then CoopAirTrace.Beat(self) end
+            if CoopProd then CoopProd.Snapshot(self) end
             WaitSeconds(self.PBM.BuildCheckInterval)
         end
     end,

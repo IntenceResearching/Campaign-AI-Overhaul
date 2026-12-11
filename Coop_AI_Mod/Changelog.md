@@ -1,4 +1,10 @@
 Changelog
+#PRODTRACE1.0 (v45)
+- New `CAIO:DEBUG Production trace`, and it is the only diagnostic here that logs at **Compact** (`CAIOLogLevel = 2`), not only at Full. Every earlier trace is Full-only, and the logs actually sent back are Compact, so "was a platoon ordered, did it form, why did the bonus worker never start" could not be answered from them at all.
+- Once per base every 20 seconds: engineer quota versus current and building counters, construction-assist state, each engineer builder with its handle slots and live build-conditions result, primary factories per type with their guards, and the bonus-assistant picture (members, loans, examined/started/ended). Every engineer order is logged with its real batch `bp:min:max`, so "one at a time" is directly visible.
+- Read-only: no orders, RNG, waits, threads, counters or production changes. Bounded to 320 lines per army and one sample per base per 20 seconds.
+- Disabled by default, so nothing changes when the option stays off.
+
 #AIRTRACE1.0 (v44)
 - New opt-in `CAIO:DEBUG Air unit trace` (key `CoopAirUnitTrace`, off by default, requires CAIO:LOG Full and engineering/platoon diagnostics). It follows individual aircraft: the full expected template at order time, the ArmyPool membership at that moment, then every unit that actually enters the platoon, sampled every 10 simulation seconds with idle state, command queue count, owning platoon, position and age.
 - Written for the "idle bombers" question. The previous logs could show that an order existed and that a counter stayed at zero, but never what happened to a specific aircraft. Bounds: 40 orders per army, 40 samples per unit, bounded log lines only.

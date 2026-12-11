@@ -295,6 +295,16 @@ AIOpts = {
     },
     {
         default = 1,
+        label = "CAIO:DEBUG Production trace (works on Compact)",
+        help = "Unlike the other traces, this one logs at Compact as well as Full, because that is the level most reports are sent with. Once per base every 20 seconds: engineer quota and counters, engineer builders with handle slots and build conditions, primary factories and their guards, bonus-assistant loans. Also logs every engineer order with its real batch size. Read-only, bounded to 320 lines per army.",
+        key = 'CoopProductionTrace',
+        values = {
+            { text = "Disabled", help = "No production trace.", key = 1 },
+            { text = "Enabled", help = "Log engineer quota, builders, factories and orders at Compact.", key = 2 },
+        },
+    },
+    {
+        default = 1,
         label = "CAIO:DEBUG Air unit trace",
         help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Follows the individual aircraft that air PBM orders and formations produce: template, pool at order time, platoon membership, idle state, position, up to 40 orders and 40 samples per unit per army. Read-only, but adds logging overhead and a large log.",
         key = 'CoopAirUnitTrace',
