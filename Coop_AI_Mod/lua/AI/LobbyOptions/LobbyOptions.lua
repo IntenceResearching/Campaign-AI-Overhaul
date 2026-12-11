@@ -295,6 +295,16 @@ AIOpts = {
     },
     {
         default = 1,
+        label = "CAIO:DEBUG Air unit trace",
+        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Follows the individual aircraft that air PBM orders and formations produce: template, pool at order time, platoon membership, idle state, position, up to 40 orders and 40 samples per unit per army. Read-only, but adds logging overhead and a large log.",
+        key = 'CoopAirUnitTrace',
+        values = {
+            { text = "Disabled", help = "No per-unit air trace.", key = 1 },
+            { text = "Enabled", help = "Follow individual aircraft from order to dispatch.", key = 2 },
+        },
+    },
+    {
+        default = 1,
         label = "CAIO:DEBUG Transport diagnostics",
         help = "Requires CAIO:LOG Full. Log transport demand and PBM handle snapshots at most every 10 simulation seconds per evaluated base. No transport behavior changes.",
         key = 'CampaignTransportDebug',

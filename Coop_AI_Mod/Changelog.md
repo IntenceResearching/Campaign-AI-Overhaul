@@ -1,4 +1,10 @@
 Changelog
+#AIRTRACE1.0 (v44)
+- New opt-in `CAIO:DEBUG Air unit trace` (key `CoopAirUnitTrace`, off by default, requires CAIO:LOG Full and engineering/platoon diagnostics). It follows individual aircraft: the full expected template at order time, the ArmyPool membership at that moment, then every unit that actually enters the platoon, sampled every 10 simulation seconds with idle state, command queue count, owning platoon, position and age.
+- Written for the "idle bombers" question. The previous logs could show that an order existed and that a counter stayed at zero, but never what happened to a specific aircraft. Bounds: 40 orders per army, 40 samples per unit, bounded log lines only.
+- Diagnostic reads only: no orders, no state changes, no production or behaviour change. Disabled by default, so gameplay is unchanged when the option stays off.
+- Same UID scheme as v43: `campaign_ai_overhaul_44`.
+
 #UIDPERRELEASE1.0 (v43)
 - New mod UID: `campaign_ai_overhaul` -> `campaign_ai_overhaul_43`. The vault upload rejects a UID that already exists ("A mod with UID ... already exists"), so the constant UID introduced in v40 made every later upload impossible. The engine documentation is explicit: every version of a mod needs its own `uid`, while the `name` stays identical so the client still recognises it as one mod.
 - The version number is therefore back in the UID, but the matching rule in the code is not: all 20 self-lookups now use a prefix check (`uid` that starts with `campaign_ai_overhaul`) instead of an exact comparison, so future releases only change `mod_info.lua` and never touch code again. That was the actual goal of the v40 cleanup and it is kept. The constant `20` is the length of `campaign_ai_overhaul` itself.
