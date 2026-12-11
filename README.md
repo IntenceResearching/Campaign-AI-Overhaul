@@ -1,8 +1,52 @@
-Fork of Coop Ai Adjustments v21 mod created by dhomie42. Many thanks for the original creator!
+# Campaign AI Overhaul
 
-Renamed to Campaign AI Overhaul to be a different mod for future/completed upload to FAF Vault.
+Fork of **Coop AI Adjustments v21** by **Dhomie42 (Grandpa Sawyer)**. Many thanks to the
+original author. The original mod is maintained upstream by Dhomie42; this repository is an
+independent fork and does not replace it.
+
+The mod improves how the campaign AI in FAF co-op runs its bases, engineers and attacks: it
+matches engineers to each base's needs, makes platoons more aggressive and makes the base AI
+react faster. It is renamed and re-UID'd so it can be uploaded to the FAF Vault as its own
+entry, separate from the original.
+
+This repository holds **two different things**, and they should not be confused:
+
+| Path | What it is |
+| --- | --- |
+| [`Coop_AI_Mod/`](Coop_AI_Mod) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
+| [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 37 test files. Not shipped with the mod |
+| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v41.zip`, byte-frozen |
+
+Start with [`coop-ai-audit/README.md`](coop-ai-audit/README.md) - it is the map of the audit
+side. For the current build see
+[`coop-ai-audit/README1.0-TEST.md`](coop-ai-audit/README1.0-TEST.md) (v41: documentation
+only on top of v40; `uid = "campaign_ai_overhaul"`, `version = 41`).
+
+## Install
+
+1. Download the ZIP from [`downloads/`](downloads) or from the releases of this repository.
+2. Unpack `Campaign_AI_Overhaul/` into the FAF `mods/` folder.
+3. **Remove the old install folder first** when coming from a build older than v40 - the UID
+   changed, so the client sees the old and the new copy as two different mods.
+4. Every player in a co-op session must run the same version.
+5. Do not enable this mod together with the original Coop AI Adjustments.
+
+## Licence and credits
+
+- Original mod and most of the design: Dhomie42 (Grandpa Sawyer).
+- Fork development: power526 (Discord) / MacJoystick (FAF).
+- The fork's own code is MIT licensed (inherited from the original mod), see
+  [`Coop_AI_Mod/LICENSE`](Coop_AI_Mod/LICENSE). The game files the mod hooks are **not**
+  relicensed: 23 of them keep their original "Gas Powered Games, Inc. All rights reserved."
+  headers.
+- AI disclosure: this fork was produced with extensive AI assistance - an AI coding assistant
+  took part in the analysis, code changes, audit documents and release packaging, while a
+  human maintains the mod and reviews every change.
+
+---
 
 Далее на русском:
-Мод от dhomie42, который был приведён в более работоспособный лад, с добавлением мною новых механик, завязанных на поведении ИИ в Кампании. Функционал описан в настройках или описании мода.
 
-Created/edited via usage of AI or AI tools.
+Мод от Dhomie42, который был приведён в более работоспособный лад, с добавлением новых
+механик, завязанных на поведении ИИ в Кампании. Функционал описан в настройках лобби и в
+описании мода. Создано/отредактировано с использованием ИИ или ИИ-инструментов.

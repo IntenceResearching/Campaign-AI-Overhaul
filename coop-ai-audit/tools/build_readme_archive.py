@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Build README1.0 v41 from the published v40 archive.
+
+v41 carries one documentation change and nothing else: `README.md` inside the
+mod folder, which until v40 was still the placeholder text of the imported
+repository ("# FAF-Campaign-Experiments", "used to test changes/fixes"). The new
+README states what the mod is, that it is an independent fork of Coop AI
+Adjustments maintained upstream by Dhomie42, where to look in the package, the
+licence and credit split, the AI disclosure and the installation/compatibility
+notes.
+
+`mod_info.lua` is carried over too, but only the `version` field moves from 40 to
+41 and the changelog gains the v41 section: the UID stays `campaign_ai_overhaul`
+and every other metadata field is compared line-by-line, so the release cannot
+smuggle a metadata change in. No Lua file and no game logic changes.
+
+The README input is frozen in the v41 fixtures, so at build time it is checked
+against the live tree and then read from the fixture: the release stays
+byte-reproducible after later edits, and an accidental drift between the live
+README and what v41 shipped is caught instead of silently accepted. Published
+v30-v40 archives are never modified.
+"""
+import hashlib
+import io
+import json
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+BASELINE = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v40.zip'
+OUT = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v41.zip'
+SRC = ROOT / 'Coop_AI_Mod'
+FROZEN = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v41'
+BASE_SHA = '4e7d1498b81557a88964a7175242c71e49ff9ed17871ae1eb6f08e18be5119ea'
+PREFIX = 'Campaign_AI_Overhaul/'
+README = PREFIX + 'README.md'
+META = PREFIX + 'mod_info.lua'
+CHANGELOG = PREFIX + 'Changelog.md'
+SECTION = '#README1.0 (v41)'
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def build():
+    data = BASELINE.read_bytes()
+    if sha(data) != BASE_SHA:
+        raise SystemExit('Expected exact UIDCLEANUP1.0 v40 folder ZIP (SHA mismatch)')
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        before = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
+    assert before and all(n.startswith(PREFIX) for n in before)
+
+    live = (SRC / 'README.md').read_bytes()
+    frozen = (FROZEN / 'README.md').read_bytes()
+    if live != frozen:
+        raise SystemExit('Live Coop_AI_Mod/README.md differs from the frozen v41 fixture')
+    # The shipped README must not carry the imported placeholder identity.
+    text = frozen.decode()
+    assert 'FAF-Campaign-Experiments' not in text
+    assert 'used to test changes/fixes' not in text
+    for required in ('independent fork', 'Dhomie42', 'MIT', 'AI disclosure'):
+        assert required in text, required
+
+    after = dict(before)
+    after[README] = frozen
+
+    live_meta = (SRC / 'mod_info.lua').read_text()
+    assert 'version = 41' in live_meta
+    old_meta = before[META].decode()
+    old_fields = [line for line in old_meta.splitlines() if not line.startswith('version = ')]
+    new_fields = [line for line in live_meta.splitlines() if not line.startswith('version = ')]
+    if old_fields != new_fields:
+        raise SystemExit('mod_info.lua changed beyond the version field')
+    after[META] = live_meta.encode()
+
+    # Changelog: the v41 section is prepended, the rest of the history is kept
+    # verbatim. The section text itself is frozen, so later releases that keep
+    # appending to the live changelog cannot change the v41 archive.
+    section = (FROZEN / 'ChangelogSection.md').read_text().rstrip('\n')
+    live_changelog = (SRC / 'Changelog.md').read_text()
+    if live_changelog.split(SECTION + '\n', 1)[1].split('\n\n#', 1)[0].rstrip('\n') != section:
+        raise SystemExit('Live changelog v41 section differs from the frozen fixture')
+    old_changelog = before[CHANGELOG].decode()
+    if not old_changelog.startswith('Changelog\n#UIDCLEANUP1.0 (v40)\n'):
+        raise SystemExit('Unexpected v40 changelog head')
+    after[CHANGELOG] = old_changelog.replace(
+        'Changelog\n', 'Changelog\n' + SECTION + '\n' + section + '\n\n', 1).encode()
+
+    changed = sorted(n for n in after if after[n] != before[n])
+    assert changed == sorted([META, README, CHANGELOG]), changed
+    old_version = [l for l in old_meta.splitlines() if l.startswith('version = ')]
+    assert old_version == ['version = 40'], old_version
+
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for entry, content in sorted(after.items()):
+            info = zipfile.ZipInfo(entry, (2026, 12, 11, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            z.writestr(info, content)
+    result = output.getvalue()
+    OUT.write_bytes(result)
+    manifest = dict(release='README1.0 v41', baseline='UIDCLEANUP1.0 v40',
+                    baseline_sha256=sha(data), output_sha256=sha(result),
+                    output_bytes=len(result), changed_entries=changed,
+                    entries={n: dict(baseline=sha(before[n]), output=sha(after[n]))
+                             for n in sorted(after)})
+    print(f'wrote {OUT} bytes={len(result)} sha256={sha(result)}')
+    print('changed:', ', '.join(c.split('/', 1)[1] for c in changed))
+    return result, manifest
+
+
+if __name__ == '__main__':
+    _, manifest = build()
+    (ROOT / 'coop-ai-audit/evidence/readme-archive-manifest.json').write_text(
+        json.dumps(manifest, indent=2) + '\n')
