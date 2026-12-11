@@ -8,7 +8,7 @@ local ScenarioFramework = import("/lua/scenarioframework.lua")
 local ScenarioPlatoonAI = import("/lua/scenarioplatoonai.lua")
 local CoopPressure
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul' then
+    if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
         CoopPressure = import(mod.location .. '/lua/CoopAttackPressure.lua')
         break
     end

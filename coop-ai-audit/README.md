@@ -9,22 +9,23 @@
 | Путь | Что это | Читать, если |
 | --- | --- | --- |
 | `Coop_AI_Mod/` | Сам мод — то, что попадает в ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` | нужен поставляемый код |
-| `downloads/Campaign_AI_Overhaul-vNN.zip` | Опубликованные сборки v33-v42, побайтово неизменяемые | нужен конкретный релиз |
+| `downloads/Campaign_AI_Overhaul-vNN.zip` | Опубликованные сборки v33-v43, побайтово неизменяемые | нужен конкретный релиз |
 | `coop-ai-audit/` (здесь) | Документация: карта, `*-TEST.md` по сборкам, разборы логов | нужен контекст решения |
 | `coop-ai-audit/evidence/` | Игровые разборы, статические трассы, манифесты архивов (JSON) | нужно доказательство, а не вывод |
 | `coop-ai-audit/tests/` | 38 файлов тестов: изолированные Lua-пробы, гейты архивов, проверка зависимостей, регрессии | что-то меняется в коде или релизе |
 | `coop-ai-audit/tools/` | Сборщики архивов и генераторы индексов | нужен новый релиз |
-| `coop-ai-audit/tests/fixtures/releases/` | Замороженные входы релизов v31-v42 | пересобирается старый архив |
+| `coop-ai-audit/tests/fixtures/releases/` | Замороженные входы релизов v31-v43 | пересобирается старый архив |
 
 ## 2. Порядок чтения
 
-1. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — текущая сборка v42: одна лицензия MIT, два правообладателя.
-2. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
-3. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: UID без номера версии.
-4. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
-5. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
-6. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
-7. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
+1. **[UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md)** — текущая сборка v43: UID с номером релиза обязателен для Vault, код ищет мод по префиксу.
+2. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — v42: одна лицензия MIT, два правообладателя.
+3. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
+4. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: первая попытка убрать версию из UID (отменена в v43).
+5. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
+6. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
+7. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
+8. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
 
 Документы `*-TEST.md` не переписываются задним числом: опубликованная сборка
 описывается своим документом, следующая — новым.
@@ -32,7 +33,7 @@
 ## 3. Как проверять
 
 ```bash
-python -m pytest coop-ai-audit/tests -q     # 335 passed, 18 skipped
+python -m pytest coop-ai-audit/tests -q     # 344 passed, 18 skipped
 ```
 
 18 skips — отсутствующая в этой среде замороженная игровая подложка. Тесты на
@@ -63,19 +64,24 @@ python -m pytest coop-ai-audit/tests -q     # 335 passed, 18 skipped
 
 ## 5. Что означает «смена UID при обновлении»
 
-`MODS.LUA` требует менять `uid` при каждом обновлении, чтобы клиент различал
-версии. Начиная с v40 проект сознательно этого не делает: UID постоянный
-(`campaign_ai_overhaul`), версия живёт в поле `version`. Причина — идентификатор
-больше не привязан к релизу (см. [UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)).
-Практическое следствие то же, о котором предупреждает документация: при смене UID
-(в нашем случае один раз, v39 → v40) клиент видит два разных мода, и старую папку
-надо удалить вручную.
+`MODS.LUA` требует менять `uid` при каждом обновлении, а `name` не менять. Проект
+пробовал иначе (постоянный UID с v40) и получил отказ сервера при загрузке
+v42 — `A mod with UID ... already exists`. Поэтому начиная с v43 UID снова несёт
+номер релиза: `campaign_ai_overhaul_43` → `campaign_ai_overhaul_44` и т.д.
+
+При этом версия осталась в коде только в одном месте — в `mod_info.lua`. Все 20
+самопоисков в 17 модулях сравнивают префикс (`tostring(mod.uid):sub(1, 20) ==
+'campaign_ai_overhaul'`), поэтому новый релиз не требует правки кода. Подробности
+и компромисс: [UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md).
+
+Практическое следствие смены UID: клиент видит версии как разные моды, поэтому при
+обновлении старую папку `Campaign_AI_Overhaul` надо удалять вручную.
 
 ## 6. Дисциплина релизов
 
 - Опубликованный архив не пересобирается: правки идут в следующую версию.
 - Входы каждого релиза заморожены в `tests/fixtures/releases/<версия>/`, поэтому
-  пересборка v37, v39, v40, v41, v42 даёт ровно опубликованные SHA.
+  пересборка v37, v39-v43 даёт ровно опубликованные SHA.
 - UID мода не содержит номера версии (`campaign_ai_overhaul` начиная с v40).
 
 ## 7. Ограничения доказательств

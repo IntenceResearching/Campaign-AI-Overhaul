@@ -27,6 +27,9 @@ NEW_UID = 'campaign_ai_overhaul'
 PREFIX = 'Campaign_AI_Overhaul/'
 
 
+FROZEN = ROOT / 'coop-ai-audit/tests/fixtures/releases/v40'
+
+
 def builder():
     path = ROOT / 'coop-ai-audit/tools/build_uidcleanup_archive.py'
     spec = importlib.util.spec_from_file_location('uidcleanup_builder', path)
@@ -68,8 +71,10 @@ class UidCleanupArchiveTests(unittest.TestCase):
                 self.assertEqual(new.read(name),
                                  old.read(name).replace(OLD_UID.encode(), NEW_UID.encode()), rel)
                 self.assertNotIn(OLD_UID.encode(), new.read(name), rel)
+            # v40 is immutable: its own fixture, not the live tree (v43 changed the
+            # identifier matcher in every module).
             self.assertEqual(new.read(PREFIX + 'lua/CoopStructureAutoUpgrade.lua'),
-                             (MOD / 'lua/CoopStructureAutoUpgrade.lua').read_bytes())
+                             (FROZEN / 'CoopStructureAutoUpgrade.lua').read_bytes())
 
     def test_no_versioned_uid_survives_in_shipped_code(self):
         with zipfile.ZipFile(io.BytesIO(self.result)) as new:

@@ -84,7 +84,7 @@ class LicenseNoticeArchiveTests(unittest.TestCase):
         self.assertEqual(licence.count('Copyright (c) 2023 Dhomie'), 1)
         self.assertEqual(licence.count('Copyright (c) 2026'), 1)
 
-    def test_license_matches_live_tree_fixture_and_repository_root(self):
+    def test_license_matches_fixture_and_repository_root(self):
         shipped = (FROZEN / 'LICENSE').read_bytes()
         self.assertEqual((MOD / 'LICENSE').read_bytes(), shipped)
         self.assertEqual((ROOT / 'LICENSE').read_bytes(), shipped)
@@ -104,8 +104,9 @@ class LicenseNoticeArchiveTests(unittest.TestCase):
         self.assertTrue(description.isascii())
         # The description must not claim a second licence either.
         self.assertNotIn('dual', description.lower())
+        # v42 is immutable: compare with its own fixture, not the moving tree.
         live = LuaRuntime()
-        live.execute((MOD / 'mod_info.lua').read_text())
+        live.execute((ROOT / 'coop-ai-audit/tests/fixtures/releases/v42/mod_info.lua').read_text())
         for field in ('name', 'uid', 'copyright', 'author', 'selectable',
                       'enabled', 'exclusive', 'ui_only'):
             self.assertEqual(lua.globals()[field], live.globals()[field], field)

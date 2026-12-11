@@ -10,7 +10,7 @@ local AIUtils = import("/lua/ai/aiutilities.lua")
 local CoopStaff
 local CoopBonusFactoryEngineers
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul' then
+    if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
         CoopStaff = import(mod.location .. '/lua/CoopEngineerStaffPolicy.lua')
         CoopBonusFactoryEngineers = import(mod.location .. '/lua/CoopBonusFactoryEngineers.lua')
         break

@@ -12,7 +12,7 @@ local CoopDiag
 local CoopAssist
 local CoopCensus
 for _, mod in pairs(__active_mods or {}) do
-    if mod.uid == 'campaign_ai_overhaul' then
+    if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
         CoopLife = import(mod.location .. '/lua/CoopAttackLifecycle.lua')
         CoopAssist = import(mod.location .. '/lua/CoopAssistDiagnostics.lua')
         CoopCensus = import(mod.location .. '/lua/CoopEngineerCensus.lua')

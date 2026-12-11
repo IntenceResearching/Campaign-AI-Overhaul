@@ -358,8 +358,9 @@ class StructureAdmissionFixTests(unittest.TestCase):
     def test_english_metadata_and_uid_preserve_requested_credits(self):
         lua=fixed_runtime();lua.execute((MOD/'mod_info.lua').read_text())
         self.assertEqual(lua.globals().name,'Campaign AI Overhaul')
-        self.assertEqual(lua.globals().uid,'campaign_ai_overhaul')
-        # The version tracks the current release; the UID and the credits do not.
+        # The vault needs a fresh UID per upload, so the UID carries the release
+        # number again; the name and the credits stay fixed.
+        self.assertTrue(lua.globals().uid.startswith('campaign_ai_overhaul'))
         self.assertGreaterEqual(lua.globals().version,40)
         for text in ['Dhomie42','power526 (Discord) / MacJoystick (FAF)',
                      'AI disclosure: this fork was produced with extensive AI assistance']:
