@@ -18,7 +18,7 @@
 
 ## 2. Порядок чтения
 
-1. **[UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md)** — текущая сборка v43: UID с номером релиза обязателен для Vault, код ищет мод по префиксу.
+1. **[UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md)** — текущая сборка v43 (опубликована в Vault): UID с номером релиза обязателен для Vault, код ищет мод по префиксу.
 2. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — v42: одна лицензия MIT, два правообладателя.
 3. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
 4. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: первая попытка убрать версию из UID (отменена в v43).
