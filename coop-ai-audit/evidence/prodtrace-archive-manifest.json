@@ -1,10 +1,10 @@
 {
   "release": "PRODTRACE1.0 test build",
   "base": "v43 tree",
-  "output_sha256": "90fbd3b695c6a2d6bfd855b7fb2b8c5a74e44c0c15982dfada3ac04dcff0a3f8",
-  "output_bytes": 205062,
+  "output_sha256": "0dbbd0c89c128aeaeee1ff3d9280cffe996eedc42455964df5922693a27028ca",
+  "output_bytes": 205319,
   "entries": {
-    "Campaign_AI_Overhaul/Changelog.md": "9fbd1df52b710c255a9fa45af7a5d874059c66ba5c0ef5159b54d76f3395ae92",
+    "Campaign_AI_Overhaul/Changelog.md": "6ec6b743750e28b027f8f5560158dd82ae95e1622e1984f84c4cbdb545344d84",
     "Campaign_AI_Overhaul/LICENSE": "fcdc38fc896e2872289f23e05da0cfc5af6f989a36197a0d88ce64c2180ff299",
     "Campaign_AI_Overhaul/README.md": "6db874b924d397e87424bd3c6380cf86c60302875b2b5904f5f634075a2971bb",
     "Campaign_AI_Overhaul/hook/lua/AI/AttackManager.lua": "61e26be3606ee365d12aff23b7bc55d2084c3cea619d7cc99baec2283e636436",
@@ -66,7 +66,7 @@
     "Campaign_AI_Overhaul/lua/CoopEngineerCensus.lua": "42763f9b75d8ae9c08d846b88fd9aab55c97adeaed1dd0edb6324ef7737b423b",
     "Campaign_AI_Overhaul/lua/CoopEngineerStaffPolicy.lua": "4a284c0bf8a7d0ef435b486d84ef0d64b345af9dafef5f528fa99c25f24836fc",
     "Campaign_AI_Overhaul/lua/CoopObjectiveTracking.lua": "1bf58a10dc2610b013dd09fe480a0133e13d7ece1e947ccad4928ade1fd5b8ae",
-    "Campaign_AI_Overhaul/lua/CoopProductionTrace.lua": "5f56dd862431d5bc1360369b2d89b25a3fe5877ab8eb7b977c37513f8e269749",
+    "Campaign_AI_Overhaul/lua/CoopProductionTrace.lua": "bd31857449ed2b4c3a94d4e69d375b3a900f44d8f370b43ca0128cf05ddc0c82",
     "Campaign_AI_Overhaul/lua/CoopStructureAutoUpgrade.lua": "83a2998bcf848c8d580502b5e02ae7405b8b269076a25b3862bf47b0337d3697",
     "Campaign_AI_Overhaul/lua/CoopUnitReplacement.lua": "7a4b1ee05c9717c4d31a2d4bd5c7456e4310f36a8526ce3bd993a2bf8c0cb8ff",
     "Campaign_AI_Overhaul/mod_info.lua": "1110d4f33926c2365f791a8a9defb7037e109657cef15d4631cd3633e9fbbcf9"
