@@ -1,4 +1,8 @@
 Changelog
+#PRODTRACE1.1 (v46)
+- Re-release of the production trace to pick up the `LocationType` fix. PRODTRACE1.0 (v45) as first played in game_28251274 looked up each base by the array index, so `manager` was nil for every base: the quota line printed `missing=manager`, `bonus` printed `state=absent`, and `PBMGetAllFactories` got `1` instead of a base name. All per-base data in that log was lost, not absent in the game. v46 reads the base name from `location.LocationType` and logs `missing=location_type` if it is truly absent.
+- No other change: same log level (Compact works), same bounds, same options.
+
 #PRODTRACE1.0 (v45)
 - New `CAIO:DEBUG Production trace`, and it is the only diagnostic here that logs at **Compact** (`CAIOLogLevel = 2`), not only at Full. Every earlier trace is Full-only, and the logs actually sent back are Compact, so "was a platoon ordered, did it form, why did the bonus worker never start" could not be answered from them at all.
 - Once per base every 20 seconds: engineer quota versus current and building counters, construction-assist state, each engineer builder with its handle slots and live build-conditions result, primary factories per type with their guards, and the bonus-assistant picture (members, loans, examined/started/ended). Every engineer order is logged with its real batch `bp:min:max`, so "one at a time" is directly visible.
