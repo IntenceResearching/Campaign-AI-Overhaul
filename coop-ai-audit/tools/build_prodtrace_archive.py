@@ -1,4 +1,4 @@
-"""Build the PRODTRACE1.0 test build from a frozen snapshot.
+"""Build the PRODTRACE1.1 test build from a frozen snapshot.
 
 Kept separate from the AIRTRACE1.0 builder for the same reason the releases are:
 a published/delivered build must stay byte-reproducible after the tree moves on.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/prodtrace1.0/Coop_AI_Mod'
-OUT = ROOT / 'downloads/Campaign_AI_Overhaul-prodtrace1.0-test.zip'
+OUT = ROOT / 'downloads/Campaign_AI_Overhaul-prodtrace1.1-test.zip'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/prodtrace-archive-manifest.json'
 PREFIX = 'Campaign_AI_Overhaul/'
 SKIP = {'.git', '__pycache__'}
@@ -26,7 +26,7 @@ SKIP = {'.git', '__pycache__'}
 def build(snapshot=None):
     src = snapshot or SNAPSHOT
     if not src.is_dir():
-        raise SystemExit('PRODTRACE1.0 snapshot is missing: %s' % src)
+        raise SystemExit('PRODTRACE1.1 snapshot is missing: %s' % src)
     entries = {}
     for path in sorted(src.rglob('*')):
         if path.is_dir() or any(part in SKIP for part in path.parts):
@@ -35,9 +35,9 @@ def build(snapshot=None):
 
     meta = entries[PREFIX + 'mod_info.lua'].decode()
     meta = meta.replace('name = "Campaign AI Overhaul"',
-                        'name = "Campaign AI Overhaul [PRODTRACE1.0 TEST]"', 1)
+                        'name = "Campaign AI Overhaul [PRODTRACE1.1 TEST]"', 1)
     old_desc = [line for line in meta.splitlines() if line.startswith('description')][0]
-    new_desc = ('description = "PRODTRACE1.0 TEST BUILD (campaign_ai_overhaul_45). Adds a '
+    new_desc = ('description = "PRODTRACE1.1 TEST BUILD (campaign_ai_overhaul_46). Adds a '
                 'production trace that logs at Compact, not only Full: engineer quota and '
                 'counters, every engineer builder with its handle slots and build conditions, '
                 'primary factories and guards, bonus-assistant loans, and each engineer order '
@@ -60,7 +60,7 @@ def build(snapshot=None):
 
 if __name__ == '__main__':
     data, entries = build()
-    manifest = dict(release='PRODTRACE1.0 test build', base='v43 tree',
+    manifest = dict(release='PRODTRACE1.1 test build', base='v43 tree',
                     output_sha256=hashlib.sha256(data).hexdigest(), output_bytes=len(data),
                     entries={n: hashlib.sha256(p).hexdigest() for n, p in sorted(entries.items())})
     MANIFEST.write_text(json.dumps(manifest, indent=2) + '\n')

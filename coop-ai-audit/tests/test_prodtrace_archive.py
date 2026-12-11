@@ -14,7 +14,7 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-ZIP = ROOT / 'downloads/Campaign_AI_Overhaul-prodtrace1.0-test.zip'
+ZIP = ROOT / 'downloads/Campaign_AI_Overhaul-prodtrace1.1-test.zip'
 V43 = ROOT / 'downloads/Campaign_AI_Overhaul-v43.zip'
 MANIFEST = ROOT / 'coop-ai-audit/evidence/prodtrace-archive-manifest.json'
 SNAPSHOT = ROOT / 'coop-ai-audit/fixtures/prodtrace1.0/Coop_AI_Mod'
@@ -62,10 +62,10 @@ class ProdTraceArchiveTests(unittest.TestCase):
     def test_metadata_is_marked_as_a_test_build(self):
         lua = LuaRuntime()
         lua.execute(self.zip_entries[NEW_PREFIX + 'mod_info.lua'].decode())
-        self.assertEqual(lua.globals().name, 'Campaign AI Overhaul [PRODTRACE1.0 TEST]')
-        self.assertEqual(lua.globals().uid, 'campaign_ai_overhaul_45')
-        self.assertEqual(lua.globals().version, 45)
-        self.assertIn('PRODTRACE1.0 TEST BUILD', lua.globals().description)
+        self.assertEqual(lua.globals().name, 'Campaign AI Overhaul [PRODTRACE1.1 TEST]')
+        self.assertEqual(lua.globals().uid, 'campaign_ai_overhaul_46')
+        self.assertEqual(lua.globals().version, 46)
+        self.assertIn('PRODTRACE1.1 TEST BUILD', lua.globals().description)
         self.assertIn('logs at Compact', lua.globals().description)
         self.assertIn('Diagnostics only', lua.globals().description)
         self.assertIn('remove the old install folder', lua.globals().description)

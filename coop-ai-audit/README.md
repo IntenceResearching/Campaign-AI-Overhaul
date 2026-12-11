@@ -20,16 +20,17 @@
 
 ## 2. Порядок чтения
 
-1. **[PRODTRACE1.0](PRODTRACE1.0-TEST.md)** — текущая тестовая сборка (не в Vault): трасса производства, единственная работающая на `Compact`, чтобы присланные логи наконец содержали ответы.
-2. **[AIRTRACE1.0](AIRTRACE1.0-TEST.md)** — предыдущая тестовая сборка: опциональная трасса отдельных самолётов для вопроса о простаивающих бомберах.
-3. **[UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md)** — опубликованная v43: UID с номером релиза обязателен для Vault, код ищет мод по префиксу.
-4. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — v42: одна лицензия MIT, два правообладателя.
-5. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
-6. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: первая попытка убрать версию из UID (отменена в v43).
-7. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
-8. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
-9. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
-10. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
+1. **[PRODTRACE1.1 — что делать](PRODTRACE1.1-CHECKLIST.md)** — текущая тестовая сборка (не в Vault): трасса производства, единственная работающая на `Compact`. Краткий чек-лист на одну страницу.
+2. **[PRODTRACE1.0](PRODTRACE1.0-TEST.md)** — предыдущая версия трассы (история; содержала баг чтения имени базы).
+3. **[AIRTRACE1.0](AIRTRACE1.0-TEST.md)** — предыдущая тестовая сборка: опциональная трасса отдельных самолётов для вопроса о простаивающих бомберах.
+4. **[UIDPERRELEASE1.0](UIDPERRELEASE1.0-TEST.md)** — опубликованная v43: UID с номером релиза обязателен для Vault, код ищет мод по префиксу.
+5. **[LICENSENOTICE1.0](LICENSENOTICE1.0-TEST.md)** — v42: одна лицензия MIT, два правообладателя.
+6. **[README1.0](README1.0-TEST.md)** — v41: нормальный `README.md` в пакете вместо черновика импорта.
+7. **[UIDCLEANUP1.0](UIDCLEANUP1.0-TEST.md)** — v40: первая попытка убрать версию из UID (отменена в v43).
+8. **[VAULTDESC1.0](VAULTDESC1.0-TEST.md)** — v39: фикс латча авто-апгрейда и описание по правилам FAF Vault.
+9. **[CONFLICTWARN1.0](CONFLICTWARN1.0-TEST.md)**, **[OPTIONS1.0](OPTIONS1.0-TEST.md)**, **[CREDITS1.0](CREDITS1.0-TEST.md)**, **[UIDCHANGE1.0](UIDCHANGE1.0-TEST.md)** — v36-v38.
+10. **[MOD-TECHNICAL-REFERENCE.md](MOD-TECHNICAL-REFERENCE.md)** и **[MOD-API-INDEX.md](MOD-API-INDEX.md)** — что за API мод использует.
+11. **[AGENT-HANDOFF.md](AGENT-HANDOFF.md)** — исходная постановка задачи (историческая, ссылки на прежний репозиторий).
 
 Документы `*-TEST.md` не переписываются задним числом: опубликованная сборка
 описывается своим документом, следующая — новым.
