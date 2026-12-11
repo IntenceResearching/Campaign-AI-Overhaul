@@ -110,7 +110,9 @@ class ProductionTraceTests(unittest.TestCase):
         lua.execute('Snapshot(brain)')
         out = self.text(lua)
         # The numbers that decide whether an engineer builder may fire at all.
-        self.assertIn('base=Base1 active=true engineers_on=true build_engineers_on=true', out)
+        # v48: the base name moved into the line header, so one base cannot be
+        # starved of budget by others and every line says where it came from.
+        self.assertIn('base=Base1 base active=true engineers_on=true build_engineers_on=true', out)
         self.assertIn('target=6 current=4 building=1', out)
         self.assertIn('construction_engineers=2 construction_max=20', out)
         self.assertIn('permanent=0/2 assist=true', out)
@@ -218,8 +220,57 @@ class ProductionTraceTests(unittest.TestCase):
         lua.execute('now = 120; Snapshot(brain)')
         self.assertGreater(lua.eval('#logs'), first)
         # The per-army budget is a hard cap, never exceeded.
-        lua.execute('for i = 1, 40 do now = now + 20; Snapshot(brain) end')
-        self.assertLessEqual(lua.eval('State().lines'), 320)
+        lua.execute('for i = 1, 80 do now = now + 20; Snapshot(brain) end')
+        # v48: the cap is per base, not per army, so one empty base can no longer
+        # exhaust the budget a real base needs.
+        self.assertLessEqual(lua.eval('State().lines'), 1200)
+
+    # --- v48: budget per base, empty bases do not burn it -------------------
+
+    def test_budget_is_per_base_not_per_army(self):
+        # game_28251846: army-wide cap of 320 was exhausted at t=387 by five
+        # base=MAIN state=absent lines that had nothing to report.
+        lua = self.runtime()
+        self.enable(lua)
+        lua.execute("""
+            -- A second location with no manager at all.
+            brain.PBM.Locations = {loc, {LocationType = 'Empty1'}}
+            for i = 1, 60 do now = now + 20; Snapshot(brain) end
+        """)
+        out = self.text(lua)
+        # The real base keeps reporting for the whole run.
+        real = [line for line in out.splitlines() if 'base=Base1 base ' in line]
+        self.assertGreater(len(real), 50, len(real))
+        # ...while the empty one is capped to a couple of lines.
+        empty = [line for line in out.splitlines() if 'base=Empty1' in line]
+        self.assertLessEqual(len(empty), 2, empty)
+
+    def test_empty_base_is_reported_at_most_twice(self):
+        lua = self.runtime()
+        self.enable(lua)
+        lua.execute("""
+            brain.PBM.Locations = {{LocationType = 'Empty1'}}
+            for i = 1, 30 do now = now + 20; Snapshot(brain) end
+        """)
+        out = self.text(lua)
+        empty = [line for line in out.splitlines() if 'base=Empty1' in line]
+        self.assertLessEqual(len(empty), 2, empty)
+        self.assertIn('missing=manager', out)
+
+    def test_every_line_carries_its_base_name(self):
+        # The header now says which base a line belongs to, so a reader never has
+        # to infer it from a detail field.
+        lua = self.runtime()
+        self.enable(lua)
+        lua.execute('Snapshot(brain)')
+        for line in self.text(lua).splitlines():
+            self.assertRegex(line, r'army=\d+ base=\S+ ')
+
+    def test_line_budget_is_large_enough_for_a_long_game(self):
+        # 1200 lines per base = roughly ten minutes of the 20-second beat with
+        # five lines per base, versus six minutes before v48.
+        self.assertIn('MAX_LINES_PER_BASE = 1200', MODULE)
+        self.assertNotIn('MAX_LINES_PER_ARMY', MODULE)
 
     def test_no_orders_or_state_writes(self):
         body = MODULE

@@ -14,7 +14,16 @@ local nextSample = {}
 local samples = {}
 local MAX_SAMPLES = 40
 local BEAT_SECONDS = 20
-local MAX_LINES_PER_ARMY = 320
+-- Per BASE, not per army. game_28251846 showed why: army 5 hit an army-wide cap
+-- of 320 at t=387 while the game ran to t=773, and 195 of those lines were
+-- base=MAIN state=absent from five AI armies that have no BaseManager at all.
+-- Budgeting per base means a real base cannot be starved by empty ones, and
+-- 1200 lines is roughly ten minutes of play instead of six.
+local MAX_LINES_PER_BASE = 1200
+-- A base with no BaseManager produces nothing worth reading: no quota, no
+-- builders, no bonus state. Say so once per base and stop, instead of spending
+-- the budget on the same empty line every beat.
+local EMPTY_LINE_LIMIT = 2
 
 local function Option(name, wanted)
     return ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options[name] == wanted
@@ -30,22 +39,34 @@ local function Level()
     return tonumber(ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CAIOLogLevel) or 2
 end
 
-local function Budget(brain)
-    local army = brain:GetArmyIndex()
-    samples[army] = samples[army] or { lines = 0 }
-    return samples[army]
+-- One budget entry per base name, created on first use.
+local function Budget(brain, baseName)
+    local key = tostring(brain:GetArmyIndex()) .. '/' .. tostring(baseName or '?')
+    samples[key] = samples[key] or { lines = 0 }
+    return samples[key]
 end
 
--- Returns nil when the budget is exhausted, so callers can stop early instead of
--- walking a whole base for nothing.
-local function Log(brain, event, detail)
+-- Returns nil when that base's budget is exhausted, so callers can stop early
+-- instead of walking a whole base for nothing.
+local function Log(brain, baseName, event, detail)
     if not Enabled() then return false end
-    local state = Budget(brain)
-    if state.lines >= MAX_LINES_PER_ARMY then return false end
+    local state = Budget(brain, baseName)
+    if state.lines >= MAX_LINES_PER_BASE then return false end
     state.lines = state.lines + 1
-    LOG(string.format('[COOP_PRODT] t=%.1f army=%s %s %s',
-        GetGameTimeSeconds(), tostring(brain:GetArmyIndex()), event, detail))
+    LOG(string.format('[COOP_PRODT] t=%.1f army=%s base=%s %s %s',
+        GetGameTimeSeconds(), tostring(brain:GetArmyIndex()), tostring(baseName or '?'),
+        event, detail))
     return true
+end
+
+-- A missing manager is reported a couple of times and then dropped. Five AI
+-- armies that never build a base were producing one identical line per beat for
+-- the whole game.
+local function LogEmptyBase(brain, baseName, reason)
+    local state = Budget(brain, baseName)
+    if (state.empty or 0) >= EMPTY_LINE_LIMIT then return false end
+    state.empty = (state.empty or 0) + 1
+    return Log(brain, baseName, 'base', 'missing=' .. reason)
 end
 
 -- Same three-way distinction as the rest of the audit modules: absent method,
@@ -116,7 +137,7 @@ local function TraceEngineerBuilders(brain, baseName)
                             return brain:PBMCheckBuildConditions(builder)
                         end)
                         shown = shown + 1
-                        if not Log(brain, 'builder', 'base=' .. tostring(baseName) .. ' name=' .. name
+                        if not Log(brain, baseName, 'builder', 'name=' .. name
                             .. ' type=' .. platoonType
                             .. ' prio=' .. tostring(builder.Priority)
                             .. ' construction=' .. Bool(builder.RequiresConstruction)
@@ -139,13 +160,13 @@ end
 -- the numbers a Compact reader was previously missing entirely.
 local function TraceBase(brain, baseName, manager)
     if not manager then
-        Log(brain, 'base', 'base=' .. tostring(baseName) .. ' missing=manager')
+        LogEmptyBase(brain, baseName, 'manager')
         return
     end
     local f = manager.FunctionalityStates or {}
     local building = Read(manager, 'GetEngineersBuilding')
-    Log(brain, 'base', 'base=' .. tostring(baseName)
-        .. ' active=' .. Bool(manager.Active)
+    Log(brain, baseName, 'base',
+        'active=' .. Bool(manager.Active)
         .. ' engineers_on=' .. Bool(f.Engineers) .. ' build_engineers_on=' .. Bool(f.BuildEngineers)
         .. ' target=' .. tostring(manager.EngineerQuantity)
         .. ' current=' .. tostring(manager.CurrentEngineerCount)
@@ -177,7 +198,7 @@ local function TraceFactories(brain, baseName, location)
     local all = nil
     local ok, value = pcall(function() return brain:PBMGetAllFactories(baseName) end)
     if ok and type(value) == 'table' then all = table.getn(value) end
-    Log(brain, 'factories', 'base=' .. tostring(baseName) .. ' registered=' .. tostring(all)
+    Log(brain, baseName, 'factories', 'registered=' .. tostring(all)
         .. ' ' .. table.concat(parts, ' '))
 end
 
@@ -187,7 +208,7 @@ end
 local function TraceBonus(brain, baseName, manager)
     local state = manager and manager.CoopBonusFactoryEngineerState
     if type(state) ~= 'table' then
-        Log(brain, 'bonus', 'base=' .. tostring(baseName) .. ' state=absent')
+        LogEmptyBase(brain, baseName, 'bonus_state')
         return
     end
     local loans, planned = 0, 0
@@ -196,8 +217,8 @@ local function TraceBonus(brain, baseName, manager)
     end
     for tech in pairs(state.pending or {}) do planned = planned + 1 end
     local stats = state.loanStats or {}
-    Log(brain, 'bonus', 'base=' .. tostring(baseName)
-        .. ' members=' .. Count(state.members) .. ' helpers=' .. Count(state.helpers)
+    Log(brain, baseName, 'bonus',
+        'members=' .. Count(state.members) .. ' helpers=' .. Count(state.helpers)
         .. ' loans=' .. loans .. ' pending_tiers=' .. planned
         .. ' worker=' .. Bool(state.worker ~= nil)
         .. ' examined=' .. tostring(stats.examined) .. ' started=' .. tostring(stats.started)
@@ -225,7 +246,7 @@ function OnOrder(brain, builderName, platoonType, template, location)
         end
         squad = squad + 1
     end
-    Log(brain, 'order', 'builder=' .. name .. ' type=' .. tostring(platoonType)
+    Log(brain, tostring(location), 'order', 'builder=' .. name .. ' type=' .. tostring(platoonType)
         .. ' location=' .. tostring(location) .. ' squads=' .. count - 2
         .. ' rows=' .. table.concat(rows, '|'))
 end
@@ -239,20 +260,27 @@ function Snapshot(brain)
     if nextSample[army] and now < nextSample[army] then return end
     nextSample[army] = now + BEAT_SECONDS
     Budget(brain)
-    Log(brain, 'snapshot', 'level=' .. Level() .. ' bases=' .. Count(brain.BaseManagers))
+    Log(brain, 'snapshot', 'snapshot', 'level=' .. Level() .. ' bases=' .. Count(brain.BaseManagers))
     -- PBM.Locations is an ARRAY of location specs (PBMAddBuildLocation appends),
     -- so the base name is spec.LocationType, never the array index. Reading the
     -- index produced "base=1 missing=manager" for every army in game_28251274.
     for _, location in pairs(Locations(brain)) do
         local baseName = type(location) == 'table' and location.LocationType or nil
         if baseName == nil then
-            Log(brain, 'base', 'missing=location_type')
+            Log(brain, 'snapshot', 'base', 'missing=location_type')
         else
             local manager = brain.BaseManagers and brain.BaseManagers[baseName]
-            TraceBase(brain, baseName, manager)
-            TraceFactories(brain, baseName, location)
-            TraceBonus(brain, baseName, manager)
-            TraceEngineerBuilders(brain, baseName)
+            if manager then
+                TraceBase(brain, baseName, manager)
+                TraceFactories(brain, baseName, location)
+                TraceBonus(brain, baseName, manager)
+                TraceEngineerBuilders(brain, baseName)
+            else
+                -- No manager means no quota, no builders and no bonus state: the
+                -- remaining three lines would be identical every beat. Report it
+                -- (bounded) instead of spending this base's budget on nothing.
+                LogEmptyBase(brain, baseName, 'manager')
+            end
         end
     end
 end
@@ -264,7 +292,7 @@ end
 function OnEngineerBuilt(brain, unit, builderName)
     if not Enabled() then return end
     if not unit then return end
-    Log(brain, 'engineer', 'builder=' .. tostring(builderName)
+    Log(brain, tostring(unit.BaseName), 'engineer', 'builder=' .. tostring(builderName)
         .. ' entity=' .. Read(unit, 'GetEntityId')
         .. ' bp=' .. tostring(unit.UnitId)
         .. ' base=' .. tostring(unit.BaseName)
