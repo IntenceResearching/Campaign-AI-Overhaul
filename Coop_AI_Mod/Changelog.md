@@ -1,4 +1,11 @@
 Changelog
+#PBMCLEANUP1.0 (v50)
+- Fix a real production bug that could block a whole air reaction. `PBMBuildNumFactories` removes template squads whose build quantity came out as zero, and the fork walked the list **forwards** while deleting. Two zero squads standing next to each other therefore left the second one behind (deleting the first shifts the second into an index already passed).
+- A leftover row keeps its negative minimum, and `PBMFormPlatoons` flips negative minimums to 1 before calling the native `CanFormPlatoon`. The row becomes `min=1, max=0`, which can never be satisfied, so forming fails every pass and the builder re-orders forever.
+- This is exactly the loop recorded in `game_28243021` on the T3 bomber reaction: `order -> can_form=false queued=0` repeating at t=3336.5, 3477.9, 3619.3 with no `formed` and no `dispatch`. Upstream FAF `f643861` already walks backwards here; the fork had diverged.
+- The loop now walks backwards, matching upstream. Nothing else changes: same template sizes, same priorities, same `ChildCount`, same quotas.
+- Affects every PBM template that can end up with adjacent zero squads, so it is not limited to bombers. The old behaviour is kept as a test so the regression cannot silently return.
+
 #BONUSCAP1.0 (v49)
 - A base now has a hard ceiling of **24** bonus factory engineers. The per-factory option limit was never a base ceiling: with limit `I` and `N` registered factories the module staffs up to `N*I`. `game_28251918` ran Ultrahard (`I = 8`) on a base with `N = 8` and reached `members=64` by `t=367`, then stayed at 64 for the remaining 363 seconds - 64 bonus units built and adopted on top of the mission's own 20-engineer quota, with no further benefit.
 - The ceiling counts pending reservations as well as live helpers, so the last batch cannot overshoot it, and it is enforced in three places: `CanBuild`, `BuildStarted` and the per-unit `AdoptPlatoon` loop.

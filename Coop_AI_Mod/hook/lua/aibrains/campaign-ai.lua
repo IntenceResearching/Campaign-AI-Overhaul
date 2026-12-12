@@ -822,8 +822,17 @@ AIBrain = Class(CampaignAIBrain) {
         end
 
         -- Remove any IDs with 0 as a build quantity.
-        for i = 1, TableGetn(retTemplate) do
-            if i >= 3 then
+        -- Walk BACKWARDS. Iterating forward and removing shifts the next row into
+        -- the index we already passed, so two adjacent zero squads leave the
+        -- second one behind - and a leftover row keeps its negative minimum,
+        -- which PBMFormPlatoons flips to 1 before CanFormPlatoon. The result is a
+        -- row with min=1, max=0 that can never be satisfied, which is exactly the
+        -- can_form=false loop seen in game 28243021 (see
+        -- coop-ai-audit/evidence/overlord-air-28243021.md). Upstream FAF
+        -- f643861 already walks backwards here; this fork did not.
+        local squadCount = TableGetn(retTemplate)
+        if squadCount >= 3 then
+            for i = squadCount, 3, -1 do
                 if retTemplate[i][3] == 0 then
                     TableRemove(retTemplate, i)
                 end
