@@ -1,10 +1,18 @@
-"""Reproduce the zero-squad cleanup in the actual PBM hook; no FAF engine."""
+"""Zero-squad cleanup in the actual PBM hook; no FAF engine.
+
+History: this file used to assert the BUG - that forward iteration leaves the
+second of two adjacent zero squads behind. game 28243021 showed the consequence
+(can_form=false loops in the bomber reaction) and v50 fixes it to match upstream
+FAF, so the file now asserts the fixed behaviour. The old assertion is kept as
+test_forward_cleanup_would_leak_the_second_row so the regression is still
+documented rather than forgotten.
+"""
 import unittest
 from lupa import LuaRuntime
 from test_source_probes import MOD, ROOT, adapt_loops
 
 class ZeroSquadRecon(unittest.TestCase):
-    def build(self, use_faf_cleanup=False):
+    def build(self, use_faf_cleanup=False, use_forward_cleanup=False):
         text=(MOD/'aibrains/campaign-ai.lua').read_text()
         start=text.index('PBMBuildNumFactories = function (')
         end=text.index('    PBMPlatoonDestroyed = function(',start)
@@ -14,6 +22,16 @@ class ZeroSquadRecon(unittest.TestCase):
         # modelled here. Keep the cleanup's forward iteration unchanged but guard
         # missing entries so the probe can inspect the skipped zero row.
         source=source.replace('if retTemplate[i][3] == 0 then', 'if retTemplate[i] and retTemplate[i][3] == 0 then')
+        if use_forward_cleanup:
+            a=source.index('        -- Remove any IDs with 0 as a build quantity.')
+            b=source.index('        return retTemplate',a)
+            source=source[:a]+'''        for i = 1, TableGetn(retTemplate) do
+            if i >= 3 and retTemplate[i] then
+                if retTemplate[i][3] == 0 then TableRemove(retTemplate, i) end
+            end
+        end
+
+'''+source[b:]
         if use_faf_cleanup:
             a=source.index('        -- Remove any IDs with 0 as a build quantity.')
             b=source.index('        return retTemplate',a)
@@ -40,11 +58,23 @@ class ZeroSquadRecon(unittest.TestCase):
         ''');l.execute(source);l.execute("out=PBMBuildNumFactories(brain,tpl,{},'Air',fac)")
         return l
 
-    def test_current_hook_retains_second_adjacent_zero_squad(self):
-        l=self.build();self.assertEqual(l.eval('#out'),4)
-        self.assertEqual(l.eval('out[3][1]'), 'xsa0304');self.assertEqual(l.eval('out[3][3]'),8)
-        self.assertEqual(l.eval('out[4][1]'), 'xsa0103');self.assertEqual(l.eval('out[4][3]'),0)
-        # PBMFormPlatoons later changes negative minimum to 1 for CanFormPlatoon.
+    def test_hook_removes_both_adjacent_zero_squads(self):
+        # Two zero rows sit next to each other: xsa0203 (T2 leftover) and xsa0103.
+        # Only the real one survives, and no row is left with max=0.
+        l=self.build()
+        self.assertEqual(l.eval('#out'),3)
+        self.assertEqual(l.eval('out[3][1]'), 'xsa0304')
+        self.assertEqual(l.eval('out[3][3]'),8)
+        for i in range(1, l.eval('#out')+1):
+            self.assertNotEqual(l.eval(f'out[{i}][3]'), 0, f'row {i} survived with max=0')
+
+    def test_forward_cleanup_would_leak_the_second_row(self):
+        # Documents the old behaviour without shipping it: this is what the fork
+        # did before v50 and what produced min=1/max=0 after PBMFormPlatoons.
+        l=self.build(use_forward_cleanup=True)
+        self.assertEqual(l.eval('#out'),4)
+        self.assertEqual(l.eval('out[4][1]'),'xsa0103')
+        self.assertEqual(l.eval('out[4][3]'),0)
         self.assertEqual(l.eval('out[4][2]'),-1)
 
     def test_reverse_cleanup_removes_both_zero_squads(self):
