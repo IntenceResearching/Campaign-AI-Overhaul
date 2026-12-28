@@ -273,7 +273,7 @@ Ran 264 tests in 0.694s
 OK
 
 === Archive pressure: 14 PASS; historical diagnostic-stub adaptation ===
-Archive: downloads/Campaign_AI_Overhaul-v33-structure-admission-test.zip; historical probes: 5657294d4d991de8c3b552c9d6dd59c03f9e95c9
+Archive: downloads/Coop_AI_Mod-v33-structure-admission-test.zip; historical probes: 5657294d4d991de8c3b552c9d6dd59c03f9e95c9
 Diagnostic-stub compatibility adaptation: 1 replacements
 test_already_dead_initial_roster_is_not_a_loss_credit (historical_attack_pressure_probes.AttackPressureTest.test_already_dead_initial_roster_is_not_a_loss_credit) ... ok
 test_base_phase_close_cancels_credit (historical_attack_pressure_probes.AttackPressureTest.test_base_phase_close_cancels_credit) ... ok

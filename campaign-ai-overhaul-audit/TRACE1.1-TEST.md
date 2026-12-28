@@ -24,6 +24,6 @@ PYTHONPATH=.cache/python python -m unittest discover -s campaign-ai-overhaul-aud
 
 ## Короткий smoke test
 
-1. Закрыть FAF и полностью заменить TRACE1.0 папкой из `downloads/Campaign_AI_Overhaul-trace1.1-test.zip`; две папки с UID `coop_ai_mod_v21` не держать рядом. Всем участникам одинаковые файлы; начать новую игру.
+1. Закрыть FAF и полностью заменить TRACE1.0 папкой из `downloads/Coop_AI_Mod-trace1.1-test.zip`; две папки с UID `coop_ai_mod_v21` не держать рядом. Всем участникам одинаковые файлы; начать новую игру.
 2. Проверить базовую работоспособность AI и старт: в game.log не должно быть ошибки загрузки `coopaidiagnostics.lua`, затем при включённой основной опции искать `revision=trace1.1`. Если AI снова не работает или есть traceback — **остановиться и передать полный лог**, не продолжать долгий тест.
 3. Если короткий запуск прошёл, для расследования высадки включить обе опции: `Coop AI engineering and platoon diagnostics` и `Coop AI engineer attack trace`. Нужны `engineer_attack_trace` после dispatch, время высадки и отправки инженеров назад, полный лог и replay. При отсутствии трассы после первых подходящих dispatch проверить значение опций; не считать отсутствие строк доказательством отсутствия симптома. Подробнее — `TRACE1.0-TEST.md`.

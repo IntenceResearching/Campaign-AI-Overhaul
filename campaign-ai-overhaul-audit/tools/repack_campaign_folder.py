@@ -7,7 +7,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = ROOT / 'downloads/Campaign_AI_Overhaul-v33-structure-admission-test.zip'
+BASELINE = ROOT / 'downloads/Coop_AI_Mod-v33-structure-admission-test.zip'
 BASE_SHA = 'e738db4124e22c8d0510c430372f3edd1e7995a66dd83855290015d31e742641'
 OUTPUT = ROOT / 'downloads/Campaign_AI_Overhaul-v33.zip'
 OLD = 'Coop_AI_Mod/'

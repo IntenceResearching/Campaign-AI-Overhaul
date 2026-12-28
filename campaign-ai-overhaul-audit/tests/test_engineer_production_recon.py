@@ -150,7 +150,7 @@ class EngineerProductionRecon(unittest.TestCase):
             self.assertEqual(hashlib.sha256(item['source'].encode()).hexdigest(), item['source_sha256'])
 
     def test_recon_v30_archive_retains_recorded_baseline_hashes(self):
-        with zipfile.ZipFile(ROOT / 'downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip') as archive:
+        with zipfile.ZipFile(ROOT / 'downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip') as archive:
             for path in ['hook/lua/aibrains/campaign-ai.lua', 'hook/lua/AI/OpAI/BaseManager.lua',
                          'lua/CoopBonusFactoryEngineers.lua']:
                 parity = json.loads((ROOT / 'campaign-ai-overhaul-audit/evidence/engineer-production-source-parity.json').read_text())

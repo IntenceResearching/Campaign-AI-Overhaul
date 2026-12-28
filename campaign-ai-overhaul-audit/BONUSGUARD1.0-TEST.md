@@ -4,7 +4,7 @@
 
 ## Скачать и установить
 
-Архив: [Campaign_AI_Overhaul-bonus-guard-loans-test.zip](../downloads/Campaign_AI_Overhaul-bonus-guard-loans-test.zip).
+Архив: [Coop_AI_Mod-bonus-guard-loans-test.zip](../downloads/Coop_AI_Mod-bonus-guard-loans-test.zip).
 
 - Marker: **Coop AI Adjustments [BONUSGUARD1.0 TEST], v31**.
 - Размер: **182 207 B**.

@@ -345,7 +345,7 @@ class MissionObjectiveUpgradeTests(unittest.TestCase):
 
     def test_release_scope_and_source_parity_for_changed_logic(self):
         manifest = json.loads((ROOT / 'campaign-ai-overhaul-audit/evidence/mission-objective-archive-manifest.json').read_text())
-        path = ROOT / 'downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip'
+        path = ROOT / 'downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip'
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), manifest['output_sha256'])
         allowed = {'Changelog.md', 'mod_info.lua', 'lua/CoopBonusFactoryEngineers.lua',
                    'hook/lua/AI/OpAI/BaseManager.lua', 'lua/AI/LobbyOptions/LobbyOptions.lua',

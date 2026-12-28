@@ -6,7 +6,7 @@
 
 ## Установка и тест
 
-1. Скачать ZIP из PR #14: `downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip`. Заменить старую папку, не включать две копии с тем же UID.
+1. Скачать ZIP из PR #14: `downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip`. Заменить старую папку, не включать две копии с тем же UID.
 2. Проверить marker **OBJECTIVETRACKING1.1 TEST, v30**. v29 имеет доказанный пропуск при делегировании upgrade без `order`.
 3. Начать новую игру с `Idle factory auto-upgrade = Enabled`. Число bonus engineers выбирается независимо. Старые потерянные подписки из save автоматически не восстанавливаются.
 4. На карте со стандартными Kill/KillOrCapture целями записать исходные отмеченные здания и счётчик. Проверить T1→T2→T3: счётчик не растёт, цель/указатель следует за заменой. Новые посторонние здания не становятся целями.

@@ -4,7 +4,7 @@
 
 ## Первый тест
 
-1. Все игроки заменяют прежнюю копию архивом `downloads/Campaign_AI_Overhaul-assistdiag1.0-test.zip`, не держат несколько копий с одним UID; начать **новую игру**.
+1. Все игроки заменяют прежнюю копию архивом `downloads/Coop_AI_Mod-assistdiag1.0-test.zip`, не держат несколько копий с одним UID; начать **новую игру**.
 2. В лобби поставить **Coop AI engineering and platoon diagnostics = Enabled** и **Coop AI assist decision diagnostics = Enabled**. Новая опция default Disabled и отдельно без первой не работает.
 3. Для сравнения с игрой 28242977 оставить **Experimental construction assist limit = Two guards** и остальные условия предыдущего теста. Это ограничение, не команда создавать помощников. Дополнительно включать **Coop AI attack lifecycle trace** и **Coop AI engineer attack trace** не нужно: для этого теста их лучше оставить Disabled, чтобы ограничить нагрузку.
 4. Повторить Overlord, особенно вторую стадию, обратить внимание на конкретную базу, строительный проект и время, когда ожидалась помощь. Передать полный game log, replay ID, название базы и примерное время. При новых ошибках или заметном падении FPS остановить игру и прислать лог.

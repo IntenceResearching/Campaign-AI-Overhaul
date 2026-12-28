@@ -15,7 +15,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_COMMIT = '5657294d4d991de8c3b552c9d6dd59c03f9e95c9'
-BASE_PATH = 'downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip'
+BASE_PATH = 'downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip'
 # Filled from the reviewed historical release, NOT from caller input.
 BASE_SHA256 = 'cdf468ff6996ea92bee0938c26e56f68518930d8f041e734cd6e1a2abbd835f1'
 PREFIX = 'Coop_AI_Mod/'

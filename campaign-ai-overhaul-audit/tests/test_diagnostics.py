@@ -78,7 +78,7 @@ class DiagnosticsTests(unittest.TestCase):
 
     def test_pre_kill_marker_immediately_precedes_original_kill(self):
         # DIAG1.5 is the historical baseline; SAFETY1.0 removes this Kill.
-        with zipfile.ZipFile(ROOT / 'downloads/Campaign_AI_Overhaul-diag1.5-test.zip') as archive:
+        with zipfile.ZipFile(ROOT / 'downloads/Coop_AI_Mod-diag1.5-test.zip') as archive:
             source = archive.read('Coop_AI_Mod/hook/lua/AI/OpAI/BaseManagerPlatoonThreads.lua').decode()
         start = source.index('function EngineerUpgradeThread(unit)')
         src = source[start:]

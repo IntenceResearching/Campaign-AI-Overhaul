@@ -72,7 +72,7 @@
 
 В baseline ZIP изменены только 8 записей: `Changelog.md`, `mod_info.lua`, `hook/lua/AI/OpAI/BaseManager.lua`, `hook/lua/sim/Unit.lua`, `hook/lua/SimObjectives.lua`, `lua/AI/LobbyOptions/LobbyOptions.lua`, `lua/CoopBonusFactoryEngineers.lua`, `lua/CoopObjectiveTracking.lua`. Все остальные записи, включая AttackManager, побайтово прежние. `mission-objective-archive-manifest.json` содержит SHA каждой записи.
 
-Путь: `downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip`, **176 512 B**.
+Путь: `downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip`, **176 512 B**.
 
 SHA-256: `dbe6bef3f64037c6c8f82a2647c861c6aff12c0290b511be314d562b60fd8420`.
 

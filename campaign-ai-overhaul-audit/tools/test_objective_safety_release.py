@@ -23,7 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--test-source', type=Path)
     parser.add_argument('--archive', type=Path,
-                        default=ROOT / 'downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip')
+                        default=ROOT / 'downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip')
     args = parser.parse_args()
     source = args.test_source.read_text() if args.test_source else subprocess.check_output(
         ['git', 'show', f'{COMMIT}:campaign-ai-overhaul-audit/tests/test_attack_pressure.py'], cwd=ROOT).decode()

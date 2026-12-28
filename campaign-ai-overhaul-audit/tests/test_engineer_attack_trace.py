@@ -70,7 +70,7 @@ class EngineerAttackTraceTests(unittest.TestCase):
         binary=ROOT/'.cache/lua-762c7370376dbd13cd8aeb4d8c8da0bb153269c3/lua'
         if not binary.exists():
             self.skipTest('requires Lua 5.0 binary in .cache; see TRACE1.1-TEST.md')
-        with zipfile.ZipFile(ROOT/'downloads/Campaign_AI_Overhaul-trace1.0-test.zip') as archive:
+        with zipfile.ZipFile(ROOT/'downloads/Coop_AI_Mod-trace1.0-test.zip') as archive:
             old=archive.read('Coop_AI_Mod/lua/CoopAIDiagnostics.lua')
         with tempfile.NamedTemporaryFile(suffix='.lua') as f:
             f.write(old); f.flush()

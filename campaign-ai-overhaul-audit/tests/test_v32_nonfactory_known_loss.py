@@ -11,7 +11,7 @@ import zipfile
 
 from test_structure_auto_upgrade import runtime, ROOT
 
-ARCHIVE = ROOT / 'downloads/Campaign_AI_Overhaul-structure-upgrades-test.zip'
+ARCHIVE = ROOT / 'downloads/Coop_AI_Mod-structure-upgrades-test.zip'
 SHA = '64f50bf14dbaf5921d8716df0d94754e7eec88a763c4f48a0a26f9d0732aa15f'
 
 

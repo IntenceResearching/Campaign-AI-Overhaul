@@ -6,7 +6,7 @@
 
 ## Установка и настройки
 
-1. Скачать `downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip`, заменить старую папку мода. UID прежний: не включать две копии одновременно.
+1. Скачать `downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip`, заменить старую папку мода. UID прежний: не включать две копии одновременно.
 2. В списке должно быть **Coop AI Adjustments [OBJECTIVETRACKING1.0 TEST], v29** — не предыдущий OBJECTIVESAFETY1.0 v28.
 3. `Idle factory auto-upgrade`: **Enabled** (новый default). `Experimental bonus factory engineers per factory`: например 4. Не требуется выключать upgrades.
 4. Начать **новую игру** Meltdown (`x1ca_coop_004`). Уже потерянные callbacks старого save не восстанавливаются.

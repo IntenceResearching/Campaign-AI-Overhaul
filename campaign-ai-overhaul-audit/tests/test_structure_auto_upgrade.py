@@ -69,7 +69,7 @@ def runtime(live=False):
     if live:
         source=(MOD / 'lua/CoopStructureAutoUpgrade.lua').read_text()
     else:
-        with zipfile.ZipFile(ROOT/'downloads/Campaign_AI_Overhaul-structure-upgrades-test.zip') as archive:
+        with zipfile.ZipFile(ROOT/'downloads/Coop_AI_Mod-structure-upgrades-test.zip') as archive:
             source=archive.read('Coop_AI_Mod/lua/CoopStructureAutoUpgrade.lua').decode()
     lua.globals().upgrades = lua.execute(source)
     lua.execute((MOD / 'hook/lua/sim/units/StructureUnit.lua').read_text())

@@ -64,13 +64,13 @@ class CreditsArchiveTests(unittest.TestCase):
 
     def test_published_archives_v30_to_v35_are_immutable(self):
         pinned = {
-            'Campaign_AI_Overhaul-bonus-factory-engineers-test.zip':
+            'Coop_AI_Mod-bonus-factory-engineers-test.zip':
                 '667696322d474ae017a5cfb2579acc30198b447841d86d97fb1a85c01e78222e',
-            'Campaign_AI_Overhaul-bonus-guard-loans-test.zip':
+            'Coop_AI_Mod-bonus-guard-loans-test.zip':
                 '14af49e0aba2d2b5a697762f6f0bcf938fe7f24447e1bcbe0b7b5d1af0c10a09',
-            'Campaign_AI_Overhaul-structure-upgrades-test.zip':
+            'Coop_AI_Mod-structure-upgrades-test.zip':
                 '64f50bf14dbaf5921d8716df0d94754e7eec88a763c4f48a0a26f9d0732aa15f',
-            'Campaign_AI_Overhaul-v33-structure-admission-test.zip':
+            'Coop_AI_Mod-v33-structure-admission-test.zip':
                 'e738db4124e22c8d0510c430372f3edd1e7995a66dd83855290015d31e742641',
             'Campaign_AI_Overhaul-v33.zip':
                 'e317d327b31485468a490b3a9b76aa54ce8816b2a6ba4f591e70c862b364c1aa',

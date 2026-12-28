@@ -58,7 +58,7 @@ SHA-256 исходных вложений:
 | Материал | SHA-256 ZIP | Проверенное поведение кода |
 |---|---|---|
 | `Campaign_AI_Overhaul-attackpressure1.3-test.zip`, blob из дерева 5657294 | `bf629745c4d86ecab7a1659e7c77584b047b4d91aa7204f4ee537e0d2493a2e2` | Нет bonus module/bonus builders; обычные BaseManager failsafe upgrades уже существуют |
-| `Campaign_AI_Overhaul-bonus-factory-engineers-test.zip` на `cc9a0bb422210fdaaa0746deb56079ba6789e42f` | `ac1eedc4bb59e5aad028e57954e28b47a76c8612eb88fac085a020dee0ce13ec` | Bonus count включает автоапгрейд; `TryUpgradeIdleFactory` читает чужой Lua global; переносит только BM имена/учёт |
+| `Coop_AI_Mod-bonus-factory-engineers-test.zip` на `cc9a0bb422210fdaaa0746deb56079ba6789e42f` | `ac1eedc4bb59e5aad028e57954e28b47a76c8612eb88fac085a020dee0ce13ec` | Bonus count включает автоапгрейд; `TryUpgradeIdleFactory` читает чужой Lua global; переносит только BM имена/учёт |
 | Тот же путь на `5657294d4d991de8c3b552c9d6dd59c03f9e95c9` | `cdf468ff6996ea92bee0938c26e56f68518930d8f041e734cd6e1a2abbd835f1` | Lookup исправлен через `manager.CoopBonusUpgradeFactory`; **tracking не исправлен**, связь count→upgrade сохранена |
 
 Между cc9a0bb и 5657294 внутри ZIP изменились только `BaseManager.lua`, `CoopBonusFactoryEngineers.lua`, `Changelog.md`. Ни один не переносит регистрацию `SimObjectives`. Оба commits изменяли **только ZIP**, не распакованные исходники репозитория. Поэтому копирование из checkout вместо чтения архива дало бы неверный результат сравнения.
@@ -120,7 +120,7 @@ ScenarioInfo.M1P1 = Objectives.KillOrCapture(..., {FlashVisible=true, Units=unit
 
 Все остальные записи, включая AttackManager и его adapters, побайтово совпадают с baseline. Четыре gameplay integration files одинаковы в source и ZIP; различия diagnostic/menu metadata сохранены намеренно. Архив различим как `[OBJECTIVESAFETY1.0 TEST] v28`, UID прежний — старую папку нужно заменить, а не включать параллельно. **Не пересобирать этот release обычным zip всего source checkout**: это откатит чужие архивные изменения.
 
-Путь: `downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip`, 171 518 B.
+Путь: `downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip`, 171 518 B.
 
 SHA-256: `48a161763220fd8e24a990655821767f7654b4dd803f3619c2efc089e797885d`.
 
@@ -158,4 +158,4 @@ Gameplay/source: `Coop_AI_Mod/lua/CoopBonusFactoryEngineers.lua` (добавле
 
 Tests/tooling: `campaign-ai-overhaul-audit/tests/test_mission_objective_upgrade.py`, `tests/fixtures/faf-objective-upgrade.json`, `tests/test_diagnostics.py` (проверка набора import paths вместо последнего import), `tools/build_objective_safety_archive.py`, `tools/test_objective_safety_release.py`.
 
-Evidence: этот отчёт, два `evidence/logs/*.redacted.log.gz`, `mission-objective-log-manifest.json`, `mission-objective-archive-manifest.json`, `mission-objective-static-tests.txt`. Deliverable: `downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip`.
+Evidence: этот отчёт, два `evidence/logs/*.redacted.log.gz`, `mission-objective-log-manifest.json`, `mission-objective-archive-manifest.json`, `mission-objective-static-tests.txt`. Deliverable: `downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip`.

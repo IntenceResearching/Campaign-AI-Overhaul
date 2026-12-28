@@ -4,7 +4,7 @@
 
 ## Установка
 
-[Campaign_AI_Overhaul-structure-upgrades-test.zip](../downloads/Campaign_AI_Overhaul-structure-upgrades-test.zip)
+[Coop_AI_Mod-structure-upgrades-test.zip](../downloads/Coop_AI_Mod-structure-upgrades-test.zip)
 
 - Marker: **STRUCTUREUPGRADE1.0 TEST**, version **32**, UID прежний.
 - **185 929 B**, SHA-256 `64f50bf14dbaf5921d8716df0d94754e7eec88a763c4f48a0a26f9d0732aa15f`.

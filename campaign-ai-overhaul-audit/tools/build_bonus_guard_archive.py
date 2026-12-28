@@ -12,9 +12,9 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = ROOT / 'downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip'
+BASELINE = ROOT / 'downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip'
 BASE_SHA = '667696322d474ae017a5cfb2579acc30198b447841d86d97fb1a85c01e78222e'
-OUTPUT = ROOT / 'downloads/Campaign_AI_Overhaul-bonus-guard-loans-test.zip'
+OUTPUT = ROOT / 'downloads/Coop_AI_Mod-bonus-guard-loans-test.zip'
 PREFIX = 'Coop_AI_Mod/'
 # Frozen release inputs, independent of evolving v34+ source.
 FIXTURES = ROOT / 'campaign-ai-overhaul-audit/tests/fixtures/releases/v31'

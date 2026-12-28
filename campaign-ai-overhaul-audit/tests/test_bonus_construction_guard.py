@@ -321,7 +321,7 @@ class BonusConstructionGuardTests(unittest.TestCase):
     def test_v31_archive_scope_integrity_and_new_module_parity(self):
         root = MOD.parent
         manifest=json.loads((root/'campaign-ai-overhaul-audit/evidence/bonus-guard-archive-manifest.json').read_text())
-        path=root/'downloads/Campaign_AI_Overhaul-bonus-guard-loans-test.zip'
+        path=root/'downloads/Coop_AI_Mod-bonus-guard-loans-test.zip'
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),manifest['output_sha256'])
         self.assertEqual(len(manifest['changed_entries']),4)
         with zipfile.ZipFile(path) as z:
@@ -341,9 +341,9 @@ class BonusConstructionGuardTests(unittest.TestCase):
         root=MOD.parent
         spec=importlib.util.spec_from_file_location('bonus_guard_builder',root/'campaign-ai-overhaul-audit/tools/build_bonus_guard_archive.py')
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        data=(root/'downloads/Campaign_AI_Overhaul-bonus-factory-engineers-test.zip').read_bytes()
+        data=(root/'downloads/Coop_AI_Mod-bonus-factory-engineers-test.zip').read_bytes()
         output,_=module.build(data)
-        self.assertEqual(output,(root/'downloads/Campaign_AI_Overhaul-bonus-guard-loans-test.zip').read_bytes())
+        self.assertEqual(output,(root/'downloads/Coop_AI_Mod-bonus-guard-loans-test.zip').read_bytes())
         with self.assertRaises(ValueError):module.build(b'wrong baseline')
 
     def test_inflight_guard_is_not_reissued_just_because_guard_query_is_nil(self):

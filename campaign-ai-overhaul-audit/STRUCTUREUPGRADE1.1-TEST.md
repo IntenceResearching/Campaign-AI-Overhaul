@@ -6,7 +6,7 @@
 
 **Обновление упаковки:** [v33 с папкой `Campaign_AI_Overhaul`](CAMPAIGN-FOLDER-v33.md). Содержимое файлов то же; удалить прежнюю папку мода, чтобы не оставить дубликат UID. Ниже сохранены сведения об исходном v33 ZIP.
 
-[Campaign_AI_Overhaul-v33-structure-admission-test.zip](../downloads/Campaign_AI_Overhaul-v33-structure-admission-test.zip)
+[Coop_AI_Mod-v33-structure-admission-test.zip](../downloads/Coop_AI_Mod-v33-structure-admission-test.zip)
 
 - Mod name: **Campaign AI Overhaul**, **version 33**. В списке больше нет прежнего test-marker в названии; ориентироваться на имя и номер версии.
 - Размер: **188 374 B**.
