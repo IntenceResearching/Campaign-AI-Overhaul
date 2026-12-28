@@ -11,7 +11,7 @@ import unittest
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+MOD = ROOT / 'Campaign_AI_Overhaul'
 
 
 def runtime(coop_factory_upgrade=2, diagnostic_mode=2):

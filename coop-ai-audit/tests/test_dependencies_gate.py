@@ -21,7 +21,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+MOD = ROOT / 'Campaign_AI_Overhaul'
 ARCHIVE = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v42.zip'
 PREFIX = 'Campaign_AI_Overhaul/'
 

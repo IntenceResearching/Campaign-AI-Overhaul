@@ -19,7 +19,7 @@ class LifecycleTest(unittest.TestCase):
         platoon={BuilderName='child',PlatoonData={LocationType='base'},GetPlatoonUnits=function() reads=reads+1; return units end}
         brain={AttackData={PlatoonCount={master=1}},PlatoonNameCounter={},PBM={Platoons={}},GetArmyIndex=function() return 2 end,PlatoonExists=function() return exists end}
         ''')
-        lua.execute((ROOT/'Coop_AI_Mod/lua/CoopAttackLifecycle.lua').read_text())
+        lua.execute((ROOT/'Campaign_AI_Overhaul/lua/CoopAttackLifecycle.lua').read_text())
         return lua
 
     def test_disabled_no_reads_or_threads(self):
@@ -95,17 +95,17 @@ class LifecycleTest(unittest.TestCase):
         self.assertNotIn('observed_cohort_dead',s)
 
     def test_diagnostic_counter_uses_actual_table_and_lifecycle_default(self):
-        src=(ROOT/'Coop_AI_Mod/lua/CoopAIDiagnostics.lua').read_text()
+        src=(ROOT/'Campaign_AI_Overhaul/lua/CoopAIDiagnostics.lua').read_text()
         self.assertIn('brain.AttackData.PlatoonCount or {}',src)
-        l=LuaRuntime();l.execute((ROOT/'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        l=LuaRuntime();l.execute((ROOT/'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
         self.assertEqual(l.execute("for _,v in ipairs(AIOpts) do if v.key=='CoopAttackLifecycle' then return v.default end end"),1)
 
     def test_runtime_source_hooks_and_options(self):
-        am=(ROOT/'Coop_AI_Mod/hook/lua/AI/AttackManager.lua').read_text()
-        pbm=(ROOT/'Coop_AI_Mod/hook/lua/aibrains/campaign-ai.lua').read_text()
+        am=(ROOT/'Campaign_AI_Overhaul/hook/lua/AI/AttackManager.lua').read_text()
+        pbm=(ROOT/'Campaign_AI_Overhaul/hook/lua/aibrains/campaign-ai.lua').read_text()
         self.assertLess(am.index('CoopLife.Start('),am.index('tempPlatoon:ForkAIThread('))
         self.assertLess(pbm.index('CoopLife.PBMDestroyed('),pbm.index('self:PBMRemoveHandle(platoon)'))
         self.assertIn('CoopLife.Snapshot(self)',pbm)
-        self.assertIn("key = 'CoopAttackLifecycle'",(ROOT/'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        self.assertIn("key = 'CoopAttackLifecycle'",(ROOT/'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
 
 if __name__=='__main__': unittest.main()

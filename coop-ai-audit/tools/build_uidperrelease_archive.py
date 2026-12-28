@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v42.zip'
 OUT = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v43.zip'
-SRC = ROOT / 'Coop_AI_Mod'
+SRC = ROOT / 'Campaign_AI_Overhaul'
 FROZEN = ROOT / 'coop-ai-audit' / 'tests' / 'fixtures' / 'releases' / 'v43'
 BASE_SHA = '4be13304701425c9ed6240bff647800159c16f1d468f8bdf452554fa7de7b3f6'
 PREFIX = 'Campaign_AI_Overhaul/'

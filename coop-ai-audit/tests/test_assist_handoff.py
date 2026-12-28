@@ -146,7 +146,7 @@ class AssistHandoffTests(unittest.TestCase):
     def test_lobby_option_defaults_to_disabled(self):
         from test_source_probes import ROOT
         lua=LuaRuntime()
-        lua.execute((ROOT/'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        lua.execute((ROOT/'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
         self.assertEqual(lua.execute("for _,v in ipairs(AIOpts) do if v.key=='CoopAssistHandoffLimit' then return v.default end end"),1)
 
     def test_late_project_is_detected_in_existing_loop(self):

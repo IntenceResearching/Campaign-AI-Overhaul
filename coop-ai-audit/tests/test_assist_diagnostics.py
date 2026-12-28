@@ -4,7 +4,7 @@ from lupa import LuaRuntime
 from test_source_probes import ROOT
 import test_assist_handoff
 
-MODULE=(ROOT/'Coop_AI_Mod/lua/CoopAssistDiagnostics.lua').read_text()
+MODULE=(ROOT/'Campaign_AI_Overhaul/lua/CoopAssistDiagnostics.lua').read_text()
 
 class AssistDiagnosticsTests(unittest.TestCase):
     def runtime(self):
@@ -76,10 +76,10 @@ class AssistDiagnosticsTests(unittest.TestCase):
         self.assertEqual(outputs[0],outputs[1]);self.assertEqual(outputs[0][0],1)
 
     def test_hook_points_and_default(self):
-        p=(ROOT/'Coop_AI_Mod/hook/lua/AI/OpAI/BaseManagerPlatoonThreads.lua').read_text()
+        p=(ROOT/'Campaign_AI_Overhaul/hook/lua/AI/OpAI/BaseManagerPlatoonThreads.lua').read_text()
         for part in ['"conditional"','"permanent_factory"','"factory_handoff"','"generic"','"group_engineer"','"generic_no_candidate"','"factory_assist_delegated"']:
             self.assertIn(part,p)
-        l=LuaRuntime();l.execute((ROOT/'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        l=LuaRuntime();l.execute((ROOT/'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
         self.assertEqual(l.execute("for _,v in ipairs(AIOpts) do if v.key=='CoopAssistDiagnostics' then return v.default end end"),1)
 
 if __name__=='__main__':unittest.main()

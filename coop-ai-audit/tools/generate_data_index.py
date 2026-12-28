@@ -3,7 +3,7 @@
 import csv, re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
-mod=ROOT/'Coop_AI_Mod'
+mod=ROOT/'Campaign_AI_Overhaul'
 keys='BuilderName PlatoonTemplate PlatoonAIPlan PlatoonAIFunction PlatoonAddFunctions PlatoonBuildCallbacks PlatoonAddBehaviors PlatoonAddPlans BuildConditions AttackConditions InstanceCount Priority PlatoonType RequiresConstruction BuildTimeOut LocationType ChildrenType PlatoonData BuildStructures CategoriesBeingBuilt AttackChain LandingChain PatrolChain TransportReturn LockTimer NumBuilding BeingBuiltCategories AssistRange'.split()
 pat=re.compile(r'\b('+'|'.join(keys)+r')\s*=')
 out=ROOT/'coop-ai-audit/MOD-DATA-INDEX.csv'

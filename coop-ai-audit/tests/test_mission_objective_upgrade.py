@@ -15,7 +15,7 @@ import zipfile
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+MOD = ROOT / 'Campaign_AI_Overhaul'
 FIXTURE = json.loads((Path(__file__).parent / 'fixtures/faf-objective-upgrade.json').read_text())
 BM = (MOD / 'hook/lua/AI/OpAI/BaseManager.lua').read_text()
 BONUS = (MOD / 'lua/CoopBonusFactoryEngineers.lua').read_text()

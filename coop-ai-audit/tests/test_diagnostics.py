@@ -22,7 +22,7 @@ class DiagnosticsTests(unittest.TestCase):
                 GetPlatoonsList=function() return {} end,
                 BaseManagers={B={SupportACUQuantity=1,CurrentSupportACUCount=1,SupportACUsBuilding=0}}}
         ''')
-        lua.execute((ROOT / 'Coop_AI_Mod/lua/CoopAIDiagnostics.lua').read_text())
+        lua.execute((ROOT / 'Campaign_AI_Overhaul/lua/CoopAIDiagnostics.lua').read_text())
         return lua
 
     def test_disabled_does_not_scan_or_log(self):
@@ -131,7 +131,7 @@ class DiagnosticsTests(unittest.TestCase):
                     if name == 'AI/OpAI/BaseManagerPlatoonThreads.lua':
                         self.assertTrue(lua.globals().importedPaths[
                             '/mods/' + folder + '/lua/CoopBonusFactoryEngineers.lua'])
-        self.assertTrue((ROOT / 'Coop_AI_Mod/lua/CoopAIDiagnostics.lua').is_file())
+        self.assertTrue((ROOT / 'Campaign_AI_Overhaul/lua/CoopAIDiagnostics.lua').is_file())
         self.assertFalse((MOD / 'CoopAIDiagnostics.lua').exists())
 
     def test_pbm_priority_compatibility_without_legacy_method(self):
@@ -175,7 +175,7 @@ class DiagnosticsTests(unittest.TestCase):
 
     def test_lobby_option_default_off_with_toggle_registered(self):
         lua = LuaRuntime()
-        lua.execute((ROOT / 'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        lua.execute((ROOT / 'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
         self.assertEqual(lua.execute("for _,v in ipairs(AIOpts) do if v.key=='CoopAIDiagnostics' then return v.default end end"), 1)
 
 

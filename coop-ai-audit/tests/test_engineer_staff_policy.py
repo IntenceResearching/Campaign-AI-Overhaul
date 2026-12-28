@@ -3,7 +3,7 @@ import unittest
 from lupa import LuaRuntime
 from test_source_probes import ROOT, MOD, adapt_loops
 
-POLICY = (ROOT / 'Coop_AI_Mod/lua/CoopEngineerStaffPolicy.lua').read_text()
+POLICY = (ROOT / 'Campaign_AI_Overhaul/lua/CoopEngineerStaffPolicy.lua').read_text()
 
 
 class EngineerStaffPolicyTests(unittest.TestCase):
@@ -116,7 +116,7 @@ class EngineerStaffPolicyTests(unittest.TestCase):
         self.assertEqual(l.eval('manager.EngineerQuantity'),1)
 
     def test_options_default_disabled_and_hook_registered(self):
-        l=LuaRuntime();l.execute((ROOT/'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        l=LuaRuntime();l.execute((ROOT/'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
         expectations={'CoopEngineerMinimum':5,'CoopEngineerPoolFirst':1}
         for key, expected in expectations.items():
             self.assertEqual(l.execute('for _,v in ipairs(AIOpts) do if v.key==... then return v.default end end',key),expected)

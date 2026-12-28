@@ -17,7 +17,7 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+MOD = ROOT / 'Campaign_AI_Overhaul'
 V39 = ROOT / 'downloads/Campaign_AI_Overhaul-v39.zip'
 V40 = ROOT / 'downloads/Campaign_AI_Overhaul-v40.zip'
 

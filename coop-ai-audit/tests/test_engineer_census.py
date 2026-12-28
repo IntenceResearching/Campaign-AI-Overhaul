@@ -3,7 +3,7 @@ import unittest
 from lupa import LuaRuntime
 from test_source_probes import ROOT
 
-MODULE = (ROOT / 'Coop_AI_Mod/lua/CoopEngineerCensus.lua').read_text()
+MODULE = (ROOT / 'Campaign_AI_Overhaul/lua/CoopEngineerCensus.lua').read_text()
 
 
 class EngineerCensusTests(unittest.TestCase):
@@ -145,10 +145,10 @@ class EngineerCensusTests(unittest.TestCase):
 
     def test_lobby_and_hook(self):
         lua = LuaRuntime()
-        lua.execute((ROOT / 'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        lua.execute((ROOT / 'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
         for key in ('CoopEngineerCensus', 'CoopAIDiagnostics', 'CoopAssistDiagnostics'):
             self.assertEqual(lua.execute("for _,v in ipairs(AIOpts) do if v.key==... then return v.default end end", key), 1)
-        hook = (ROOT / 'Coop_AI_Mod/hook/lua/aibrains/campaign-ai.lua').read_text()
+        hook = (ROOT / 'Campaign_AI_Overhaul/hook/lua/aibrains/campaign-ai.lua').read_text()
         self.assertIn('CoopCensus.Snapshot(self)', hook)
         self.assertIn('/lua/CoopEngineerCensus.lua', hook)
 

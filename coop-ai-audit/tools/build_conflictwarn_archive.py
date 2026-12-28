@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v37.zip'
 OUT = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v38.zip'
-SRC = ROOT / 'Coop_AI_Mod'
+SRC = ROOT / 'Campaign_AI_Overhaul'
 # Frozen release inputs: the live tree continues past v38 (v39 fixed the module
 # and rewrote the description), so the published v38 artifact stays reproducible.
 FIXTURES = ROOT / 'coop-ai-audit/tests/fixtures/releases/v38'

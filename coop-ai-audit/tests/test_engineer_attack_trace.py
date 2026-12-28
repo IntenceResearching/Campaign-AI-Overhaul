@@ -28,7 +28,7 @@ class EngineerAttackTraceTests(unittest.TestCase):
             ForkThread=function(fn,...) forks=forks+1; fn(...) end
             WaitTicks=function(t) waits=waits+1; now=now+t/10 end
         ''')
-        lua.execute((ROOT/'Coop_AI_Mod/lua/CoopAIDiagnostics.lua').read_text())
+        lua.execute((ROOT/'Campaign_AI_Overhaul/lua/CoopAIDiagnostics.lua').read_text())
         return lua
 
     def test_trace_disabled_no_fork_or_reads(self):
@@ -75,7 +75,7 @@ class EngineerAttackTraceTests(unittest.TestCase):
         with tempfile.NamedTemporaryFile(suffix='.lua') as f:
             f.write(old); f.flush()
             oldcheck="local f, err = loadfile(%r); if not f then error(err) end" % f.name
-            newcheck="local f, err = loadfile(%r); if not f then error(err) end" % str(ROOT/'Coop_AI_Mod/lua/CoopAIDiagnostics.lua')
+            newcheck="local f, err = loadfile(%r); if not f then error(err) end" % str(ROOT/'Campaign_AI_Overhaul/lua/CoopAIDiagnostics.lua')
             oldrun=subprocess.run([str(binary),'-e',oldcheck],capture_output=True,text=True)
             newrun=subprocess.run([str(binary),'-e',newcheck],capture_output=True,text=True)
         self.assertNotEqual(oldrun.returncode,0)
@@ -106,13 +106,13 @@ class EngineerAttackTraceTests(unittest.TestCase):
             dofile(%r)
             StartEngineerAttackTrace(b,p,'EngineerAttack',{'x','LandAssaultWithTransports'})
             assert(logs==25)
-        """ % str(ROOT/'Coop_AI_Mod/lua/CoopAIDiagnostics.lua')
+        """ % str(ROOT/'Campaign_AI_Overhaul/lua/CoopAIDiagnostics.lua')
         run=subprocess.run([str(binary),'-e',script],capture_output=True,text=True)
         self.assertEqual(run.returncode,0,run.stderr)
 
     def test_trace_option_default_off(self):
         lua=LuaRuntime()
-        lua.execute((ROOT/'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        lua.execute((ROOT/'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
         self.assertEqual(lua.execute("for _,v in ipairs(AIOpts) do if v.key=='CoopEngineerAttackTrace' then return v.default end end"),1)
 
 

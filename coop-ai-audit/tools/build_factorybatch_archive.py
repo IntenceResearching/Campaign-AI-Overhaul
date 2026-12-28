@@ -75,7 +75,7 @@ def build():
     # file must match the live tree it was cut from, except mod_info.lua, which the
     # release may rewrite (it does not here - v47 ships its own uid/version).
     for rel in TOUCHED + ADDED:
-        live = (ROOT / 'Coop_AI_Mod' / rel).read_bytes()
+        live = (ROOT / 'Campaign_AI_Overhaul' / rel).read_bytes()
         assert after[PREFIX + rel] == live, 'frozen copy is stale: ' + rel
 
     changed = sorted(n for n in after if n not in before or after[n] != before[n])

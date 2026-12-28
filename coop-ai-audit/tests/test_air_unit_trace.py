@@ -5,8 +5,8 @@ from lupa import LuaRuntime
 
 from test_source_probes import ROOT
 
-MODULE = (ROOT / 'Coop_AI_Mod/lua/CoopAirUnitTrace.lua').read_text()
-HOOK = ROOT / 'Coop_AI_Mod/hook/lua/aibrains/campaign-ai.lua'
+MODULE = (ROOT / 'Campaign_AI_Overhaul/lua/CoopAirUnitTrace.lua').read_text()
+HOOK = ROOT / 'Campaign_AI_Overhaul/hook/lua/aibrains/campaign-ai.lua'
 
 
 class AirUnitTraceTests(unittest.TestCase):
@@ -215,7 +215,7 @@ class AirTraceHooksTests(unittest.TestCase):
 
 class AirTraceOptionsTests(unittest.TestCase):
     def test_lobby_option_is_disabled_by_default(self):
-        text = (ROOT / 'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        text = (ROOT / 'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
         start = text.index("key = 'CoopAirUnitTrace'")
         block = text[start - 200:start + 400]
         self.assertIn('default = 1', block)

@@ -19,7 +19,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v36.zip'
 OUT = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v37.zip'
-SRC = ROOT / 'Coop_AI_Mod'
+SRC = ROOT / 'Campaign_AI_Overhaul'
 EXPECTED_BASE_SHA = '707a813bf6213185ade147aa6b002ea76bc69bf9e7c0da90217dfe68a9b69b1f'
 MOD_ROOT = 'Campaign_AI_Overhaul'
 

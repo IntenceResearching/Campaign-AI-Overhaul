@@ -10,9 +10,9 @@ from lupa import LuaRuntime
 
 from test_source_probes import ROOT
 
-MODULE = (ROOT / 'Coop_AI_Mod/lua/CoopProductionTrace.lua').read_text()
-HOOK = ROOT / 'Coop_AI_Mod/hook/lua/aibrains/campaign-ai.lua'
-OPTIONS = ROOT / 'Coop_AI_Mod/lua/AI/LobbyOptions/LobbyOptions.lua'
+MODULE = (ROOT / 'Campaign_AI_Overhaul/lua/CoopProductionTrace.lua').read_text()
+HOOK = ROOT / 'Campaign_AI_Overhaul/hook/lua/aibrains/campaign-ai.lua'
+OPTIONS = ROOT / 'Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua'
 
 
 class ProductionTraceTests(unittest.TestCase):

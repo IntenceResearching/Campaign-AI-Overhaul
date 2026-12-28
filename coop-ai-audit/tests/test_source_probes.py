@@ -6,7 +6,7 @@ import re
 import unittest
 from lupa import LuaRuntime, LuaError
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod/hook/lua'
+MOD = ROOT / 'Campaign_AI_Overhaul/hook/lua'
 
 
 def function_source(path, name, next_name):

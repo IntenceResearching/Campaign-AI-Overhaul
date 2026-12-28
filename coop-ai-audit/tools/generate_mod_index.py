@@ -5,7 +5,7 @@ import argparse, re, subprocess, difflib
 from collections import defaultdict
 
 ROOT=Path(__file__).resolve().parents[2]
-MOD=ROOT/'Coop_AI_Mod'
+MOD=ROOT/'Campaign_AI_Overhaul'
 BASE='https://github.com/IntenceResearching/PrivateStuff/blob/'
 FA='https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/'
 COMMIT='1fc26b0'

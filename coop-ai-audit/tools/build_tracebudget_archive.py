@@ -65,7 +65,7 @@ def build():
     # A release that ships a stale copy of the tree is the failure mode this gate
     # exists for.
     for rel in TOUCHED:
-        live = (ROOT / 'Coop_AI_Mod' / rel).read_bytes()
+        live = (ROOT / 'Campaign_AI_Overhaul' / rel).read_bytes()
         assert after[PREFIX + rel] == live, 'frozen copy is stale: ' + rel
 
     changed = sorted(n for n in after if n not in before or after[n] != before[n])

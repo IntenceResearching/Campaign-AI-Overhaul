@@ -14,7 +14,7 @@ import zipfile
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+MOD = ROOT / 'Campaign_AI_Overhaul'
 FIXTURE = json.loads((Path(__file__).parent / 'fixtures/faf-engineer-production.json').read_text())
 BRAIN = (MOD / 'hook/lua/aibrains/campaign-ai.lua').read_text()
 BASE = (MOD / 'hook/lua/AI/OpAI/BaseManager.lua').read_text()
