@@ -1,0 +1,26 @@
+# Файлы мода с заголовком «Gas Powered Games» (игровые файлы FAF, хукнутые модом)
+# Проверено 2026-12-28: grep -l 'Gas Powered Games' по *.lua шиппаемого мода, mod_info.lua исключён (в его описании упоминание, а не заголовок).
+# Всего: 23
+hook/lua/AI/OpAI/AirAttacks_EditorFunctions.lua
+hook/lua/AI/OpAI/AirScout_EditorFunctions.lua
+hook/lua/AI/OpAI/BaseManager.lua
+hook/lua/AI/OpAI/BaseManagerPlatoonThreads.lua
+hook/lua/AI/OpAI/BasicLandAttack_EditorFunctions.lua
+hook/lua/AI/OpAI/BomberEscort_EditorFunctions.lua
+hook/lua/AI/OpAI/EngineerAttack_save.lua
+hook/lua/AI/OpAI/HeavyLandAttack_EditorFunctions.lua
+hook/lua/AI/OpAI/LandAssault_EditorFunctions.lua
+hook/lua/AI/OpAI/NavalFleet_EditorFunctions.lua
+hook/lua/AI/OpAI/ReactiveAI.lua
+hook/lua/AI/OpAI/aiarchetype-balanced.lua
+hook/lua/AI/OpAI/lightairattack_EditorFunctions.lua
+hook/lua/BuildingTemplates.lua
+hook/lua/ScenarioPlatoonAI.lua
+hook/lua/SimPingGroup.lua
+hook/lua/editor/BaseManagerBuildConditions.lua
+hook/lua/editor/MiscBuildConditions.lua
+hook/lua/editor/OtherArmyUnitCountBuildConditions.lua
+hook/lua/editor/PlatoonCountBuildConditions.lua
+hook/lua/editor/UnitCountBuildConditions.lua
+hook/lua/platoontemplates.lua
+hook/lua/ui/game/objectives2.lua
