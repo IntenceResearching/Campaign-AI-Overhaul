@@ -513,7 +513,11 @@ function ConstructionStep(manager)
         examined = examined + 1
         if unit and Borrowable(manager, state, unit) and unit.Army == selection.leader.Army then
             local p, q = unit:GetPosition(), selection.leader:GetPosition()
-            local distance = (p[1] - q[1]) ^ 2 + (p[3] - q[3]) ^ 2
+            -- NOTE: '^' is XOR in the FAF LuaPlus engine (E-42), not power.
+            -- Use explicit multiplication for squared distance.
+            local dx = p[1] - q[1]
+            local dz = p[3] - q[3]
+            local distance = dx * dx + dz * dz
             if not selection.best or distance < selection.distance
                 or (distance == selection.distance and unit.EntityId < selection.best.EntityId) then
                 selection.best, selection.distance = unit, distance

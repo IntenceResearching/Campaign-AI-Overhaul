@@ -32,7 +32,7 @@ function EvaluatePlan( aiBrain )
     if not per then return 1 end
     if per == 'random' then
         return Random(1, 100)
-    elseif per != 'balanced' and per != 'hard' and per != '' then
+    elseif per ~= 'balanced' and per ~= 'hard' and per ~= '' then
         return 1
     elseif per == 'balanced' then
         return 150

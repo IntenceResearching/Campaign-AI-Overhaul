@@ -186,7 +186,7 @@ AIBrain = Class(CampaignAIBrain) {
         ScenarioInfo.BuilderTable[self.CurrentPlan] = ScenarioInfo.BuilderTable[self.CurrentPlan] or {Air = {}, Sea = {}, Land = {}, Gate = {}}
 		
 		-- Insert the builder into the corresponding type, 'Any' is a special case
-		if pltnTable.PlatoonType != 'Any' then
+		if pltnTable.PlatoonType ~= 'Any' then
 			-- Simple reference for easy access, and fewer table operations
 			local PlatoonTypeBuilderTable = self.PBM.Platoons[pltnTable.PlatoonType]
 			
