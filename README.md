@@ -13,13 +13,13 @@ This repository holds **two different things**, and they should not be confused:
 
 | Path | What it is |
 | --- | --- |
-| [`Coop_AI_Mod/`](Coop_AI_Mod) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
-| [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 43 test files. Not shipped with the mod |
-| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v43.zip`, byte-frozen, plus `Campaign_AI_Overhaul-*-test.zip` diagnostic builds that are never published (`Coop_AI_Mod-*-test.zip` are historic builds of the original mod, not this fork) |
+| [`Campaign_AI_Overhaul/`](Campaign_AI_Overhaul) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
+| [`campaign-ai-overhaul-audit/`](campaign-ai-overhaul-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 43 test files. Not shipped with the mod |
+| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v43.zip`, byte-frozen, plus `Campaign_AI_Overhaul-*-test.zip` diagnostic builds that are never published (`Campaign_AI_Overhaul-*-test.zip` are historic builds of the original mod, not this fork) |
 
-Start with [`coop-ai-audit/README.md`](coop-ai-audit/README.md) - it is the map of the audit
+Start with [`campaign-ai-overhaul-audit/README.md`](campaign-ai-overhaul-audit/README.md) - it is the map of the audit
 side. For the current build see
-[`coop-ai-audit/UIDPERRELEASE1.0-TEST.md`](coop-ai-audit/UIDPERRELEASE1.0-TEST.md) (v43:
+[`campaign-ai-overhaul-audit/UIDPERRELEASE1.0-TEST.md`](campaign-ai-overhaul-audit/UIDPERRELEASE1.0-TEST.md) (v43:
 the vault needs a fresh UID per upload, so `uid = "campaign_ai_overhaul_43"`, `version = 43`,
 while the code matches the mod by UID prefix and needs no edit per release).
 
@@ -37,7 +37,7 @@ while the code matches the mod by UID prefix and needs no edit per release).
 - Original mod and most of the design: Dhomie42 (Grandpa Sawyer).
 - Fork development: power526 (Discord) / MacJoystick (FAF).
 - The fork's own code is MIT licensed, see [`LICENSE`](LICENSE) (identical to
-  [`Coop_AI_Mod/LICENSE`](Coop_AI_Mod/LICENSE)): one licence text with two copyright
+  [`Campaign_AI_Overhaul/LICENSE`](Campaign_AI_Overhaul/LICENSE)): one licence text with two copyright
   holders - Dhomie (2023, original mod) and Editor+ (2026, fork changes).
   The game files the mod hooks are **not** relicensed: 23 of them keep their original
   "Gas Powered Games, Inc. All rights reserved." headers.

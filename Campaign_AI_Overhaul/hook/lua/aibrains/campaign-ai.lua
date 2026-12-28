@@ -828,7 +828,7 @@ AIBrain = Class(CampaignAIBrain) {
         -- which PBMFormPlatoons flips to 1 before CanFormPlatoon. The result is a
         -- row with min=1, max=0 that can never be satisfied, which is exactly the
         -- can_form=false loop seen in game 28243021 (see
-        -- coop-ai-audit/evidence/overlord-air-28243021.md). Upstream FAF
+        -- campaign-ai-overhaul-audit/evidence/overlord-air-28243021.md). Upstream FAF
         -- f643861 already walks backwards here; this fork did not.
         local squadCount = TableGetn(retTemplate)
         if squadCount >= 3 then
