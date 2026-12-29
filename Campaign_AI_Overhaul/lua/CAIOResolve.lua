@@ -6,9 +6,8 @@
 -- Easy/Medium/Hard/Ultrahard write fixed values into ScenarioInfo.Options for:
 --   CoopEngineerMinimum, CoopFactoryEngineerAssist,
 --   CoopStructureAutoUpgrade, CoopFactoryAutoUpgrade, CoopAttackPressure.
--- Hard and Ultrahard additionally enable revenge platoons for enemy AI armies.
--- The revenge limit (per destroyed platoon) comes from the preset, or from the
--- separate CoopRevengeCount option when it is set to a value other than 'By difficulty'.
+-- Hard and Ultrahard additionally arm extra aggressive attack batches for
+-- enemy AI armies (one batch per full loss; Ultrahard doubles that).
 --
 -- Apply() is idempotent and never yields, so every read site can call it.
 
@@ -20,7 +19,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 1,
         CoopFactoryAutoUpgrade = 1,
         CoopAttackPressure = 1,
-        RevengeLimit = 0,
+        Boost = 1,
     },
     -- key 3: Medium
     [3] = {
@@ -29,7 +28,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 1,
         CoopAttackPressure = 1,
-        RevengeLimit = 1,
+        Boost = 1,
     },
     -- key 4: Hard
     [4] = {
@@ -38,7 +37,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 2,
         CoopAttackPressure = 3,
-        RevengeLimit = 2,
+        Boost = 1,
     },
     -- key 5: Ultrahard
     [5] = {
@@ -47,7 +46,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 2,
         CoopAttackPressure = 3,
-        RevengeLimit = 3,
+        Boost = 2,
     },
 }
 
@@ -75,10 +74,10 @@ function DebugEnabled(toggle)
     return toggle == 2 and LogLevel() == 3
 end
 
--- Returns the revenge limit per destroyed platoon (0..10).
-function RevengeLimit()
+-- Returns the aggression multiplier for extra attack batches (1 or 2).
+function Boost()
     Apply()
-    return tonumber(ScenarioInfo and ScenarioInfo.CoopRevengeLimit) or 0
+    return tonumber(ScenarioInfo and ScenarioInfo.CoopAttackPressureBoost) or 1
 end
 
 function Apply()
@@ -88,22 +87,13 @@ function Apply()
     local options = ScenarioInfo.Options
     local preset = tonumber(options.CAIODifficulty)
     local values = preset and PRESETS[preset]
-    if values then
-        options.CoopEngineerMinimum = values.CoopEngineerMinimum
-        options.CoopFactoryEngineerAssist = values.CoopFactoryEngineerAssist
-        options.CoopStructureAutoUpgrade = values.CoopStructureAutoUpgrade
-        options.CoopFactoryAutoUpgrade = values.CoopFactoryAutoUpgrade
-        options.CoopAttackPressure = values.CoopAttackPressure
-    end
-    -- Revenge limit: explicit CoopRevengeCount (keys 2..12 = 0..10) wins; key 1 = by difficulty.
-    local explicit = tonumber(options.CoopRevengeCount)
-    if explicit and explicit >= 2 and explicit <= 12 then
-        ScenarioInfo.CoopRevengeLimit = explicit - 2
-    elseif values then
-        ScenarioInfo.CoopRevengeLimit = values.RevengeLimit
-    else
-        ScenarioInfo.CoopRevengeLimit = 0
-    end
+    if not values then return end
+    options.CoopEngineerMinimum = values.CoopEngineerMinimum
+    options.CoopFactoryEngineerAssist = values.CoopFactoryEngineerAssist
+    options.CoopStructureAutoUpgrade = values.CoopStructureAutoUpgrade
+    options.CoopFactoryAutoUpgrade = values.CoopFactoryAutoUpgrade
+    options.CoopAttackPressure = values.CoopAttackPressure
+    ScenarioInfo.CoopAttackPressureBoost = values.Boost
 end
 
 return {
@@ -111,6 +101,6 @@ return {
     EventsEnabled = EventsEnabled,
     FullEnabled = FullEnabled,
     DebugEnabled = DebugEnabled,
-    RevengeLimit = RevengeLimit,
+    Boost = Boost,
     Apply = Apply,
 }

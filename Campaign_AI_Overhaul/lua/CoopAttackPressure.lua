@@ -299,18 +299,22 @@ function BatchFormed(brain, token, platoon)
         .. ' actual_units=' .. actualUnits .. ' queued_batches_remaining=' .. table.getn(state.jobs))
 end
 
--- A confirmed full loss now records the revenge trigger. Extra AM batches are
--- retired (state.jobs stays empty, so ChildBuildAllowed/PrepareBatch stay stock).
--- Revenge platoon dispatch is not wired yet: it needs an in-game check first.
 local function CreditFullLoss(brain, name, platoon, count, sample)
     local state = State(brain, name)
+    state.armed = true
     state.lossSerial = state.lossSerial + 1
     local resolve = ResolveModule()
-    local limit = resolve and resolve.RevengeLimit() or 0
+    local boost = resolve and resolve.Boost() or 1
+    if boost < 1 then boost = 1 end
+    local normalId = tostring(state.lossSerial) .. ':normal'
+    table.insert(state.jobs, {id = normalId, kind = 'normal'})
+    for i = 1, boost do
+        table.insert(state.jobs, {id = tostring(state.lossSerial) .. ':bonus' .. tostring(i), kind = 'bonus'})
+    end
     Log(brain, 'sampled_full_cohort_loss', 'master=' .. name .. ' platoon=' .. tostring(platoon)
         .. ' tracked=' .. count .. ' samples=' .. sample .. ' no_observed_roster_change=true'
-        .. ' loss_serial=' .. state.lossSerial .. ' revenge_limit=' .. limit
-        .. ' revenge_dispatch=pending')
+        .. ' queued_batches=' .. table.getn(state.jobs) .. ' loss_serial=' .. state.lossSerial
+        .. ' boost=' .. tostring(boost))
 end
 
 local function Observe(brain, platoon, name, key, location)
