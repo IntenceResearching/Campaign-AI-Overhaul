@@ -80,54 +80,51 @@ local function BaseActive(brain, location)
 end
 
 
--- Revenge groundwork (additive, no dispatch): records a platoon's composition at
--- formation and logs the revenge limit at confirmed loss. Errors are contained.
-local function RevengePolicy()
-    for _, mod in pairs(__active_mods or {}) do
-        if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
-            local ok, module = pcall(import, mod.location .. '/lua/CoopRevengePolicy.lua')
-            if ok and type(module) == 'table' then return module end
-            return nil
-        end
+-- Revenge: the bonus batch of the same queue. Per confirmed full loss the queue
+-- gets up to RevengeLimitForPreset() revenge jobs (kind 'revenge') with the last
+-- known position as target. Formed revenge batches get AttackFormation and an
+-- attack-move to that point; normal batches keep the stock AM plan.
+REVENGE_GLOBAL_CAP = 100
+local REVENGE_PRESET_LIMIT = { [4] = 2, [5] = 3 }
+
+function RevengeLimitForPreset()
+    local preset = tonumber(ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CAIODifficulty)
+    return REVENGE_PRESET_LIMIT[preset] or 0
+end
+
+function RevengeThread(target)
+    return function(platoon)
+        platoon:AggressiveMoveToLocation(target)
     end
-    return nil
 end
 
-local REVENGE_PRESET_LIMIT = { [2] = 0, [3] = 1, [4] = 2, [5] = 3 }
-
-local function RecordRevengeComposition(platoon)
-    pcall(function()
-        local policy = RevengePolicy()
-        if not policy then return end
-        local list = {}
-        for _, unit in pairs(platoon:GetPlatoonUnits()) do
-            local okId, bp = pcall(function() return unit.UnitId end)
-            if okId and type(bp) == 'string' then table.insert(list, {bp = bp, count = 1}) end
-        end
-        ScenarioInfo.CoopRevengeRecords = ScenarioInfo.CoopRevengeRecords or {}
-        ScenarioInfo.CoopRevengeRecords[platoon] = {score = policy.RecordComposition(list)}
-    end)
+local function RevengeQueued(armyIndex)
+    ScenarioInfo.CoopRevengeQueued = ScenarioInfo.CoopRevengeQueued or {}
+    return ScenarioInfo.CoopRevengeQueued[armyIndex] or 0
 end
 
-local function LogRevengeLimit(brain, name, platoon)
-    pcall(function()
-        local policy = RevengePolicy()
-        if not policy then return end
-        local preset = tonumber(ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CAIODifficulty)
-        local limit = REVENGE_PRESET_LIMIT[preset] or 0
-        local record = ScenarioInfo.CoopRevengeRecords and ScenarioInfo.CoopRevengeRecords[platoon]
-        local total, types = 0, 0
-        if record and record.score then
-            for _, n in pairs(record.score) do
-                total = total + n
-                types = types + 1
-            end
+local function RevengeSent(armyIndex)
+    ScenarioInfo.CoopRevengeSent = ScenarioInfo.CoopRevengeSent or {}
+    return ScenarioInfo.CoopRevengeSent[armyIndex] or 0
+end
+
+-- Returns the number of revenge jobs added and a reason when none/fewer were added.
+function EnqueueRevenge(brain, state, lossSerial, lastPos)
+    local limit = RevengeLimitForPreset()
+    if limit <= 0 then return 0, 'limit_zero' end
+    if not lastPos then return 0, 'no_target_point' end
+    local armyIndex = brain:GetArmyIndex()
+    local added = 0
+    for i = 1, limit do
+        if RevengeSent(armyIndex) + RevengeQueued(armyIndex) >= REVENGE_GLOBAL_CAP then
+            return added, 'global_cap'
         end
-        local check = record and policy.CompositionCheck(record.score) or nil
-        Log(brain, 'revenge_plan', 'master=' .. name .. ' platoon=' .. tostring(platoon)
-            .. ' limit=' .. limit .. ' composition_units=' .. total .. ' types=' .. types
-            .. ' composition_ok=' .. tostring(check and check.ok) .. ' dispatch=none')
-    end)
+        table.insert(state.jobs, {id = tostring(lossSerial) .. ':revenge' .. tostring(i),
+            kind = 'revenge', target = lastPos})
+        ScenarioInfo.CoopRevengeQueued[armyIndex] = RevengeQueued(armyIndex) + 1
+        added = added + 1
+    end
+    return added, 'ok'
 end
 
 local function State(brain, name)
@@ -311,6 +308,7 @@ function PrepareBatch(brain, name, children, base)
         serial = state.batchSerial,
         kind = job and job.kind or 'stock',
         jobId = job and job.id or nil,
+        target = job and job.target or nil,
         selectedUnits = selectedUnits,
     }
     Log(brain, 'batch_selected', 'master=' .. name .. ' kind=' .. token.kind
@@ -325,10 +323,15 @@ function BatchFormed(brain, token, platoon)
     local state = ScenarioInfo.CoopAttackPressureState
         and ScenarioInfo.CoopAttackPressureState[token.key]
     if not state or token.serial ~= state.batchSerial then return end
-    if token.kind == 'normal' or token.kind == 'bonus' then
+    if token.kind == 'normal' or token.kind == 'bonus' or token.kind == 'revenge' then
         local job = state.jobs[1]
         if not job or job.id ~= token.jobId or job.kind ~= token.kind then return end
         table.remove(state.jobs, 1)
+        if token.kind == 'revenge' then
+            local armyIndex = brain:GetArmyIndex()
+            ScenarioInfo.CoopRevengeQueued[armyIndex] = math.max(0, RevengeQueued(armyIndex) - 1)
+            ScenarioInfo.CoopRevengeSent[armyIndex] = RevengeSent(armyIndex) + 1
+        end
     elseif token.kind ~= 'stock' then
         return
     end
@@ -350,23 +353,17 @@ function BatchFormed(brain, token, platoon)
         .. ' actual_units=' .. actualUnits .. ' queued_batches_remaining=' .. table.getn(state.jobs))
 end
 
-local function CreditFullLoss(brain, name, platoon, count, sample)
+local function CreditFullLoss(brain, name, platoon, count, sample, lastPos)
     local state = State(brain, name)
     state.armed = true
     state.lossSerial = state.lossSerial + 1
-    local resolve = ResolveModule()
-    local boost = resolve and resolve.Boost() or 1
-    if boost < 1 then boost = 1 end
     local normalId = tostring(state.lossSerial) .. ':normal'
     table.insert(state.jobs, {id = normalId, kind = 'normal'})
-    for i = 1, boost do
-        table.insert(state.jobs, {id = tostring(state.lossSerial) .. ':bonus' .. tostring(i), kind = 'bonus'})
-    end
+    local added, reason = EnqueueRevenge(brain, state, state.lossSerial, lastPos)
     Log(brain, 'sampled_full_cohort_loss', 'master=' .. name .. ' platoon=' .. tostring(platoon)
         .. ' tracked=' .. count .. ' samples=' .. sample .. ' no_observed_roster_change=true'
         .. ' queued_batches=' .. table.getn(state.jobs) .. ' loss_serial=' .. state.lossSerial
-        .. ' boost=' .. tostring(boost))
-    LogRevengeLimit(brain, name, platoon)
+        .. ' revenge_added=' .. added .. ' revenge_reason=' .. reason)
 end
 
 local function Observe(brain, platoon, name, key, location)
@@ -375,6 +372,7 @@ local function Observe(brain, platoon, name, key, location)
     local sample = 0
     local sawAlive = false
     local reason
+    local lastPos
     while EnabledFor(brain) do
         sample = sample + 1
         if not location or not BaseActive(brain, location) then reason = 'base_inactive_or_phase_closed'; break end
@@ -406,12 +404,15 @@ local function Observe(brain, platoon, name, key, location)
                 break
             end
             data.dead = isDead == true
-            if data.dead then dead = dead + 1 end
+            if data.dead then dead = dead + 1 else
+                local posOK, pos = pcall(function() return unit:GetPosition() end)
+                if posOK and type(pos) == 'table' then lastPos = pos end
+            end
         end
         if reason then break end
         if dead == count then
             if sawAlive then
-                CreditFullLoss(brain, name, platoon, count, sample)
+                CreditFullLoss(brain, name, platoon, count, sample, lastPos)
                 return
             end
             reason = 'never_observed_alive'
@@ -448,7 +449,6 @@ function Start(brain, platoon, name)
     active[key] = true
     Log(brain, 'cohort_watch_start', 'master=' .. name .. ' platoon=' .. tostring(platoon)
         .. ' sampling_ticks=' .. SAMPLE_TICKS .. ' max_members=' .. MAX_MEMBERS)
-    RecordRevengeComposition(platoon)
     ForkThread(ObserveSafe, brain, platoon, name, key, location)
     return true
 end
