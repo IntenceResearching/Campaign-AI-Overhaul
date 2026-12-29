@@ -448,6 +448,13 @@ end
 
 -- Admission only: count existing guards plus the shared generic-assist pending
 -- registry. Fail closed for unusually large registries rather than scan forever.
+-- A helper may keep working on a dead leader's project only while that project
+-- still stands on the helper's army and is unfinished. Otherwise it goes home.
+local function InheritableProject(project, army)
+    return (project and not project.Dead and project.Army == army
+        and project.GetFractionComplete and project:GetFractionComplete() < 1) or false
+end
+
 -- At most two total observed guards/pending entries are admitted by bonus loans.
 local function ProjectRoom(manager, leader)
     local guards = leader:GetGuards() or {}
@@ -494,6 +501,7 @@ function ConstructionStep(manager)
     local state = State(manager)
     if not LoanEnabled() or not Operating(manager) then state.selection = nil; return 0 end
     local selection = state.selection
+    if selection and selection.leader.Dead then state.selection = nil; selection = nil end
     if not selection then
         local leaders = manager.ConstructionEngineers or {}
         state.leaderCursor = (state.leaderCursor or 0) + 1
@@ -519,7 +527,8 @@ function ConstructionStep(manager)
             local dz = p[3] - q[3]
             local distance = dx * dx + dz * dz
             if not selection.best or distance < selection.distance
-                or (distance == selection.distance and unit.EntityId < selection.best.EntityId) then
+                or (distance == selection.distance
+                    and (tonumber(unit.EntityId) or 0) < (tonumber(selection.best.EntityId) or 0)) then
                 selection.best, selection.distance = unit, distance
             end
         end
@@ -603,15 +612,24 @@ function MaintainAssistant(brain, platoon, unit, baseName, techLevel)
     end
     unit.CoopBonusWaiting = nil
     local loan = state.loans[unit]
-    if loan and (not LoanEnabled() or not ValidProject(manager, loan.leader, loan.project, unit.Army)) then
-        ReleaseLoan(manager, unit, 'project_ended')
-        loan = nil
+    if loan then
+        if LoanEnabled() and loan.leader and not loan.leader.Dead then
+            if not ValidProject(manager, loan.leader, loan.project, unit.Army) then
+                ReleaseLoan(manager, unit, 'project_ended'); loan = nil
+            end
+        elseif LoanEnabled() and InheritableProject(loan.project, unit.Army) then
+            -- The leader died while its project still stands: continue that order.
+            loan.inherited = true
+        else
+            ReleaseLoan(manager, unit, (loan.leader and loan.leader.Dead) and 'leader_dead' or 'project_ended')
+            loan = nil
+        end
     end
     if loan and AvailableAtHome(state, home) == 0 then
         ReleaseLoan(manager, unit, 'factory_minimum')
         loan = nil
     end
-    local target = loan and loan.leader or home
+    local target = loan and (loan.inherited and loan.project or loan.leader) or home
     if loan then
         -- Keep an in-flight reservation alive until GetGuards observes it.
         manager.CoopConstructionAssistReservations = manager.CoopConstructionAssistReservations or {}
@@ -641,7 +659,7 @@ local function AssistantThread(platoon)
     local data = platoon.PlatoonData or {}
     local baseName, techLevel = data.CoopBonusFactoryBaseName, tonumber(data.CoopBonusFactoryTech)
     if not unit or not techLevel then return end
-    WaitTicks(1 + math.mod(unit.EntityId, AssistantCheckTicks))
+    WaitTicks(1 + math.mod(tonumber(unit.EntityId) or 0, AssistantCheckTicks))
     local errors = 0
     while true do
         local ok, running = pcall(MaintainAssistant, brain, platoon, unit, baseName, techLevel)
