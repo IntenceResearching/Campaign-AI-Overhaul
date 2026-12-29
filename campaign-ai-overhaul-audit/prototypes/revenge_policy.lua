@@ -50,6 +50,27 @@ function RevengeOrder(score)
     return order
 end
 
+
+-- Soft check (advisory only, does not change the score): at most 4 unit types,
+-- and counts that are even or pair up symmetrically with another count.
+-- Returns { types = n, ok = bool, oddBps = { bp... } }.
+function CompositionCheck(score)
+    local types, odd = 0, {}
+    local counts = {}
+    for bp, n in pairs(score or {}) do
+        if n > 0 then
+            types = types + 1
+            table.insert(counts, n)
+            if math.floor(n / 2) * 2 ~= n then table.insert(odd, bp) end
+        end
+    end
+    table.sort(odd)
+    local oddCount = 0
+    for _ in pairs(odd) do oddCount = oddCount + 1 end
+    local ok = types <= 4 and oddCount == 0
+    return { types = types, ok = ok, oddBps = odd }
+end
+
 local function Dist2(a, b)
     local dx, dz = a[1] - b[1], a[3] - b[3]
     return dx * dx + dz * dz
@@ -69,7 +90,7 @@ local function Nearest(origin, list, radius)
 end
 
 -- Target priority (user decision 2026-12-29):
---   1. nearest confirmed point of the player's platoon (no radius)
+--   1. nearest confirmed point where a MOD platoon's destruction was confirmed (no radius)
 --   2. player structure within radius
 --   3. player unit within radius
 --   4. player commander (BMK)

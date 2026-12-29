@@ -73,6 +73,14 @@ class RevengePolicyTests(unittest.TestCase):
         ''')
         self.assertEqual(lua.eval("PickTarget({0,0,0}, 30, {far, near}, {}, {}, nil).name"), 'near')
 
+    def test_composition_check_is_advisory(self):
+        lua = runtime()
+        self.assertTrue(lua.eval("CompositionCheck({uel0201=8, uel0103=8}).ok"))
+        self.assertFalse(lua.eval("CompositionCheck({a=5}).ok"))          # odd count
+        self.assertEqual(lua.eval("CompositionCheck({a=5}).oddBps[1]"), 'a')
+        self.assertFalse(lua.eval("CompositionCheck({a=2,b=2,c=2,d=2,e=2}).ok"))  # 5 types
+        self.assertEqual(lua.eval("CompositionCheck({a=5}).types"), 1)
+
     def test_composition_score_and_order(self):
         lua = runtime()
         lua.execute('''
