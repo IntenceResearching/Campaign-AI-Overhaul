@@ -143,6 +143,33 @@ function RevengeMix(score)
     return { counts = counts, sequence = sequence, types = k, odd = odd, overMax = k > 4 }
 end
 
+-- Full plan for one revenge platoon (pure; nothing is spawned here).
+-- record: destroyed platoon record { fullyDestroyed, combatDeath, spawned, score, pos, ... }
+-- confirmedPoints: list of {pos} where a MOD platoon's destruction was confirmed.
+-- Returns plan table, or nil and a reason string.
+-- Plan: attack-move (AggressiveMoveToLocation) in AttackFormation (wide front),
+-- target from PickTarget, units from RevengeMix(record.score).
+REVENGE_FORMATION = 'AttackFormation'
+
+function RevengePlan(record, difficulty, custom, confirmedPoints, playerStructures, playerUnits, playerCommander, radius)
+    local limit = RevengeLimit(difficulty, custom)
+    if limit <= 0 then return nil, 'limit_zero' end
+    if not RevengeEligible(record, limit) then return nil, 'not_eligible' end
+    local origin = record.pos
+    if not origin then return nil, 'no_origin' end
+    local target, kind = PickTarget(origin, radius, confirmedPoints, playerStructures, playerUnits, playerCommander)
+    if not target then return nil, 'no_target' end
+    local mix = RevengeMix(record.score)
+    if mix.types == 0 then return nil, 'empty_composition' end
+    return {
+        formation = REVENGE_FORMATION,
+        order = 'AttackMove',
+        target = target.pos,
+        targetKind = kind,
+        mix = mix,
+    }
+end
+
 local function Dist2(a, b)
     local dx, dz = a[1] - b[1], a[3] - b[3]
     return dx * dx + dz * dz

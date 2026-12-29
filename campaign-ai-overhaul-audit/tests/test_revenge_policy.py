@@ -112,6 +112,35 @@ class RevengePolicyTests(unittest.TestCase):
         seq = [lua.eval(f"m.sequence[{i}]") for i in range(1, 9)]
         self.assertEqual(seq, ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'])
 
+    def test_plan_is_attack_move_in_attack_formation(self):
+        lua = runtime()
+        lua.execute('''
+            rec = {fullyDestroyed=true, combatDeath=true, spawned=0, pos={0,0,0},
+                   score={uel0201=4, uel0103=4}}
+            conf = {{pos={100,0,0}}}
+            plan = RevengePlan(rec, 'Hard', nil, conf, {}, {}, nil, 30)
+        ''')
+        self.assertEqual(lua.eval("plan.formation"), 'AttackFormation')
+        self.assertEqual(lua.eval("plan.order"), 'AttackMove')
+        self.assertEqual(lua.eval("plan.targetKind"), 'confirmed')
+        self.assertEqual(lua.eval("plan.target[1]"), 100)
+        self.assertEqual(lua.eval("#plan.mix.sequence"), 8)
+
+    def test_plan_refuses_with_reasons(self):
+        lua = runtime()
+        lua.execute('''
+            ok = {fullyDestroyed=true, combatDeath=true, spawned=0, pos={0,0,0}, score={a=2}}
+            spent = {fullyDestroyed=true, combatDeath=true, spawned=2, pos={0,0,0}, score={a=2}}
+            nopos = {fullyDestroyed=true, combatDeath=true, spawned=0, score={a=2}}
+            notwhole = {fullyDestroyed=false, combatDeath=true, spawned=0, pos={0,0,0}, score={a=2}}
+        ''')
+        self.assertEqual(lua.eval("select(2, RevengePlan(ok, 'Easy', nil, {}, {}, {}, nil, 30))"), 'limit_zero')
+        self.assertEqual(lua.eval("select(2, RevengePlan(spent, 'Hard', nil, {}, {}, {}, nil, 30))"), 'not_eligible')
+        self.assertEqual(lua.eval("select(2, RevengePlan(nopos, 'Hard', nil, {}, {}, {}, nil, 30))"), 'no_origin')
+        self.assertEqual(lua.eval("select(2, RevengePlan(notwhole, 'Hard', nil, {}, {}, {}, nil, 30))"), 'not_eligible')
+        self.assertEqual(lua.eval("select(2, RevengePlan(ok, 'Hard', nil, {}, {}, {}, nil, 30))"), 'no_target')
+        self.assertEqual(lua.eval("RevengePlan(ok, 'Hard', nil, {}, {}, {}, {pos={5,0,0}}, 30).targetKind"), 'commander')
+
     def test_composition_score_and_order(self):
         lua = runtime()
         lua.execute('''
