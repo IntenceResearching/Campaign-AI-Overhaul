@@ -71,11 +71,13 @@ function CompositionCheck(score)
     return { types = types, ok = ok, oddBps = odd }
 end
 
--- Variant (б) + interleaving (user decision 2026-12-29).
--- Keeps the original total size N, uses at most 4 types (the 4 largest by count),
--- splits N into pairs so counts are even, and orders units alternating by type.
--- If N is odd, the first type gets one extra unit and odd=true is reported.
--- Returns { counts = {bp->n}, sequence = { bp, bp, ... }, types = k, odd = bool }.
+-- Variant (б) + interleaving, soft type limit (user decision 2026-12-29).
+-- Keeps every original type (no truncation): the preferred maximum of 4 is soft,
+-- so 5 types stay 5 types. Keeps the original total size N. Splits N into pairs
+-- so counts are even. A type that would get 0 gets 1 unit (odd=true) so it is not lost;
+-- if the sum then exceeds N, units are taken back from the largest counts (odd=true).
+-- Orders units alternating by type.
+-- Returns { counts = {bp->n}, sequence = { bp, ... }, types = k, odd = bool, overMax = bool }.
 function RevengeMix(score)
     local list, total = {}, 0
     for bp, n in pairs(score or {}) do
@@ -88,28 +90,46 @@ function RevengeMix(score)
         if a.n ~= b.n then return a.n > b.n end
         return a.bp < b.bp
     end)
-    local n = 0
-    for _ in pairs(list) do n = n + 1 end
-    local k = math.min(4, n)
-    local counts, types = {}, {}
-    if k == 0 then return { counts = counts, sequence = {}, types = 0, odd = false } end
+    local k = 0
+    for _ in pairs(list) do k = k + 1 end
+    local counts, types, sequence = {}, {}, {}
+    if k == 0 then return { counts = counts, sequence = sequence, types = 0, odd = false, overMax = false } end
+    if k > total then k = total end            -- cannot have more types than units
     for i = 1, k do types[i] = list[i].bp end
 
     local pairs_ = math.floor(total / 2)
     local odd = (total - pairs_ * 2) == 1
     local base = math.floor(pairs_ / k)
     local rest = pairs_ - base * k
+    local sum = 0
     for i = 1, k do
         local p2 = base
         if i <= rest then p2 = p2 + 1 end
         counts[types[i]] = p2 * 2
+        if p2 == 0 then                        -- keep the type: one unit, odd
+            counts[types[i]] = 1
+            odd = true
+        end
+        sum = sum + counts[types[i]]
     end
-    if odd then counts[types[1]] = counts[types[1]] + 1 end
+    if odd and (total - pairs_ * 2) == 1 then  -- odd total: extra unit to the first type
+        counts[types[1]] = counts[types[1]] + 1
+        sum = sum + 1
+    end
+    while sum > total do                       -- take back from the largest counts
+        local big = types[1]
+        for i = 2, k do
+            if counts[types[i]] > counts[big] then big = types[i] end
+        end
+        counts[big] = counts[big] - 1
+        sum = sum - 1
+        odd = true
+    end
 
     -- interleave: round-robin over the types while they still have units left
-    local left, sequence = {}, {}
+    local left = {}
     for i = 1, k do left[i] = counts[types[i]] end
-    local remaining = total
+    local remaining = sum
     local idx = 1
     while remaining > 0 do
         if left[idx] > 0 then
@@ -120,7 +140,7 @@ function RevengeMix(score)
         idx = idx + 1
         if idx > k then idx = 1 end
     end
-    return { counts = counts, sequence = sequence, types = k, odd = odd }
+    return { counts = counts, sequence = sequence, types = k, odd = odd, overMax = k > 4 }
 end
 
 local function Dist2(a, b)

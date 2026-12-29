@@ -92,8 +92,19 @@ class RevengePolicyTests(unittest.TestCase):
         self.assertEqual(lua.eval("m2.counts.b"), 8)
         self.assertFalse(lua.eval("m2.odd"))
         lua.execute("m3 = RevengeMix({a=3, b=3, c=3, d=3, e=3, f=3})")
-        self.assertLessEqual(lua.eval("m3.types"), 4)
+        self.assertEqual(lua.eval("m3.types"), 6)
+        self.assertTrue(lua.eval("m3.overMax"))
         self.assertEqual(lua.eval("#m3.sequence"), 18)
+
+    def test_mix_soft_limit_keeps_all_types(self):
+        lua = runtime()
+        lua.execute("m = RevengeMix({a=1, b=1, c=1, d=1, e=1})")  # 5 types, 5 units
+        self.assertEqual(lua.eval("m.types"), 5)
+        self.assertEqual(lua.eval("#m.sequence"), 5)
+        for bp in 'abcde':
+            self.assertGreaterEqual(lua.eval(f"m.counts.{bp}"), 1)
+        self.assertTrue(lua.eval("m.overMax"))
+        self.assertFalse(lua.eval("RevengeMix({a=8,b=8}).overMax"))
 
     def test_mix_interleaves_types(self):
         lua = runtime()
