@@ -141,6 +141,20 @@ class RevengePolicyTests(unittest.TestCase):
         self.assertEqual(lua.eval("select(2, RevengePlan(ok, 'Hard', nil, {}, {}, {}, nil, 30))"), 'no_target')
         self.assertEqual(lua.eval("RevengePlan(ok, 'Hard', nil, {}, {}, {}, {pos={5,0,0}}, 30).targetKind"), 'commander')
 
+    def test_global_cap_is_100_per_army(self):
+        lua = runtime()
+        self.assertTrue(lua.eval("RevengeGlobalAllowed(0)"))
+        self.assertTrue(lua.eval("RevengeGlobalAllowed(99)"))
+        self.assertFalse(lua.eval("RevengeGlobalAllowed(100)"))
+        self.assertFalse(lua.eval("RevengeGlobalAllowed(250)"))
+        self.assertEqual(lua.eval("REVENGE_GLOBAL_CAP"), 100)
+        lua.execute('''
+            ok = {fullyDestroyed=true, combatDeath=true, spawned=0, pos={0,0,0}, score={a=2}}
+            conf = {{pos={50,0,0}}}
+        ''')
+        self.assertEqual(lua.eval("select(2, RevengePlan(ok, 'Hard', nil, conf, {}, {}, nil, 30, 100))"), 'global_cap')
+        self.assertEqual(lua.eval("RevengePlan(ok, 'Hard', nil, conf, {}, {}, nil, 30, 99).formation"), 'AttackFormation')
+
     def test_composition_score_and_order(self):
         lua = runtime()
         lua.execute('''

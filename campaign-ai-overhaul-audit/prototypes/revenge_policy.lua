@@ -145,15 +145,26 @@ end
 
 -- Full plan for one revenge platoon (pure; nothing is spawned here).
 -- record: destroyed platoon record { fullyDestroyed, combatDeath, spawned, score, pos, ... }
+-- pos = where the revenge platoon FORMS (the factory that builds it), not the death point.
+-- sentTotal: revenge platoons already sent by this army on the whole map (cap 100).
 -- confirmedPoints: list of {pos} where a MOD platoon's destruction was confirmed.
 -- Returns plan table, or nil and a reason string.
 -- Plan: attack-move (AggressiveMoveToLocation) in AttackFormation (wide front),
 -- target from PickTarget, units from RevengeMix(record.score).
 REVENGE_FORMATION = 'AttackFormation'
 
-function RevengePlan(record, difficulty, custom, confirmedPoints, playerStructures, playerUnits, playerCommander, radius)
+-- Global cap per AI army for the whole map (user decision 2026-12-29).
+REVENGE_GLOBAL_CAP = 100
+
+-- True while the army has sent fewer than the global cap.
+function RevengeGlobalAllowed(sentTotal)
+    return (tonumber(sentTotal) or 0) < REVENGE_GLOBAL_CAP
+end
+
+function RevengePlan(record, difficulty, custom, confirmedPoints, playerStructures, playerUnits, playerCommander, radius, sentTotal)
     local limit = RevengeLimit(difficulty, custom)
     if limit <= 0 then return nil, 'limit_zero' end
+    if not RevengeGlobalAllowed(sentTotal) then return nil, 'global_cap' end
     if not RevengeEligible(record, limit) then return nil, 'not_eligible' end
     local origin = record.pos
     if not origin then return nil, 'no_origin' end
