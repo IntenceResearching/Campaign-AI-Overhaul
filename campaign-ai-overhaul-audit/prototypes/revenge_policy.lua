@@ -145,7 +145,7 @@ end
 
 -- Full plan for one revenge platoon (pure; nothing is spawned here).
 -- record: destroyed platoon record { fullyDestroyed, combatDeath, spawned, score, pos, ... }
--- pos = where the revenge platoon FORMS (the factory that builds it), not the death point.
+-- pos = rally point of the factory that builds the revenge platoon, not the death point.
 -- sentTotal: revenge platoons already sent by this army on the whole map (cap 100).
 -- confirmedPoints: list of {pos} where a MOD platoon's destruction was confirmed.
 -- Returns plan table, or nil and a reason string.
