@@ -155,6 +155,28 @@ class RevengePolicyTests(unittest.TestCase):
         self.assertEqual(lua.eval("select(2, RevengePlan(ok, 'Hard', nil, conf, {}, {}, nil, 30, 100))"), 'global_cap')
         self.assertEqual(lua.eval("RevengePlan(ok, 'Hard', nil, conf, {}, {}, nil, 30, 99).formation"), 'AttackFormation')
 
+    def test_builder_spec_matches_plan_composition(self):
+        from lupa import LuaRuntime as _LR
+        lua = _LR(unpack_returned_tuples=True)
+        lua.execute("function ParseEntityCategory(s) return 'CAT:' .. s end")
+        lua.execute((ROOT.parent / 'Campaign_AI_Overhaul/lua/CoopRevengeBuilder.lua').read_text(encoding='utf-8'))
+        lua.execute('''
+            plan = {formation='AttackFormation', order='AttackMove', target={1,0,2},
+                    mix = {counts = {uel0201=4, uel0103=4}}}
+            tpl = RevengeTemplate('T1', plan, ParseEntityCategory)
+            b = RevengeBuilder('B1', plan, 'MainBase', 2)
+        ''')
+        self.assertEqual(lua.eval("tpl.Name"), 'T1')
+        self.assertEqual(lua.eval("tpl.GlobalSquads[1][1]"), 'CAT:uel0103')
+        self.assertEqual(lua.eval("tpl.GlobalSquads[1][2]"), 4)
+        self.assertEqual(lua.eval("tpl.GlobalSquads[1][3]"), 4)
+        self.assertEqual(lua.eval("tpl.GlobalSquads[1][5]"), 'AttackFormation')
+        self.assertEqual(lua.eval("tpl.GlobalSquads[2][1]"), 'CAT:uel0201')
+        self.assertEqual(lua.eval("b.BuilderData.UseFormation"), 'AttackFormation')
+        self.assertEqual(lua.eval("b.BuilderData.RevengeOrder"), 'AttackMove')
+        self.assertEqual(lua.eval("b.InstanceCount"), 1)
+        self.assertEqual(lua.eval("b.Priority"), 2)
+
     def test_composition_score_and_order(self):
         lua = runtime()
         lua.execute('''

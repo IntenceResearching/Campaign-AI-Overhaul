@@ -85,6 +85,17 @@
 - **Старые пачки отключены:** `Boost` удалён; при подтверждённой гибели доп. пачки AM не создаются (`state.jobs` пуст, поведение стоковое).
 - **Не сделано:** фактический выпуск отряда мщения (постройка по составу, атакмув, `AggressiveMoveToLocation`, `AttackFormation`). Сейчас в лог пишется `revenge_dispatch=pending`. Нужна проверка в игре.
 
+## Выпуск отряда мщения: что готово (2026-12-29, восьмой раунд)
+- **Готово (код, без регистрации в ИИ):** `Campaign_AI_Overhaul/lua/CoopRevengeBuilder.lua`:
+  - `RevengeTemplate` — шаблон отряда: по одному `GlobalSquads` на blueprint, min = max = счёт, роль `Attack`, формация из плана.
+  - `RevengeBuilder` — запись строителя в стоковой схеме `PlatoonFormBuilder` (`BuilderType='Any'`, `UseFormation`, `AggressiveMove`, цель и приказ в `BuilderData`).
+- **Основание в движке:** `ParseEntityCategory(bp)` (`engine/Core.lua:344`) и `AddBuilderTable` / `managers[tableType]:AddBuilder` (`lua/AI/AIAddBuilderTable.lua`).
+- **Не сделано (нужна проверка в игре):**
+  1. Регистрация строителя в `FactoryManager` живого ИИ.
+  2. Выдача приказа атакмува к `RevengeTarget` после формирования (`BuilderData` сейчас только данные, поведение не проверено).
+  3. Счётчик отправленных отрядов на армию для потолка 100.
+  4. Подключение к `CreditFullLoss` (сейчас только `revenge_dispatch=pending`).
+
 ## Открыто
 - Два отряда на одно событие — не решено (лимит на отряд уже действует, см. выше).
 - Приказ и состав отряда мщения — частично (счёт по типам, см. выше). Точный набор шаблонов — не решено.
