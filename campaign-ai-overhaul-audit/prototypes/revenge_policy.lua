@@ -1,6 +1,5 @@
 -- Revenge policy core (prototype, NOT shipped, NOT wired into the game).
--- Pure decisions only: limit, eligibility, target priority. No unit creation,
--- no orders, no engine calls. See campaign-ai-overhaul-audit/REVENGE-LIMIT-SPEC.md.
+-- Pure decisions only. See REVENGE-LIMIT-SPEC.md ("Решения пользователя 2026-12-29").
 
 local PRESET_LIMIT = { Easy = 0, Medium = 1, Hard = 2, Ultrahard = 3 }
 local MAX_LIMIT = 10
@@ -15,14 +14,40 @@ function RevengeLimit(difficulty, custom)
     return value
 end
 
--- A platoon is eligible for revenge only if it was fully destroyed in combat,
--- was not itself a revenge platoon, and its own limit is not used up.
+-- Eligibility: only a fully destroyed in combat, non-revenge platoon, below its limit.
 function RevengeEligible(record, limit)
     if not record then return false end
     if not record.fullyDestroyed or not record.combatDeath then return false end
     if record.disbanded or record.reassigned then return false end
-    if record.isRevenge then return false end          -- revenge never avenges
+    if record.isRevenge then return false end
     return (record.spawned or 0) < limit
+end
+
+-- Composition score captured at formation time: counts per blueprint id.
+-- Returns a new table {bp -> count}, ignoring non-positive counts.
+function RecordComposition(units)
+    local score = {}
+    for _, u in ipairs(units or {}) do
+        if u.bp and (u.count or 0) > 0 then
+            score[u.bp] = (score[u.bp] or 0) + u.count
+        end
+    end
+    return score
+end
+
+-- Units to order for one revenge platoon: a copy of the recorded score,
+-- sorted by blueprint id so the result is deterministic. PBM does the rest.
+function RevengeOrder(score)
+    local keys = {}
+    for bp, n in pairs(score or {}) do
+        if n > 0 then table.insert(keys, bp) end
+    end
+    table.sort(keys)
+    local order = {}
+    for _, bp in ipairs(keys) do
+        table.insert(order, { bp = bp, count = score[bp] })
+    end
+    return order
 end
 
 local function Dist2(a, b)
@@ -30,7 +55,7 @@ local function Dist2(a, b)
     return dx * dx + dz * dz
 end
 
--- Nearest entry in list within radius (radius nil = any distance).
+-- Nearest entry (entry.pos = {x,y,z}) within radius (nil = unlimited).
 local function Nearest(origin, list, radius)
     local best, bestD
     local limit2 = radius and radius * radius or nil
@@ -43,9 +68,15 @@ local function Nearest(origin, list, radius)
     return best
 end
 
--- Target priority (user decision): player structure in area -> player units in
--- area -> player commander (BMK). Returns entry or nil.
-function PickTarget(origin, radius, playerStructures, playerUnits, playerCommander)
+-- Target priority (user decision 2026-12-29):
+--   1. nearest confirmed point of the player's platoon (no radius)
+--   2. player structure within radius
+--   3. player unit within radius
+--   4. player commander (BMK)
+-- Returns entry, kind; or nil, nil.
+function PickTarget(origin, radius, confirmedPoints, playerStructures, playerUnits, playerCommander)
+    local point = Nearest(origin, confirmedPoints, nil)
+    if point then return point, 'confirmed' end
     local structure = Nearest(origin, playerStructures, radius)
     if structure then return structure, 'structure' end
     local unit = Nearest(origin, playerUnits, radius)

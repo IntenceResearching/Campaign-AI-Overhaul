@@ -48,19 +48,43 @@ class RevengePolicyTests(unittest.TestCase):
         self.assertFalse(lua.eval("RevengeEligible(rec, 2)"))
         self.assertTrue(lua.eval("RevengeEligible(rec, 3)"))
 
-    def test_target_priority_structure_then_unit_then_commander(self):
+    def test_target_priority_confirmed_then_structure_unit_commander(self):
         lua = runtime()
         lua.execute('''
             origin = {0, 0, 0}
+            conf = {pos={50, 0, 0}, name='conf'}
             near_struct = {pos={3, 0, 0}, name='s'}
-            far_struct = {pos={80, 0, 0}, name='far'}
             unit_in = {pos={5, 0, 0}, name='u'}
             cmd = {pos={200, 0, 0}, name='cmd'}
         ''')
-        self.assertEqual(lua.eval("select(2, PickTarget(origin, 30, {near_struct, far_struct}, {unit_in}, cmd))"), 'structure')
-        self.assertEqual(lua.eval("select(2, PickTarget(origin, 30, {far_struct}, {unit_in}, cmd))"), 'unit')
-        self.assertEqual(lua.eval("select(2, PickTarget(origin, 30, {far_struct}, {}, cmd))"), 'commander')
-        self.assertIsNone(lua.eval("select(2, PickTarget(origin, 30, {}, {}, nil))"))
+        kind = lambda expr: lua.eval(f"select(2, PickTarget(origin, 30, {expr}))")
+        # confirmed point wins even when a structure is closer
+        self.assertEqual(kind("{conf}, {near_struct}, {unit_in}, cmd"), 'confirmed')
+        self.assertEqual(kind("{}, {near_struct}, {unit_in}, cmd"), 'structure')
+        self.assertEqual(kind("{}, {}, {unit_in}, cmd"), 'unit')
+        self.assertEqual(kind("{}, {}, {}, cmd"), 'commander')
+        self.assertIsNone(kind("{}, {}, {}, nil"))
+
+    def test_confirmed_point_nearest_is_chosen_and_ignores_radius(self):
+        lua = runtime()
+        lua.execute('''
+            far = {pos={900, 0, 0}, name='far'}
+            near = {pos={80, 0, 0}, name='near'}
+        ''')
+        self.assertEqual(lua.eval("PickTarget({0,0,0}, 30, {far, near}, {}, {}, nil).name"), 'near')
+
+    def test_composition_score_and_order(self):
+        lua = runtime()
+        lua.execute('''
+            units = {{bp='uel0201', count=2}, {bp='uel0103', count=1}, {bp='uel0201', count=3}, {bp='x', count=0}}
+            score = RecordComposition(units)
+        ''')
+        self.assertEqual(lua.eval("score.uel0201"), 5)
+        self.assertEqual(lua.eval("score.uel0103"), 1)
+        self.assertIsNone(lua.eval("score.x"))
+        self.assertEqual(lua.eval("RevengeOrder(score)[1].bp"), 'uel0103')
+        self.assertEqual(lua.eval("RevengeOrder(score)[2].count"), 5)
+        self.assertEqual(lua.eval("#RevengeOrder({})"), 0)
 
     def test_nearest_is_chosen_within_a_category(self):
         lua = runtime()
