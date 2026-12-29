@@ -89,22 +89,22 @@ class ResolveTests(unittest.TestCase):
         lua.execute('resolve.Apply()')
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopEngineerMinimum'), 4)
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopFactoryEngineerAssist'), 7)
-        self.assertEqual(lua.eval('resolve.Boost()'), 1)
+        self.assertEqual(lua.eval('resolve.RevengeLimit()'), 0)
 
     def test_preset_override_table(self):
         expectations = {
             2: dict(CoopEngineerMinimum=2, CoopFactoryEngineerAssist=0,
                     CoopStructureAutoUpgrade=1, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, boost=1),
+                    CoopAttackPressure=1, revenge=0),
             3: dict(CoopEngineerMinimum=4, CoopFactoryEngineerAssist=1,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, boost=1),
+                    CoopAttackPressure=1, revenge=1),
             4: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=3,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=1),
+                    CoopAttackPressure=3, revenge=2),
             5: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=8,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=2),
+                    CoopAttackPressure=3, revenge=3),
         }
         for preset, want in expectations.items():
             lua, resolve = resolve_module()
@@ -113,18 +113,31 @@ class ResolveTests(unittest.TestCase):
                 'CoopStructureAutoUpgrade=2,CoopFactoryAutoUpgrade=2,CoopAttackPressure=4}' % preset)
             lua.execute('resolve.Apply()')
             for key, value in want.items():
-                field = 'ScenarioInfo.CoopAttackPressureBoost' if key == 'boost' \
+                field = 'ScenarioInfo.CoopRevengeLimit' if key == 'revenge' \
                     else 'ScenarioInfo.Options.' + key
                 self.assertEqual(lua.eval(field), value, (preset, key))
             # idempotent
             lua.execute('resolve.Apply()')
-            self.assertEqual(lua.eval('resolve.Boost()'), want['boost'])
+            self.assertEqual(lua.eval('resolve.RevengeLimit()'), want['revenge'])
+
+    def test_revenge_count_option_and_override(self):
+        opts = menu()
+        self.assertIn('CoopRevengeCount', opts)
+        lua, resolve = resolve_module()
+        lua.execute('ScenarioInfo.Options={CAIODifficulty=4,CoopRevengeCount=7}')
+        self.assertEqual(lua.eval('resolve.RevengeLimit()'), 5)
+        lua, resolve = resolve_module()
+        lua.execute('ScenarioInfo.Options={CAIODifficulty=5,CoopRevengeCount=1}')
+        self.assertEqual(lua.eval('resolve.RevengeLimit()'), 3)
+        lua, resolve = resolve_module()
+        lua.execute('ScenarioInfo.Options={CAIODifficulty=1,CoopRevengeCount=12}')
+        self.assertEqual(lua.eval('resolve.RevengeLimit()'), 10)
 
     def test_hard_and_ultrahard_arm_enemy_aggression(self):
-        for preset, boost in ((4, 1), (5, 2)):
+        for preset, limit in ((4, 2), (5, 3)):
             lua, resolve = resolve_module()
             lua.execute('ScenarioInfo.Options={CAIODifficulty=%d}' % preset)
-            self.assertEqual(lua.eval('resolve.Boost()'), boost)
+            self.assertEqual(lua.eval('resolve.RevengeLimit()'), limit)
             self.assertEqual(lua.eval('ScenarioInfo.Options.CoopAttackPressure'), 3)
 
 
