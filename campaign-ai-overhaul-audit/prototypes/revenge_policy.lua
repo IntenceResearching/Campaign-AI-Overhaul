@@ -71,6 +71,58 @@ function CompositionCheck(score)
     return { types = types, ok = ok, oddBps = odd }
 end
 
+-- Variant (б) + interleaving (user decision 2026-12-29).
+-- Keeps the original total size N, uses at most 4 types (the 4 largest by count),
+-- splits N into pairs so counts are even, and orders units alternating by type.
+-- If N is odd, the first type gets one extra unit and odd=true is reported.
+-- Returns { counts = {bp->n}, sequence = { bp, bp, ... }, types = k, odd = bool }.
+function RevengeMix(score)
+    local list, total = {}, 0
+    for bp, n in pairs(score or {}) do
+        if n > 0 then
+            table.insert(list, { bp = bp, n = n })
+            total = total + n
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.n ~= b.n then return a.n > b.n end
+        return a.bp < b.bp
+    end)
+    local n = 0
+    for _ in pairs(list) do n = n + 1 end
+    local k = math.min(4, n)
+    local counts, types = {}, {}
+    if k == 0 then return { counts = counts, sequence = {}, types = 0, odd = false } end
+    for i = 1, k do types[i] = list[i].bp end
+
+    local pairs_ = math.floor(total / 2)
+    local odd = (total - pairs_ * 2) == 1
+    local base = math.floor(pairs_ / k)
+    local rest = pairs_ - base * k
+    for i = 1, k do
+        local p2 = base
+        if i <= rest then p2 = p2 + 1 end
+        counts[types[i]] = p2 * 2
+    end
+    if odd then counts[types[1]] = counts[types[1]] + 1 end
+
+    -- interleave: round-robin over the types while they still have units left
+    local left, sequence = {}, {}
+    for i = 1, k do left[i] = counts[types[i]] end
+    local remaining = total
+    local idx = 1
+    while remaining > 0 do
+        if left[idx] > 0 then
+            table.insert(sequence, types[idx])
+            left[idx] = left[idx] - 1
+            remaining = remaining - 1
+        end
+        idx = idx + 1
+        if idx > k then idx = 1 end
+    end
+    return { counts = counts, sequence = sequence, types = k, odd = odd }
+end
+
 local function Dist2(a, b)
     local dx, dz = a[1] - b[1], a[3] - b[3]
     return dx * dx + dz * dz

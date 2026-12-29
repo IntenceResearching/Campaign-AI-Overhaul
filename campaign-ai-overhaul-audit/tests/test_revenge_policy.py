@@ -81,6 +81,26 @@ class RevengePolicyTests(unittest.TestCase):
         self.assertFalse(lua.eval("CompositionCheck({a=2,b=2,c=2,d=2,e=2}).ok"))  # 5 types
         self.assertEqual(lua.eval("CompositionCheck({a=5}).types"), 1)
 
+    def test_mix_keeps_size_even_counts_and_at_most_four_types(self):
+        lua = runtime()
+        lua.execute("m = RevengeMix({a=5})")  # one type, odd size
+        self.assertEqual(lua.eval("m.types"), 1)
+        self.assertTrue(lua.eval("m.odd"))
+        self.assertEqual(lua.eval("#m.sequence"), 5)
+        lua.execute("m2 = RevengeMix({a=8, b=8})")
+        self.assertEqual(lua.eval("m2.counts.a"), 8)
+        self.assertEqual(lua.eval("m2.counts.b"), 8)
+        self.assertFalse(lua.eval("m2.odd"))
+        lua.execute("m3 = RevengeMix({a=3, b=3, c=3, d=3, e=3, f=3})")
+        self.assertLessEqual(lua.eval("m3.types"), 4)
+        self.assertEqual(lua.eval("#m3.sequence"), 18)
+
+    def test_mix_interleaves_types(self):
+        lua = runtime()
+        lua.execute("m = RevengeMix({a=4, b=4})")
+        seq = [lua.eval(f"m.sequence[{i}]") for i in range(1, 9)]
+        self.assertEqual(seq, ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'])
+
     def test_composition_score_and_order(self):
         lua = runtime()
         lua.execute('''
