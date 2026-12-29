@@ -79,6 +79,57 @@ local function BaseActive(brain, location)
     return ok and active == true
 end
 
+
+-- Revenge groundwork (additive, no dispatch): records a platoon's composition at
+-- formation and logs the revenge limit at confirmed loss. Errors are contained.
+local function RevengePolicy()
+    for _, mod in pairs(__active_mods or {}) do
+        if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
+            local ok, module = pcall(import, mod.location .. '/lua/CoopRevengePolicy.lua')
+            if ok and type(module) == 'table' then return module end
+            return nil
+        end
+    end
+    return nil
+end
+
+local REVENGE_PRESET_LIMIT = { [2] = 0, [3] = 1, [4] = 2, [5] = 3 }
+
+local function RecordRevengeComposition(platoon)
+    pcall(function()
+        local policy = RevengePolicy()
+        if not policy then return end
+        local list = {}
+        for _, unit in pairs(platoon:GetPlatoonUnits()) do
+            local okId, bp = pcall(function() return unit.UnitId end)
+            if okId and type(bp) == 'string' then table.insert(list, {bp = bp, count = 1}) end
+        end
+        ScenarioInfo.CoopRevengeRecords = ScenarioInfo.CoopRevengeRecords or {}
+        ScenarioInfo.CoopRevengeRecords[platoon] = {score = policy.RecordComposition(list)}
+    end)
+end
+
+local function LogRevengeLimit(brain, name, platoon)
+    pcall(function()
+        local policy = RevengePolicy()
+        if not policy then return end
+        local preset = tonumber(ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CAIODifficulty)
+        local limit = REVENGE_PRESET_LIMIT[preset] or 0
+        local record = ScenarioInfo.CoopRevengeRecords and ScenarioInfo.CoopRevengeRecords[platoon]
+        local total, types = 0, 0
+        if record and record.score then
+            for _, n in pairs(record.score) do
+                total = total + n
+                types = types + 1
+            end
+        end
+        local check = record and policy.CompositionCheck(record.score) or nil
+        Log(brain, 'revenge_plan', 'master=' .. name .. ' platoon=' .. tostring(platoon)
+            .. ' limit=' .. limit .. ' composition_units=' .. total .. ' types=' .. types
+            .. ' composition_ok=' .. tostring(check and check.ok) .. ' dispatch=none')
+    end)
+end
+
 local function State(brain, name)
     local army = brain:GetArmyIndex()
     ScenarioInfo.CoopAttackPressureState = ScenarioInfo.CoopAttackPressureState or {}
@@ -315,6 +366,7 @@ local function CreditFullLoss(brain, name, platoon, count, sample)
         .. ' tracked=' .. count .. ' samples=' .. sample .. ' no_observed_roster_change=true'
         .. ' queued_batches=' .. table.getn(state.jobs) .. ' loss_serial=' .. state.lossSerial
         .. ' boost=' .. tostring(boost))
+    LogRevengeLimit(brain, name, platoon)
 end
 
 local function Observe(brain, platoon, name, key, location)
@@ -396,6 +448,7 @@ function Start(brain, platoon, name)
     active[key] = true
     Log(brain, 'cohort_watch_start', 'master=' .. name .. ' platoon=' .. tostring(platoon)
         .. ' sampling_ticks=' .. SAMPLE_TICKS .. ' max_members=' .. MAX_MEMBERS)
+    RecordRevengeComposition(platoon)
     ForkThread(ObserveSafe, brain, platoon, name, key, location)
     return true
 end

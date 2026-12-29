@@ -215,3 +215,15 @@ function PickTarget(origin, radius, confirmedPoints, playerStructures, playerUni
     if playerCommander then return playerCommander, 'commander' end
     return nil, nil
 end
+
+return {
+    RevengeLimit = RevengeLimit,
+    RevengeEligible = RevengeEligible,
+    RevengeGlobalAllowed = RevengeGlobalAllowed,
+    RecordComposition = RecordComposition,
+    RevengeOrder = RevengeOrder,
+    CompositionCheck = CompositionCheck,
+    RevengeMix = RevengeMix,
+    RevengePlan = RevengePlan,
+    PickTarget = PickTarget,
+}

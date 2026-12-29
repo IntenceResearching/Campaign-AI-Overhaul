@@ -7,7 +7,7 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'prototypes' / 'revenge_policy.lua'
+SRC = ROOT.parent / 'Campaign_AI_Overhaul' / 'lua' / 'CoopRevengePolicy.lua'
 
 
 def runtime():
