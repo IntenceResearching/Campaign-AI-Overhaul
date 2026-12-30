@@ -428,7 +428,10 @@ AttackManager = ClassSimple {
                         CoopDiag.StartEngineerAttackTrace(self.brain, tempPlatoon, v.PlatoonName, v.AIThread)
                         CoopLife.Start(self.brain, tempPlatoon, v.PlatoonName)
                     end
-                    if v.AIThread then
+                    if pressureBatchToken and pressureBatchToken.kind == 'revenge' and pressureBatchToken.target and CoopPressure then
+                        tempPlatoon:SetPlatoonFormationOverride('AttackFormation')
+                        tempPlatoon:ForkAIThread(CoopPressure.RevengeThread(pressureBatchToken.target))
+                    elseif v.AIThread then
                         tempPlatoon:ForkAIThread(import(v.AIThread[1])[v.AIThread[2]])
 					end
 					

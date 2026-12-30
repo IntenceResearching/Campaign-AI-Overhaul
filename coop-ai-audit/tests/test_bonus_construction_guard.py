@@ -82,7 +82,7 @@ def runtime():
         end
         function AtHome(u) Maintain(u); assert(u.guarded==home) end
         function Project(id,x,z)
-            local p={structure=true,fraction=0.4}
+            local p={structure=true,fraction=0.4,Army=3}
             function p:GetFractionComplete() return self.fraction end
             local leader={EntityId=id,Army=3,pos={x or 0,0,z or 0},UnitBeingBuilt=p,guards={},building=true}
             function leader:GetPosition() return self.pos end
@@ -110,6 +110,20 @@ class BonusConstructionGuardTests(unittest.TestCase):
             AtHome(a); AtHome(b); AtHome(c); local leader=Project(100,0,0)
             Scan(); assert(Loan(b) and Loan(b).leader==leader and not Loan(a) and not Loan(c))
         ''')
+
+    def test_borrow_seed_helper_tie_breaks_by_entity_id(self):
+        # Equidistant helpers: the lower EntityId must win in both
+        # insertion orders, because pairs() order over unit-keyed
+        # tables can differ between co-op peers (sim determinism).
+        for first, second in ((30, 20), (20, 30)):
+            self.run_lua(f'''
+                local h1=Add({first},{10 if first == 30 else -10},0)
+                local h2=Add({second},{10 if second == 30 else -10},0)
+                local unit, platoon = bonus.BorrowSeedHelper(brain, 'Elsewhere', {{0,0,0}})
+                assert(unit and unit.EntityId==20 and platoon==private[unit])
+                local unit2 = bonus.BorrowSeedHelper(brain, 'Elsewhere', {{0,0,0}})
+                assert(unit2 and unit2.EntityId==30)
+            ''')
 
     def test_loan_keeps_home_count_and_does_not_request_a_replacement(self):
         self.run_lua('''
@@ -142,7 +156,7 @@ class BonusConstructionGuardTests(unittest.TestCase):
         ''')
 
     def test_cancelled_replaced_or_dead_project_releases_loan(self):
-        for action in ['leader.building=false', 'leader.Dead=true', 'p.Dead=true',
+        for action in ['leader.building=false', 'p.Dead=true',
                        'leader.UnitBeingBuilt={}', 'manager.ConstructionEngineers={}']:
             with self.subTest(action=action):
                 self.run_lua('''
@@ -151,6 +165,37 @@ class BonusConstructionGuardTests(unittest.TestCase):
                 ''' + action + '''
                     Maintain(a); assert(not Loan(a) and a.guarded==home and disbands==0)
                 ''')
+
+    def test_dead_leader_project_is_inherited_then_helper_returns_home(self):
+        self.run_lua('''
+            local a=Add(1,1); local b=Add(2,9); AtHome(a); AtHome(b)
+            local leader,p=Project(100); Scan(); Maintain(a)
+            assert(a.guarded==leader)
+            leader.Dead=true; Maintain(a)
+            assert(Loan(a) and Loan(a).inherited and a.guarded==p)
+            p.fraction=1; Maintain(a)
+            assert(not Loan(a) and a.guarded==home and disbands==0)
+        ''')
+
+    def test_dead_leader_with_dead_project_returns_home_at_once(self):
+        self.run_lua('''
+            local a=Add(1,1); local b=Add(2,9); AtHome(a); AtHome(b)
+            local leader,p=Project(100); Scan(); Maintain(a)
+            leader.Dead=true; p.Dead=true
+            Maintain(a); assert(not Loan(a) and a.guarded==home)
+        ''')
+
+    def test_dead_leader_in_cached_selection_is_dropped_without_touching_it(self):
+        self.run_lua('''
+            local a=Add(1,1); local b=Add(2,2); local c=Add(3,3); local d=Add(4,4); local e=Add(5,5)
+            AtHome(a); AtHome(b); AtHome(c); AtHome(d); AtHome(e)
+            local leader=Project(100)
+            assert(bonus.ConstructionStep(manager)==4)
+            assert(manager.CoopBonusFactoryEngineerState.selection~=nil)
+            leader.Dead=true
+            assert(bonus.ConstructionStep(manager)==0)
+            assert(manager.CoopBonusFactoryEngineerState.selection==nil)
+        ''')
 
     def test_disabled_option_returns_loan_home_and_keeps_private_pool(self):
         self.run_lua('''

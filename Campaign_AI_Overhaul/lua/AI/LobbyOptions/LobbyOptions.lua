@@ -14,7 +14,7 @@ AIOpts = {
     {
         default = 1,
         label = "CAIO Difficulty",
-        help = "Master difficulty preset. Custom uses the CAIO:OPT settings exactly as configured. Easy, Medium, Hard and Ultrahard override the CAIO:OPT behavior settings (engineer staff, factory assist, structure/factory auto-upgrade) regardless of those values. Hard and Ultrahard also enable aggressive extra attack batches for enemy AI armies; Ultrahard doubles that aggression.",
+        help = "Master difficulty preset. Custom uses the CAIO:OPT settings exactly as configured. Easy, Medium, Hard and Ultrahard override the CAIO:OPT behavior settings (engineer staff, factory assist, structure/factory auto-upgrade, revenge batches) regardless of those values. Medium, Hard and Ultrahard also enable aggressive extra attack batches for enemy AI armies (revenge batches per fully lost attack squad: Easy 0, Medium 1, Hard 2, Ultrahard 3).",
         key = 'CAIODifficulty',
         values = {
             {
@@ -34,12 +34,12 @@ AIOpts = {
             },
             {
                 text = "Hard",
-                help = "Engineer staff minimum 6, 3 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends one extra aggressive attack batch after a fully lost attack.",
+                help = "Engineer staff minimum 6, 3 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends two extra revenge attack batches after a fully lost attack squad.",
                 key = 4,
             },
             {
                 text = "Ultrahard",
-                help = "Engineer staff minimum 6, 8 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends two extra aggressive attack batches after a fully lost attack (double aggression).",
+                help = "Engineer staff minimum 6, 8 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends three extra revenge attack batches after a fully lost attack squad.",
                 key = 5,
             },
         },
@@ -134,13 +134,42 @@ AIOpts = {
     {
         default = 1,
         label = "CAIO:OPT Extra attack batches after full loss",
-        help = "Adds baseline-sized batches through the existing AttackManager after a sampled full-cohort loss of a supported single-pool attack class. Side scope here is used only when CAIO Difficulty is Custom; Hard and Ultrahard force enemy-AI aggression on.",
+        help = "Queues revenge attack batches through the existing AttackManager after a sampled full-cohort loss of a supported single-pool attack class. No normal replacement batch is queued. Side scope here is used only when CAIO Difficulty is Custom; Medium, Hard and Ultrahard force enemy-AI aggression on.",
         key = 'CoopAttackPressure',
         values = {
             { text = "Disabled", help = "No attack pressure changes.", key = 1 },
             { text = "Allied AI only", help = "Apply to supported AI armies allied to every human player.", key = 2 },
             { text = "Enemy AI only", help = "Apply to supported AI armies hostile to every human player.", key = 3 },
             { text = "All AI", help = "Apply to all supported non-civilian AI armies, regardless of alliance.", key = 4 },
+        },
+    },
+    {
+        default = 1,
+        label = "CAIO:OPT Revenge batches per lost attack squad",
+        help = "Baseline-sized revenge attack batches queued after a sampled full-cohort loss of a supported attack squad (no normal replacement batch). Each batch is randomly picked from ready attack platoons, preferring the destroyed squad's tier. Only used when CAIO Difficulty is Custom; presets override it (Easy 0, Medium 1, Hard 2, Ultrahard 3). Has no effect unless Extra attack batches after full loss is enabled for the army. Default: 0.",
+        key = 'CoopAttackPressureRevenge',
+        values = {
+            { text = "0", help = "No revenge batches; a fully lost squad is only replaced normally.", key = 0 },
+            { text = "1", key = 1 },
+            { text = "2", key = 2 },
+            { text = "3", key = 3 },
+            { text = "4", key = 4 },
+            { text = "5", key = 5 },
+            { text = "6", key = 6 },
+            { text = "7", key = 7 },
+            { text = "8", key = 8 },
+            { text = "9", key = 9 },
+            { text = "10", help = "Ten revenge batches per fully lost squad, plus the normal replacement batch.", key = 10 },
+        },
+    },
+    {
+        default = 2,
+        label = "CAIO:OPT Revive destroyed AI bases",
+        help = "AI bases that were disabled by the scenario or razed (no factories left in the base area) are watched and revived after a delay: about 3 minutes when the army is at war with the players, 10 minutes of an empty base area when allied (an allied player's building appearing during the revival transfer cancels it). The first factory is rebuilt by a borrowed bonus engineer when the base has no engineers left. Intact bases the scenario switched off are left alone.",
+        key = 'CoopBaseReclaim',
+        values = {
+            { text = "Disabled", help = "No base revival.", key = 1 },
+            { text = "Enabled", help = "Revive disabled/razed AI bases per the rules above.", key = 2 },
         },
     },
     {

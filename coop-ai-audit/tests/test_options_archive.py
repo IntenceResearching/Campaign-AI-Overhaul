@@ -9,7 +9,7 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+MOD = ROOT / 'Campaign_AI_Overhaul'
 V36 = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v36.zip'
 V37 = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v37.zip'
 
@@ -76,6 +76,14 @@ class MenuTests(unittest.TestCase):
                     'CoopAttackLifecycle', 'CoopEngineerCensus', 'CampaignTransportDebug'):
             self.assertEqual(opts[key].default, 1, key)  # debug family off by default
 
+    def test_revenge_batches_option_range(self):
+        opts = menu()
+        opt = opts['CoopAttackPressureRevenge']
+        keys = [int(v.key) for v in opt['values'].values()]
+        self.assertEqual(keys, list(range(0, 11)))
+        # default is a 1-based index into values; index 1 -> key 0.
+        self.assertEqual(int(opt['values'][opt.default].key), 0)
+
     def test_difficulty_preset_help_mentions_override(self):
         opts = menu()
         self.assertIn('Custom', opts['CAIODifficulty'].help)
@@ -89,22 +97,27 @@ class ResolveTests(unittest.TestCase):
         lua.execute('resolve.Apply()')
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopEngineerMinimum'), 4)
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopFactoryEngineerAssist'), 7)
-        self.assertEqual(lua.eval('resolve.Boost()'), 1)
+        self.assertEqual(lua.eval('resolve.Boost()'), 0)
+        # Custom revenge count comes from the lobby option (default 0 above).
+        lua.execute('ScenarioInfo.Options.CoopAttackPressureRevenge=10')
+        self.assertEqual(lua.eval('resolve.Boost()'), 10)
+        lua.execute('ScenarioInfo.Options.CoopAttackPressureRevenge=0')
+        self.assertEqual(lua.eval('resolve.Boost()'), 0)
 
     def test_preset_override_table(self):
         expectations = {
             2: dict(CoopEngineerMinimum=2, CoopFactoryEngineerAssist=0,
                     CoopStructureAutoUpgrade=1, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, boost=1),
+                    CoopAttackPressure=1, boost=0),
             3: dict(CoopEngineerMinimum=4, CoopFactoryEngineerAssist=1,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, boost=1),
+                    CoopAttackPressure=3, boost=1),
             4: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=3,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=1),
+                    CoopAttackPressure=3, boost=2),
             5: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=8,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=2),
+                    CoopAttackPressure=3, boost=3),
         }
         for preset, want in expectations.items():
             lua, resolve = resolve_module()
@@ -120,8 +133,10 @@ class ResolveTests(unittest.TestCase):
             lua.execute('resolve.Apply()')
             self.assertEqual(lua.eval('resolve.Boost()'), want['boost'])
 
-    def test_hard_and_ultrahard_arm_enemy_aggression(self):
-        for preset, boost in ((4, 1), (5, 2)):
+    def test_preset_arms_enemy_aggression(self):
+        # Medium/Hard/Ultrahard arm the scope (mode 3) so their revenge
+        # counts (1/2/3) can trigger; Easy stays disabled with count 0.
+        for preset, boost in ((3, 1), (4, 2), (5, 3)):
             lua, resolve = resolve_module()
             lua.execute('ScenarioInfo.Options={CAIODifficulty=%d}' % preset)
             self.assertEqual(lua.eval('resolve.Boost()'), boost)

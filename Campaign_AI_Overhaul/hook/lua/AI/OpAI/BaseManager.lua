@@ -527,7 +527,12 @@ BaseManager = Class(BaseManagerTemplate) {
 		if upgradeID then
 			FailSafeUpgradeBaseManagerStructure(unit, upgradeID)
 		else
-			WARN("BM Failsafe upgrade error: Couldn't find valid upgrade ID for unit named: " .. tostring(unitName) .. ", part of: " .. tostring(unit.BaseName) .. " unit_bp=" .. tostring(unit.UnitId))
+			-- One WARN per unit: the failsafe loop re-checks every 10 seconds, so a
+			-- permanent miss would otherwise repeat this line for the rest of the game.
+			if not unit.CoopFailsafeNoUpgradeWarned then
+				unit.CoopFailsafeNoUpgradeWarned = true
+				WARN("BM Failsafe upgrade error: Couldn't find valid upgrade ID for unit named: " .. tostring(unitName) .. ", part of: " .. tostring(unit.BaseName) .. " unit_bp=" .. tostring(unit.UnitId))
+			end
 		end
     end,
 	
