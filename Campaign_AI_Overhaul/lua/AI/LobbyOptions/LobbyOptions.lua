@@ -287,7 +287,8 @@ local CAIOpts = {
 
 
 -- ==================================================================
--- Register into the lobby's own option list, once per key (v61)
+-- Register into the lobby's own option list, once per key (v61; v63:
+-- also removes rows duplicated earlier in this UI session)
 -- ==================================================================
 -- Why the shape changed. v54-v60 tried to decide whether "somebody
 -- already registered" our options and returned either the full list or
@@ -301,9 +302,9 @@ local CAIOpts = {
 -- with empty values (evidence/lobby-duplicate-revenge-1.png and -2.png).
 --
 -- Registration is now idempotent by data, not by session state: do what
--- the collectors themselves do - insert our options into the stock
--- AIOpts list(s), skipping any key already there - and return an empty
--- list. Consequences for each known collector:
+-- the collectors themselves do - normalize and insert our options into
+-- the stock AIOpts list(s), skipping any key already there - and return
+-- an empty list. Consequences for each known collector:
 --   * legacy ImportModAIOptions reads our empty list and merges nothing;
 --     its own AIOpts is the stock list we just filled;
 --   * RefreshOptionDisplayData re-imports the stock list by either path
@@ -312,6 +313,9 @@ local CAIOpts = {
 --     (AppendUniqueByKey dedups it), while LoadModOptions gets {}.
 -- Re-imports, refreshes and leftover mod copies therefore cannot add
 -- duplicate rows, even if the collector itself does not dedup by key.
+-- v63 addition: dedupeStockOpts() also removes duplicate rows that are
+-- already in the stock list (v61 only skipped adding new ones, so rows
+-- from earlier passes in the same UI session were still rendered).
 --
 -- Fail-safe (v59 black-screen regression): AIOpts is assigned a full,
 -- valid list before anything else, all probing/merging runs inside
@@ -364,6 +368,48 @@ local function allKeysPresent(stockOpts)
     return true
 end
 
+-- v63: v61 only avoided ADDING a key that was already in the stock list.
+-- Rows inserted earlier in the same UI session (old mod copies, repeated
+-- refreshes, a collector without key dedup) stayed there: hasKey() found
+-- the first copy, allKeysPresent() passed, we returned {} and the dialog
+-- kept rendering 4-7 identical Revenge rows. Normalize the list itself:
+-- remove every later entry with a key already seen, first entry wins.
+-- Iterate backwards so table.remove cannot shift an unvisited index.
+local function dedupeStockOpts(stockOpts)
+    -- ipairs-based length: Lua 5.0/LuaPlus has table.getn, but the
+    -- test harness VM (Lua 5.1) does not. Keep one code path for both.
+    local n = 0
+    for _ in ipairs(stockOpts) do n = n + 1 end
+    -- First pass forward marks duplicate positions (first entry wins),
+    -- second pass removes them backwards so no index shift is skipped.
+    local seen, remove, removeCount = {}, {}, 0
+    for i = 1, n do
+        local option = stockOpts[i]
+        if type(option) == 'table' and type(option.key) == 'string' then
+            if seen[option.key] then
+                removeCount = removeCount + 1
+                remove[removeCount] = i
+            else
+                seen[option.key] = true
+            end
+        end
+    end
+    for j = removeCount, 1, -1 do
+        table.remove(stockOpts, remove[j])
+    end
+end
+
+local function noDuplicateKeys(stockOpts)
+    local seen = {}
+    for _, option in ipairs(stockOpts) do
+        if type(option) == 'table' and type(option.key) == 'string' then
+            if seen[option.key] then return false end
+            seen[option.key] = true
+        end
+    end
+    return true
+end
+
 -- Session markers are only a shortcut for VMs without a reachable stock
 -- list; they are never the authority. Every write is independently
 -- guarded - a frozen target must not stop the others (v59 regression).
@@ -402,6 +448,10 @@ local function runGuard()
     for _, module in ipairs(stockModules) do
         local okList, stockOpts = pcall(function() return module.AIOpts end)
         if okList and type(stockOpts) == 'table' then
+            -- Clean up stale duplicate rows before deciding anything.
+            -- Failure here (frozen/metamethod-driven list) is not fatal:
+            -- the read-back checks below decide whether we can trust it.
+            pcall(dedupeStockOpts, stockOpts)
             local already = allKeysPresent(stockOpts)
             local merged = pcall(function()
                 for _, option in ipairs(registeredOpts) do
@@ -411,10 +461,13 @@ local function runGuard()
                 end
             end)
             local marked = pcall(function() module.CampaignAIOverhaulOptsImported = true end)
-            -- Prove the merge by reading the list back, not by trusting
+            -- Prove the result by reading the list back, not by trusting
             -- pcall: a frozen or metamethod-driven list must not make us
-            -- hide the only copy of the options we have.
-            if (already or (merged and marked)) and allKeysPresent(stockOpts) then
+            -- hide the only copy of the options we have. A list that
+            -- still has duplicate keys is not evidence of a clean
+            -- registration either.
+            if (already or (merged and marked)) and allKeysPresent(stockOpts)
+                and noDuplicateKeys(stockOpts) then
                 handled = true
             end
         end

@@ -166,5 +166,87 @@ class RegistrationTests(unittest.TestCase):
         self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
 
 
+class StockDedupeTests(unittest.TestCase):
+    """v63: remove duplicate rows already sitting in the stock list.
+
+    v61/v62 only avoided ADDING a key: a stock list polluted earlier in
+    the same UI session (7 Revenge rows on the owner screenshot) passed
+    allKeysPresent(), the file returned {} and the dialog kept rendering
+    every copy.
+    """
+
+    def pollute(self, fixture, index=0, rows=5):
+        parts = ["{key='CheatMult'}",
+                 "{key='CoopAttackPressureRevenge', label='EXISTING'}"]
+        parts += ["{key='CoopAttackPressureRevenge'}"] * (rows - 1)
+        fixture.stock_modules[index].AIOpts = fixture.lua.eval('{' + ','.join(parts) + '}')
+
+    def test_screenshot_pattern_is_cleaned_first_entry_wins(self):
+        f = Fixture()
+        self.pollute(f)
+        self.assertEqual(f.stock_keys().count('CoopAttackPressureRevenge'), 5)
+        env = f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        keys = f.stock_keys()
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(len(keys), 19)  # 1 stock + 18 CAIO options
+        self.assertIn('CAIOTraceMode', keys)
+        self.assertEqual(f.contributed(env), 0)
+        self.assertEqual(str(f.stock_modules[0].AIOpts[2]['label']), 'EXISTING')
+
+    def test_both_path_spellings_are_cleaned(self):
+        f = Fixture(case_sensitive_cache=True)
+        self.pollute(f, 0)
+        self.pollute(f, 1, rows=4)
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        for index in range(2):
+            keys = f.stock_keys(index)
+            self.assertEqual(len(keys), len(set(keys)), index)
+            self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1, index)
+
+    def test_repeated_copies_and_refreshes_stay_clean(self):
+        f = Fixture()
+        self.pollute(f, rows=7)
+        for refresh in range(3):
+            for copy in range(1, 5):
+                path = '/mods/copy%d/lua/AI/LobbyOptions/lobbyoptions.lua' % copy
+                self.assertEqual(f.contributed(f.import_mod(path)), 0)
+            keys = f.stock_keys()
+            self.assertEqual(len(keys), len(set(keys)), refresh)
+            self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1, refresh)
+            self.assertEqual(len(keys), 19, refresh)
+
+    def test_frozen_module_never_breaks_or_repeats_rows(self):
+        lua = LuaRuntime()
+        lua.execute(r"""
+            __frozen = setmetatable({}, {__newindex = function() error('frozen') end})
+            __opts = {{key='CheatMult'}, {key='CoopAttackPressureRevenge'},
+                      {key='CoopAttackPressureRevenge'}, {key='CoopAttackPressureRevenge'}}
+            __locked = setmetatable({},
+                {__index = function(t, k) if k == 'AIOpts' then return __opts end end,
+                 __newindex = function() error('frozen module') end})
+            import = function(path) return __locked end
+            ScenarioInfo = __frozen
+        """)
+        previous = None
+        for _ in range(3):
+            lua.execute(SRC)
+            keys = [str(o['key']) for o in lua.globals().AIOpts.values()]
+            self.assertEqual(len(keys), len(set(keys)))
+            self.assertLessEqual(keys.count('CoopAttackPressureRevenge'), 1)
+            if previous is None:
+                self.assertGreater(len(keys), 0)  # fail-safe full list
+            previous = keys
+        stock = [str(o['key']) for o in lua.eval('__opts').values()]
+        self.assertEqual(len(stock), len(set(stock)))
+        self.assertEqual(stock.count('CoopAttackPressureRevenge'), 1)
+
+    def test_shipped_file_normalizes_before_deciding(self):
+        self.assertIn('local function dedupeStockOpts(', SRC)
+        self.assertIn('local function noDuplicateKeys(', SRC)
+        self.assertIn('pcall(dedupeStockOpts, stockOpts)', SRC)
+        self.assertIn('and noDuplicateKeys(stockOpts) then', SRC)
+
+
 if __name__ == '__main__':
     unittest.main()

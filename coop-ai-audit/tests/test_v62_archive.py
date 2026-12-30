@@ -1,10 +1,12 @@
 """RELEASE1.9 v62 archive gates.
 
-v62 packages the live mod folder after the deterministic native patrol
+v62 packaged the live mod folder after the deterministic native patrol
 rotation: byte-frozen zip, new per-release UID/version, and the shipped
 CoopDeterministicSquads inventory/rotation that replaces the v54
 first-match BasePatrolChain lookup with a sorted round-robin over the
-native Scenario.Chains and AM PatrolChains data.
+native Scenario.Chains and AM PatrolChains data. The live folder moved
+on with v63; this frozen zip is checked against its own manifest (see
+test_v63_archive.py for the live-folder comparison).
 """
 import hashlib
 import io
@@ -43,13 +45,6 @@ class V62ArchiveTests(unittest.TestCase):
         self.assertEqual(sorted(self.manifest['entries']), self.names)
         self.assertEqual(self.names, sorted(self.names))
         self.assertFalse([n for n in self.names if '__pycache__' in n or n.endswith('.pyc')])
-
-    def test_zip_matches_live_mod_folder(self):
-        files = sorted(p for p in MOD.rglob('*') if p.is_file())
-        self.assertEqual([PREFIX + p.relative_to(MOD).as_posix() for p in files], self.names)
-        for path in files:
-            self.assertEqual(self.entries[PREFIX + path.relative_to(MOD).as_posix()],
-                             path.read_bytes(), path)
 
     def test_metadata_carries_the_new_uid_and_version(self):
         lua = LuaRuntime()
