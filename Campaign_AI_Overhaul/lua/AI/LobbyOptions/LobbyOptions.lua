@@ -287,14 +287,22 @@ local CAIOpts = {
 
 
 -- Collapse accidental key duplicates (first wins) and register at most
--- once per UI session. FAF imports this file once per installed mod
--- copy (the legacy lobby scans every mod folder regardless of whether
--- the mod is enabled; the new lobby imports the selected mods), and
--- collectors that merge without key-dedup would then list every CAIO
--- option once per copy. import() caches the lobbyOptions module env,
--- so a marker on it survives re-imports of this file from other copies
--- in the same UI VM; later copies contribute an empty list. The first
--- import in the VM always registers the full list.
+-- once per UI session. Collectors differ: the legacy lobby imports this
+-- file once per installed mod copy (and may re-run its merge when the
+-- lobby refreshes), the new lobby groups options per selected mod -
+-- with several copies of the mod in the mods folder every collector
+-- then lists each CAIO option once per copy (the repeated Revenge
+-- rows). Guard with independent stores; any of them answering "already
+-- registered" makes this import contribute an empty list:
+--   * our keys already present in a stock lobbyOptions list (the
+--     legacy collector merges into that very table, so a previous
+--     import/merge is visible there on later imports);
+--   * a marker field on the stock lobbyOptions module - checked under
+--     both path spellings, since clients import it as both
+--     'lobbyOptions.lua' and 'lobbyoptions.lua' and a case-sensitive
+--     import cache would otherwise keep two module tables;
+--   * a plain global and a ScenarioInfo field as session fallbacks.
+-- The first import in the VM always registers the full list.
 local registeredOpts = {}
 local seenKeys = {}
 for _, option in ipairs(CAIOpts) do
@@ -303,15 +311,51 @@ for _, option in ipairs(CAIOpts) do
         table.insert(registeredOpts, option)
     end
 end
-local alreadyImported = false
-pcall(function()
-    local lobbyOptions = import('/lua/ui/lobby/lobbyOptions.lua')
-    if lobbyOptions then
-        if lobbyOptions.CampaignAIOverhaulOptsImported then
-            alreadyImported = true
-        else
-            lobbyOptions.CampaignAIOverhaulOptsImported = true
+
+local function stockLobbyOptions()
+    local modules = {}
+    for _, path in ipairs({ '/lua/ui/lobby/lobbyOptions.lua', '/lua/ui/lobby/lobbyoptions.lua' }) do
+        local ok, module = pcall(function() return import(path) end)
+        if ok and type(module) == 'table' then
+            table.insert(modules, module)
         end
     end
-end)
+    return modules
+end
+
+local alreadyImported = false
+if CampaignAIOverhaulOptsImported then
+    alreadyImported = true
+end
+if not alreadyImported and type(ScenarioInfo) == 'table' and ScenarioInfo.CampaignAIOverhaulOptsImported then
+    alreadyImported = true
+end
+local stockModules = stockLobbyOptions()
+if not alreadyImported then
+    for _, module in ipairs(stockModules) do
+        if module.CampaignAIOverhaulOptsImported then
+            alreadyImported = true
+            break
+        end
+        local stockOpts = module.AIOpts
+        if type(stockOpts) == 'table' then
+            for _, option in ipairs(stockOpts) do
+                if type(option) == 'table' and seenKeys[option.key] then
+                    alreadyImported = true
+                    break
+                end
+            end
+        end
+        if alreadyImported then break end
+    end
+end
+if not alreadyImported then
+    CampaignAIOverhaulOptsImported = true
+    if type(ScenarioInfo) == 'table' then
+        ScenarioInfo.CampaignAIOverhaulOptsImported = true
+    end
+    for _, module in ipairs(stockModules) do
+        module.CampaignAIOverhaulOptsImported = true
+    end
+end
 AIOpts = alreadyImported and {} or registeredOpts

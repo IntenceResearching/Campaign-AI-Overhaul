@@ -101,6 +101,38 @@ class MenuTests(unittest.TestCase):
         self.assertGreater(firstCount, 0)
         self.assertEqual(lua.eval('#AIOpts'), 0)
 
+    def test_options_skip_when_keys_already_merged_in_stock_list(self):
+        # Legacy collector merges mod options into the stock
+        # lobbyOptions.AIOpts table; a later import (another copy or a
+        # lobby refresh re-merge) must see the CAIO keys already there
+        # and contribute nothing, even with no marker anywhere.
+        lua = LuaRuntime()
+        lua.execute('''
+            __env = {AIOpts = {{key = 'CoopAttackPressureRevenge'}}}
+            import = function(path) return __env end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        self.assertEqual(lua.eval('#AIOpts'), 0)
+
+    def test_options_module_marker_survives_global_reset(self):
+        # Marker on the stock module tables (both path spellings) must
+        # dedup even if the plain-global fallback is cleared.
+        lua = LuaRuntime()
+        lua.execute('''
+            __envs = {}
+            import = function(path)
+                __envs[path] = __envs[path] or {}
+                return __envs[path]
+            end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        self.assertGreater(lua.eval('#AIOpts'), 0)
+        lua.execute('CampaignAIOverhaulOptsImported = nil')
+        lua.execute(src)
+        self.assertEqual(lua.eval('#AIOpts'), 0)
+
     def test_difficulty_preset_help_mentions_override(self):
         opts = menu()
         self.assertIn('Custom', opts['CAIODifficulty'].help)
