@@ -438,6 +438,13 @@ class BuilderNamingTests(unittest.TestCase):
         self.assertNotIn("'CoopDeterministic_' .. domain .. '_' .. variant.name, 'CoopDeterministicAI'", SRC.read_text(encoding='utf-8'))
         self.assertNotIn("BuilderName = 'CoopDeterministic_' .. domain .. '_' .. variant.name,", SRC.read_text(encoding='utf-8'))
 
+    def test_builder_has_no_fixed_location_type(self):
+        # Regression (game_28344434): builders carried a fixed MAIN
+        # location type, but campaign PBM locations are named per base
+        # (M1_Order_MainBase ...), so the location filter excluded the
+        # builders at every base and no squad was ever ordered.
+        self.assertNotIn("LocationType = 'MAIN'", SRC.read_text(encoding='utf-8'))
+
     def test_register_failure_logs_the_error(self):
         self.assertIn("' err=' .. tostring(err)", SRC.read_text(encoding='utf-8'))
 

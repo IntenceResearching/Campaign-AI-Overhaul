@@ -913,12 +913,19 @@ local function TryRegister(brain)
             if okAll then
                 local tier = VariantFactoryTier(variant)
                 local factoryCat = 'FACTORY * ' .. (DOMAIN_CATEGORY[domain] or 'LAND') .. ' * TECH' .. tostring(tier)
+                -- No LocationType on the builder: campaign PBM locations
+                -- are named per base (M1_Order_MainBase etc.), so a fixed
+                -- location type matches no location and PBM silently
+                -- never evaluates the builder (game_28344434: registered
+                -- for every army, zero orders in 424 s). Nil matches
+                -- every location; the base whose primary factory can
+                -- build the template wins, and the single handle limits
+                -- the builder to one building squad at a time.
                 local builder = {
                     BuilderName = builderName,
                     PlatoonTemplate = template,
                     Priority = 400,
                     InstanceCount = 1,
-                    LocationType = 'MAIN',
                     PlatoonType = domain,
                     RequiresConstruction = true,
                     BuildConditions = {
@@ -929,7 +936,6 @@ local function TryRegister(brain)
                     PlatoonData = {
                         DeterministicDomain = domain,
                         DeterministicVariant = variant.name,
-                        LocationType = 'MAIN',
                     },
                     PlatoonAddFunctions = { { file, 'OnPlatoonFormed' } },
                     PlatoonAIFunction = { file, 'AttackThread' },
