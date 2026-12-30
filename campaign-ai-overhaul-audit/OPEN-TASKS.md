@@ -106,3 +106,13 @@ launcher, RMB formation; UI-моды вне расследования.
 - [ ] **N-7. Согласовать UID.** `WORKPLAN.md` и `AGENT-HANDOFF.md` ссылаются на
   `coop_ai_mod_v21`, текущий UID `campaign_ai_overhaul_50`. *Решение:* какой UID считать
   актуальным для тестов и релиза.
+- [~] **N-8. BM Failsafe «Couldn't find valid upgrade ID» (бэклог, несущественно).**
+  В логе `game_238023_28342505` (v50) 121 повтор для `UNIT_9074` (`M1_Expansion_Base_2`,
+  `ueb0302`). Причина: failsafe сравнивает `UnitId ~= FinalUnit` (`ueb0302` против `ueb0202`),
+  следующего апгрейда нет, WARN каждые 10 с. Сделано (вариант A): один WARN на юнит,
+  флаг `CoopFailsafeNoUpgradeWarned`, логика апгрейда не менялась. Тест:
+  `tests/test_failsafe_warn_once.py` (3 теста; падают на старом коде).
+  *Не сделано, по решению пользователя не нужно сейчас:* ограничение апгрейда по `FinalUnit`
+  и исправление `MissionSatisfied` для фабрик (см. `CoopStructureAutoUpgrade.lua`).
+  *Для справки:* воздушная линия фабрики (`ueb0102→ueb0202→ueb0302`) и приостановка воздушных
+  атак базы на время апгрейда признаны ожидаемыми, не ошибкой.
