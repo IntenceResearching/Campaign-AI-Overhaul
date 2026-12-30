@@ -30,12 +30,27 @@ end
 -- Every read is optional, and the reason a value is missing is part of the
 -- evidence: no such method, a method that returned nothing, and a method that
 -- raised are three different findings, so they are reported separately.
+-- Only invoke values that are actually callable. A field that exists
+-- but is not callable (data field, table without __call) raises on
+-- call, and on some engine builds every raised error prints a full
+-- thread dump even inside pcall.
+local function Callable(value)
+    local t = type(value)
+    if t == 'function' then return true end
+    if t == 'userdata' or t == 'table' then
+        local mt = getmetatable(value)
+        return mt ~= nil and mt.__call ~= nil
+    end
+    return false
+end
+
 local function Read(object, method, argument)
     if object == nil then return 'no_object' end
     local callable = nil
     local ok = pcall(function() callable = object[method] end)
     if not ok then return 'read_error' end
     if callable == nil then return 'no_method' end
+    if not Callable(callable) then return 'no_method' end
     local called, value = pcall(function()
         if argument == nil then return callable(object) end
         return callable(object, argument)
@@ -57,6 +72,7 @@ local function Ref(object, method)
     local ok, callable = pcall(function() return object[method] end)
     if not ok then return 'read_error' end
     if callable == nil then return 'no_method' end
+    if not Callable(callable) then return 'no_method' end
     local called, value = pcall(function() return callable(object) end)
     if not called then return 'read_error' end
     if value == nil then return 'unavailable' end
@@ -68,9 +84,11 @@ local function Position(object)
     local ok, callable = pcall(function() return object.GetPosition end)
     if not ok then return 'read_error' end
     if callable == nil then return 'no_method' end
+    if not Callable(callable) then return 'no_method' end
     local called, value = pcall(function() return callable(object) end)
     if not called then return 'read_error' end
     if value == nil then return 'unavailable' end
+    if type(value) ~= 'table' and type(value) ~= 'userdata' then return 'unavailable' end
     return string.format('%.0f,%.0f,%.0f', value[1] or 0, value[2] or 0, value[3] or 0)
 end
 
@@ -81,6 +99,13 @@ local function Blueprint(unit)
 end
 
 local function UnitLine(unit)
+    if unit == nil then return 'no_object' end
+    -- Destroyed units raise inside engine getters (GetEntityId,
+    -- IsIdleState, GetCommandQueue), and each raise dumps a full
+    -- thread on some engine builds: a dead tracked aircraft is one
+    -- fact, reported without touching the other getters.
+    local okDead, isDead = pcall(function() return unit.Dead end)
+    if okDead and isDead then return 'dead=true' end
     return 'entity=' .. Read(unit, 'GetEntityId')
         .. ' bp=' .. Blueprint(unit)
         .. ' dead=' .. Read(unit, 'IsDead')
@@ -204,6 +229,10 @@ function Beat(brain)
     for _, entry in pairs(armyIndex[army] or {}) do
         if entry.samples < MAX_SAMPLES then
             entry.samples = entry.samples + 1
+            -- Final sample for a dead unit (UnitLine reports dead=true);
+            -- stop here instead of re-sampling a destroyed object.
+            local okDead, isDead = pcall(function() return entry.unit.Dead end)
+            if okDead and isDead then entry.samples = MAX_SAMPLES end
             Log(brain, 'unit', 'builder=' .. tostring(entry.builder) .. ' source=' .. entry.source
                 .. ' age=' .. string.format('%.0f', now - entry.born) .. ' ' .. UnitLine(entry.unit))
         end
