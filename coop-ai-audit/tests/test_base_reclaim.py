@@ -16,7 +16,7 @@ nowVal = 1000
 GetGameTimeSeconds = function() return nowVal end
 local catMT = {__mul = function(a, b) return {} end}
 categories = { FACTORY = setmetatable({id = 'F'}, catMT), STRUCTURE = setmetatable({id = 'S'}, catMT) }
-__active_mods = { { uid = 'campaign_ai_overhaul_53', location = '/mod' } }
+__active_mods = { { uid = 'campaign_ai_overhaul_54', location = '/mod' } }
 borrowCalls = 0
 releaseCalls = 0
 forkCount = 0

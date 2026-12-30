@@ -7,7 +7,7 @@
 --
 -- NOTE: the `default` field is a 1-based INDEX into the `values` array (FA lobby
 -- convention); runtime code always receives the selected entry's `key`.
-AIOpts = {
+local CAIOpts = {
     -- ==================================================================
     -- CAIO Difficulty (master preset)
     -- ==================================================================
@@ -353,3 +353,34 @@ AIOpts = {
         },
     },
 }
+
+
+-- Collapse accidental key duplicates (first wins) and register at most
+-- once per UI session. FAF imports this file once per installed mod
+-- copy (the legacy lobby scans every mod folder regardless of whether
+-- the mod is enabled; the new lobby imports the selected mods), and
+-- collectors that merge without key-dedup would then list every CAIO
+-- option once per copy. import() caches the lobbyOptions module env,
+-- so a marker on it survives re-imports of this file from other copies
+-- in the same UI VM; later copies contribute an empty list. The first
+-- import in the VM always registers the full list.
+local registeredOpts = {}
+local seenKeys = {}
+for _, option in ipairs(CAIOpts) do
+    if not seenKeys[option.key] then
+        seenKeys[option.key] = true
+        table.insert(registeredOpts, option)
+    end
+end
+local alreadyImported = false
+pcall(function()
+    local lobbyOptions = import('/lua/ui/lobby/lobbyOptions.lua')
+    if lobbyOptions then
+        if lobbyOptions.CampaignAIOverhaulOptsImported then
+            alreadyImported = true
+        else
+            lobbyOptions.CampaignAIOverhaulOptsImported = true
+        end
+    end
+end)
+AIOpts = alreadyImported and {} or registeredOpts

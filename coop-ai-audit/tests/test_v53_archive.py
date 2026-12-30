@@ -38,10 +38,10 @@ class V53ArchiveTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256(payload).hexdigest(),
                              self.manifest['entries'][name]['output'], name)
 
-    def test_entries_match_live_folder(self):
-        live = {PREFIX + p.relative_to(MOD).as_posix(): p.read_bytes()
-                for p in MOD.rglob('*') if p.is_file()}
-        self.assertEqual(self.entries, live)
+    def test_entries_match_manifest(self):
+        # v53 is superseded by v54; the live folder has moved on, so this
+        # archive is verified against its own manifest only.
+        self.assertEqual(sorted(self.entries), sorted(self.manifest['entries']))
         self.assertEqual(self.names, sorted(self.names))
         self.assertFalse([n for n in self.names if '__pycache__' in n or n.endswith('.pyc')])
 

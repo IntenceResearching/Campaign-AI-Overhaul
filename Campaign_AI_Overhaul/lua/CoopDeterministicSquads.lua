@@ -20,12 +20,19 @@
 -- row. A variant whose categories resolve to no blueprint for this faction
 -- (e.g. Aeon has no T2 land bot) is skipped in the rotation.
 --
--- Formed squads attack like revenge squads: AttackFormation plus an
--- attack-move to the target picked by spec priority (nearest enemy
--- structure, else nearest enemy unit, else the enemy commander). They are
--- also registered with the revenge observer under a real AttackManager
--- master name of the same domain, so a full loss of a deterministic squad
--- queues revenge batches exactly like a loss of a stock squad.
+-- Formed squads follow the stock AttackManager route when the scenario
+-- provides one: like stock AM platoons (ScenarioPlatoonAI
+-- DefaultOSBasePatrol), Land/Air squads patrol the scenario chain
+-- <Brain>_<Location>_BasePatrolChain (fallbacks: master/brain chains)
+-- via ScenarioFramework.PlatoonPatrolRoute, engaging contacts on the
+-- way. Missions without such chains (and Sea squads, whose MAIN-base
+-- chains would be land routes) fall back to the revenge-style attack:
+-- AttackFormation plus an attack-move to the target picked by spec
+-- priority (nearest enemy structure, else nearest enemy unit, else the
+-- enemy commander). They are also registered with the revenge observer
+-- under a real AttackManager master name of the same domain, so a full
+-- loss of a deterministic squad queues revenge batches exactly like a
+-- loss of a stock squad.
 
 local LADDER = { 10, 16, 20, 24 }
 local LADDER_DOMAINS = { Land = true, Air = true }
@@ -813,12 +820,63 @@ function OnPlatoonFormed(platoon)
     end)
 end
 
--- PlatoonAIFunction: attack-move like a revenge platoon.
+-- Scenario patrol chain for this platoon, mirroring the stock
+-- ScenarioPlatoonAI.DefaultOSBasePatrol lookup order: brain+location,
+-- then master (BuilderName with the stock 10-char prefix stripped via
+-- sub(..., 11)), then brain alone. Returns the chain name or nil.
+-- Scenario.Chains is engine-loaded map data, identical on every peer.
+local function FindScenarioPatrolChain(brain, locationType, builderName)
+    local scenario = rawget(_G, 'Scenario')
+    local chains = scenario and scenario.Chains
+    if type(chains) ~= 'table' then return nil end
+    local okName, brainName = pcall(function() return brain.Name end)
+    if not okName or type(brainName) ~= 'string' then brainName = nil end
+    if brainName and locationType and chains[brainName .. '_' .. locationType .. '_BasePatrolChain'] then
+        return brainName .. '_' .. locationType .. '_BasePatrolChain'
+    end
+    if type(builderName) == 'string' then
+        local master = string.sub(builderName, 11)
+        if chains[master .. '_BasePatrolChain'] then return master .. '_BasePatrolChain' end
+    end
+    if brainName and chains[brainName .. '_BasePatrolChain'] then
+        return brainName .. '_BasePatrolChain'
+    end
+    return nil
+end
+
+-- PlatoonAIFunction: stock AM route first (scenario patrol chain for
+-- Land/Air, exactly like stock AM platoons via ScenarioPlatoonAI
+-- DefaultOSBasePatrol -> PatrolThread), revenge-style attack-move as
+-- the fallback when the scenario defines no such chain. Sea squads
+-- keep the fallback: a MAIN-base chain would be a land route.
 function AttackThread(platoon)
+    local usedRoute = false
     pcall(function()
         platoon:SetPlatoonFormationOverride('AttackFormation')
-        local target = FindTargetPoint(platoon)
-        if target then platoon:AggressiveMoveToLocation(target) end
+        local data = platoon.PlatoonData or {}
+        if data.DeterministicDomain ~= 'Sea' then
+            local brain = platoon:GetBrain()
+            local chainName = FindScenarioPatrolChain(brain, data.LocationType, data.BuilderName)
+            if chainName then
+                local ok, spa = pcall(import, '/lua/ScenarioPlatoonAI.lua')
+                local patrolThread = ok and spa and spa.PatrolThread
+                local t = type(patrolThread)
+                if t == 'function' or t == 'cfunction' then
+                    platoon.PlatoonData.PatrolChain = chainName
+                    if pcall(patrolThread, platoon) then
+                        usedRoute = true
+                        local army = nil
+                        pcall(function() army = brain:GetArmyIndex() end)
+                        LogLine(army, 'attack_route domain=' .. tostring(data.DeterministicDomain)
+                            .. ' chain=' .. chainName)
+                    end
+                end
+            end
+        end
+        if not usedRoute then
+            local target = FindTargetPoint(platoon)
+            if target then platoon:AggressiveMoveToLocation(target) end
+        end
     end)
 end
 
@@ -919,5 +977,6 @@ return {
     EngineRng = engineRng,
     OnPlatoonFormed = OnPlatoonFormed,
     AttackThread = AttackThread,
+    FindScenarioPatrolChain = FindScenarioPatrolChain,
     StartBrain = StartBrain,
 }

@@ -1,4 +1,6 @@
 Changelog
+#RELEASE1.1 (v54)
+- Lobby options register only once per UI session even when several copies of the mod are installed (duplicate-option fix; keep a single `Campaign_AI_Overhaul` folder in mods). Deterministic Land/Air squads now follow the stock AttackManager scenario patrol route when the mission defines `BasePatrolChain`s (ScenarioPlatoonAI DefaultOSBasePatrol path), with the revenge-style attack-move as fallback; Sea squads unchanged. New UID `campaign_ai_overhaul_54`, version 54.
 #RELEASE1.0 (v53)
 - Release package on the v52 test-build lineage: revenge-only batches with the sized lobby option and tier randomizer (#REVENGE1.0 below), deterministic category squads, and base reclaim with a transport-assisted seed engineer (#BASERECLAIM1.0 below). New UID `campaign_ai_overhaul_53`, version 53; v52 was a local test build, so remove the old `Campaign_AI_Overhaul` folder before installing. All new sim randomness uses the synchronized engine `Random()` stream (never `math.random`), seed-donor ties break by EntityId, and timing uses sim time only, so co-op peers stay in lockstep. Deterministic squads, base reclaim and the transport delivery have not yet been verified in game.
 #BASERECLAIM1.0

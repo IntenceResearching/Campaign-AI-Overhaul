@@ -48,6 +48,59 @@ class DeterministicSquadsTests(unittest.TestCase):
         self.assertEqual(lua.eval("CategoryExpr('MissileShip')"),
                          'NAVAL * MOBILE * TECH3 * BATTLESHIP * INDIRECTFIRE')
 
+    def test_scenario_patrol_chain_lookup(self):
+        # Mirrors stock DefaultOSBasePatrol priority: brain+location,
+        # then master (BuilderName sub(11)), then brain alone.
+        lua = runtime()
+        lua.execute("Scenario = {Chains = {BRAIN_MAIN_BasePatrolChain = {}, BRAIN_BasePatrolChain = {}, ttack_X_BasePatrolChain = {}}}")
+        lua.execute("brainStub = {Name = 'BRAIN'}")
+        self.assertEqual(lua.eval("det.FindScenarioPatrolChain(brainStub, 'MAIN', 'BasicLandAttack_X')"),
+                         'BRAIN_MAIN_BasePatrolChain')
+        lua.execute("Scenario.Chains = {BRAIN_BasePatrolChain = {}, ttack_X_BasePatrolChain = {}}")
+        self.assertEqual(lua.eval("det.FindScenarioPatrolChain(brainStub, 'OTHER', 'BasicLandAttack_X')"),
+                         'ttack_X_BasePatrolChain')
+        lua.execute("Scenario.Chains = {BRAIN_BasePatrolChain = {}}")
+        self.assertEqual(lua.eval("det.FindScenarioPatrolChain(brainStub, 'MAIN', 'BasicLandAttack_X')"),
+                         'BRAIN_BasePatrolChain')
+        lua.execute("Scenario.Chains = {}")
+        self.assertIsNone(lua.eval("det.FindScenarioPatrolChain(brainStub, 'MAIN', 'BasicLandAttack_X')"))
+
+    def test_attack_thread_uses_scenario_route_with_fallback(self):
+        lua = runtime()
+        lua.execute(r'''
+            Scenario = {Chains = {BRAIN_MAIN_BasePatrolChain = {}}}
+            categories = {ALLUNITS = 1, COMMAND = 2, STRUCTURE = 3, MOBILE = 4}
+            patrolCalls = 0
+            moved = false
+            import = function(path) return {PatrolThread = function(p) patrolCalls = patrolCalls + 1 end} end
+            brainStub = {Name = 'BRAIN', GetArmyIndex = function() return 3 end,
+                         GetUnitsAroundPoint = function() return {} end}
+            unitStub = {GetPosition = function() return {0, 0, 0} end}
+            platoonStub = {
+                PlatoonData = {DeterministicDomain = 'Land', LocationType = 'MAIN',
+                               BuilderName = 'CoopDeterministic_Land_X'},
+                GetBrain = function() return brainStub end,
+                GetPlatoonUnits = function() return {unitStub} end,
+                SetPlatoonFormationOverride = function() end,
+                AggressiveMoveToLocation = function() moved = true end,
+            }
+        ''')
+        lua.execute('det.AttackThread(platoonStub)')
+        self.assertEqual(lua.eval('patrolCalls'), 1)
+        self.assertFalse(lua.eval('moved'))
+        self.assertEqual(lua.eval("platoonStub.PlatoonData.PatrolChain"), 'BRAIN_MAIN_BasePatrolChain')
+        # No scenario chain: revenge-style attack-move fallback.
+        lua.execute("Scenario.Chains = {}; patrolCalls = 0")
+        lua.execute('det.AttackThread(platoonStub)')
+        self.assertEqual(lua.eval('patrolCalls'), 0)
+        self.assertTrue(lua.eval('moved'))
+        # Sea squads never take the land MAIN route.
+        lua.execute("Scenario.Chains = {BRAIN_MAIN_BasePatrolChain = {}}; patrolCalls = 0; moved = false")
+        lua.execute("platoonStub.PlatoonData.DeterministicDomain = 'Sea'")
+        lua.execute('det.AttackThread(platoonStub)')
+        self.assertEqual(lua.eval('patrolCalls'), 0)
+        self.assertTrue(lua.eval('moved'))
+
     def test_engine_rng_uses_synced_random(self):
         # In FAF sim math.random is unsynchronized between peers; the
         # engine Random() stream is the synced one. With Random present

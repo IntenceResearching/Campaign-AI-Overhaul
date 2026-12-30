@@ -84,6 +84,24 @@ class MenuTests(unittest.TestCase):
         # default is a 1-based index into values; index 1 -> key 0.
         self.assertEqual(int(opt['values'][opt.default].key), 0)
 
+    def test_options_register_once_per_session(self):
+        # FAF imports LobbyOptions.lua once per installed mod copy; with
+        # several copies in the mods folder a collector without key-dedup
+        # would list every CAIO option once per copy (screenshot bug).
+        # The file must register the full list on first import in the VM
+        # and an empty list on re-import (shared lobbyOptions env marker).
+        lua = LuaRuntime()
+        lua.execute('''
+            __env = {}
+            import = function(path) return __env end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        firstCount = lua.eval('#AIOpts')
+        lua.execute(src)
+        self.assertGreater(firstCount, 0)
+        self.assertEqual(lua.eval('#AIOpts'), 0)
+
     def test_difficulty_preset_help_mentions_override(self):
         opts = menu()
         self.assertIn('Custom', opts['CAIODifficulty'].help)

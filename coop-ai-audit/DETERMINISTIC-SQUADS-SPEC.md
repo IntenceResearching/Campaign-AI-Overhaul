@@ -170,7 +170,7 @@ E-6/E-7, E-19 (лог только register/formed/stall), E-21/E-30 (разбо
 фактические `__blueprints`), E-43 (отложенных замыканий на переменных
 цикла нет), трактовка `nil` от `GetUnitsAroundPoint` как «пусто».
 Неприменимо к sim-коду: UI/MAUI/сетевые правила, патрульные очереди
-(E-8/E-9/E-26…E-28: отряды идут attack-move, очереди не читаем),
+(E-8/E-9/E-26…E-28: патрульные очереди не читаем — роут задаёт стоковый ScenarioPlatoonAI, см. ниже),
 E-36/E-37/E-39. Остаточный риск: E-38 — stall судится по времени, а не
 по `GetNumBuildOrders`; медленная легальная постройка может поймать
 blacklist, но он теперь истекает. Buildable-слой (E-40) — эвристика:
@@ -250,3 +250,23 @@ stall/blacklist меряются сим-временем (`GetGameTimeSeconds`).
 только фолбэком для юнит-тестов. Обход `pairs` по строковым ключам
 (`__blueprints`, blacklist) на результат не влияет из-за тотального
 порядка сортировки.
+
+## Роут атаки: сценарный AM-патруль (v54)
+
+Стоковые AM-платоны не получают attack-move в точку: их
+PlatoonAIFunction — `ScenarioPlatoonAI.DefaultOSBasePatrol`, который
+ищет цепочку сценария `<Brain>_<LocationType>_BasePatrolChain`
+(fallback: master из BuilderName минус 10-символьный префикс, затем
+`<Brain>_BasePatrolChain`) в `Scenario.Chains` (данные карты,
+загружает движок), ставит `PlatoonData.PatrolChain` и зовёт
+`PatrolThread` -> `ScenarioFramework.PlatoonPatrolRoute`
+(`IssueFormPatrol` по точкам цепочки, контактный бой по пути, цикл
+без конца).
+
+Детерминированные Land/Air-отряды делают то же в своём AttackThread:
+`FindScenarioPatrolChain` повторяет стоковый порядок поиска; цепочка
+нашлась — патруль по ней (лог `attack_route ... chain=...`), нет —
+прежний мстительный фолбэк (`AggressiveMoveToLocation` к ближайшей
+вражеской структуре/юниту/ACU). Sea-отряды роут не берут: MAIN-цепочка
+была бы сухопутной. Детерминированность не страдает: цепочки —
+сим-данные карты, приказы патруля — движковые, RNG не используется.
