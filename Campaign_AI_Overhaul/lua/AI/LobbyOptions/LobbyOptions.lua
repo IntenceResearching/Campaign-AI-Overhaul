@@ -323,39 +323,46 @@ local function stockLobbyOptions()
     return modules
 end
 
-local alreadyImported = false
-if CampaignAIOverhaulOptsImported then
-    alreadyImported = true
-end
-if not alreadyImported and type(ScenarioInfo) == 'table' and ScenarioInfo.CampaignAIOverhaulOptsImported then
-    alreadyImported = true
-end
-local stockModules = stockLobbyOptions()
-if not alreadyImported then
+-- Fail-safe: the whole guard runs inside pcall and AIOpts is assigned
+-- a valid list no matter what. Any error while probing or marking
+-- foreign tables (frozen module tables, odd metamethods, missing
+-- ScenarioInfo) falls back to registering the full list - duplicates
+-- are a cosmetic bug, a broken lobby options load is a black screen
+-- (v59 regression: unguarded writes aborted this file before the
+-- AIOpts assignment, and the legacy collector then died on nil).
+AIOpts = registeredOpts
+local function runGuard()
+    if CampaignAIOverhaulOptsImported then return true end
+    local okInfo, scenarioInfo = pcall(function() return ScenarioInfo end)
+    if okInfo and type(scenarioInfo) == 'table' and scenarioInfo.CampaignAIOverhaulOptsImported then
+        return true
+    end
+    local stockModules = stockLobbyOptions()
     for _, module in ipairs(stockModules) do
         if module.CampaignAIOverhaulOptsImported then
-            alreadyImported = true
-            break
+            return true
         end
         local stockOpts = module.AIOpts
         if type(stockOpts) == 'table' then
             for _, option in ipairs(stockOpts) do
                 if type(option) == 'table' and seenKeys[option.key] then
-                    alreadyImported = true
-                    break
+                    return true
                 end
             end
         end
-        if alreadyImported then break end
     end
-end
-if not alreadyImported then
+    -- Not registered yet: mark every store we can reach. Each write is
+    -- independent - a frozen target must not stop the others.
     CampaignAIOverhaulOptsImported = true
-    if type(ScenarioInfo) == 'table' then
-        ScenarioInfo.CampaignAIOverhaulOptsImported = true
+    if okInfo and type(scenarioInfo) == 'table' then
+        pcall(function() scenarioInfo.CampaignAIOverhaulOptsImported = true end)
     end
     for _, module in ipairs(stockModules) do
-        module.CampaignAIOverhaulOptsImported = true
+        pcall(function() module.CampaignAIOverhaulOptsImported = true end)
     end
+    return false
 end
-AIOpts = alreadyImported and {} or registeredOpts
+local guardOk, alreadyImported = pcall(runGuard)
+if guardOk and alreadyImported then
+    AIOpts = {}
+end

@@ -115,6 +115,22 @@ class MenuTests(unittest.TestCase):
         lua.execute(src)
         self.assertEqual(lua.eval('#AIOpts'), 0)
 
+    def test_options_guard_never_breaks_import(self):
+        # Regression (v59 black screen): writes to foreign tables must
+        # never abort this file before AIOpts is assigned. Simulate a
+        # frozen stock module (assignment raises) and a frozen
+        # ScenarioInfo; the import must still yield the full list.
+        lua = LuaRuntime()
+        lua.execute('''
+            __frozen = setmetatable({}, {__newindex = function() error('frozen') end})
+            __env = setmetatable({AIOpts = {}}, {__newindex = function(t, k, v) error('frozen') end})
+            ScenarioInfo = __frozen
+            import = function(path) return __env end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        self.assertGreater(lua.eval('#AIOpts'), 0)
+
     def test_options_module_marker_survives_global_reset(self):
         # Marker on the stock module tables (both path spellings) must
         # dedup even if the plain-global fallback is cleared.
