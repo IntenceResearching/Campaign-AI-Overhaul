@@ -287,3 +287,38 @@ PlatoonAIFunction — `ScenarioPlatoonAI.DefaultOSBasePatrol`, который
 вражеской структуре/юниту/ACU). Sea-отряды роут не берут: MAIN-цепочка
 была бы сухопутной. Детерминированность не страдает: цепочки —
 сим-данные карты, приказы патруля — движковые, RNG не используется.
+
+## Роут атаки: детерминированный ротатор нативных цепочек (v62)
+
+Предыдущий раздел описывает v54: `FindScenarioPatrolChain` повторял стоковый
+`DefaultOSBasePatrol` и всегда брал **первую** найденную `BasePatrolChain`.
+Нативный же патруль атак миссии (`PatrolChainPickerThread`) выбирает цепочку
+через `table.random(data.PatrolChains)`; `PatrolChains` приходят из OpAI
+миссии и через `LoadOSB` лежат в `brain.AttackData.Platoons`. Разбор связи
+патруля с **созданием** отрядов — `ATTACK-MANAGER-RECON.md` §§1–3, 5–8:
+патруль исполняется у уже сформированного platoon и не заказывает новые
+отряды; переформирование идёт через PBM handles/счётчики и AM lock/условия.
+
+v62 меняет только выбор маршрута у сформированных детерминированных отрядов:
+
+1. Пул цепочек для `армия + домен`: ключи `Scenario.Chains`, `PatrolChains`/
+   `PatrolChain` из AM-master-спеков (`brain.AttackData.Platoons`,
+   `PlatoonType == domain`) и результат `FindScenarioPatrolChain`.
+2. Фильтр по токенам домена/маршрута, проверка существования цепочки и
+   непустых `Markers`, дедуп, `table.sort(names)` — полный порядок.
+3. Курсор `ScenarioInfo.CoopDeterministicSquads[army].chainCursors[domain]`
+   выдаёт `names[math.mod(cursor, n) + 1]` и двигается только после успеха
+   штатного `PatrolThread`. Ни `Random`, ни `math.random`, ни `table.random`
+   в выборе цепочки не участвуют; сим-данные и счётчик одинаковы на всех
+   клиентах.
+4. Приказы по-прежнему стоковые: `PlatoonData.PatrolChain` →
+   `PatrolThread` → `PlatoonPatrolRoute` (`IssueFormPatrol`). Лог
+   `attack_route domain=... chain=...`. Land/Air могут использовать
+   `<Brain>_<Location>_BasePatrolChain`, Sea — только `NavalAttack`-цепочки.
+   Нет пригодной цепочки — прежний `AggressiveMoveToLocation` фолбэк.
+
+Состав/ротация вариантов (`PickPlan`, `SimRandomInt` → движковый
+синхронизированный `Random()`), создание отрядов, PBM/AM-счётчики, lock'и,
+мщение и «+1 за потерянный отряд» не менялись. Тесты:
+`tests/test_deterministic_squads.py`, `tests/test_v62_archive.py`; отчёт:
+`NATIVE-PATROL-ROTATION.md`.

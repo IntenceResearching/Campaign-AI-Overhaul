@@ -474,5 +474,209 @@ class BuilderNamingTests(unittest.TestCase):
         self.assertEqual(lua.eval('registered'), 4 * 3 * 17)
 
 
+# Native scenario patrol data, mirroring the pinned faf-coop-maps
+# X1CA_Coop_006 (M1 Seraphim air OpAI PatrolChains) and the stock
+# DefaultOSBasePatrol chain naming. Empty Markers means an unusable
+# route; ChainToPositions would raise on a name absent from Chains.
+CHAIN_SETUP = r"""
+Scenario = {Chains = {
+    M1_Seraph_Base_AirAttack_1_Chain = {Markers = {'A1'}},
+    M1_Seraph_Base_AirAttack_2_Chain = {Markers = {'A2'}},
+    M1_Seraph_Base_AirAttack_3_Chain = {Markers = {'A3'}},
+    M1_Seraph_Base_AirAttack_Empty_Chain = {Markers = {}},
+    M1_Seraph_Base_LandAttack_1_Chain = {Markers = {'L1'}},
+    M1_Seraph_Base_AirDef_Chain = {Markers = {'D1'}},
+    M2_Rhiza_NavalAttack_Chain = {Markers = {'N1'}},
+    BRAIN_MAIN_BasePatrolChain = {Markers = {'B1'}},
+}}
+ScenarioInfo = {CoopDeterministicSquads = {}}
+Random = function(lo, hi) error('engine Random used by chain rotation') end
+math.random = function(n) error('unsynced math.random used by chain rotation') end
+table.random = function(t) error('table.random used by chain rotation') end
+brainStub = {Name = 'BRAIN', GetArmyIndex = function() return 3 end,
+    AttackData = {Platoons = {
+        {PlatoonType = 'Air', AIThread = {'/lua/ScenarioPlatoonAI.lua', 'PatrolChainPickerThread'},
+            PlatoonData = {PatrolChains = {
+                'M1_Seraph_Base_AirAttack_3_Chain',
+                'M1_Seraph_Base_AirAttack_1_Chain',
+                'M1_Seraph_Base_AirAttack_2_Chain',
+                'M1_Seraph_Base_AirAttack_4_Chain',  -- absent from Scenario.Chains
+            }}},
+        {PlatoonType = 'Sea', PlatoonData = {PatrolChains = {
+            'M2_Rhiza_NavalAttack_Chain',
+        }}},
+    }}}
+otherBrain = {Name = 'BRAIN', GetArmyIndex = function() return 4 end,
+    AttackData = {Platoons = {}}}
+"""
+
+AIR_CHAINS = ['BRAIN_MAIN_BasePatrolChain',
+              'M1_Seraph_Base_AirAttack_1_Chain',
+              'M1_Seraph_Base_AirAttack_2_Chain',
+              'M1_Seraph_Base_AirAttack_3_Chain']
+
+
+class NativePatrolRotationTests(unittest.TestCase):
+    """v62: native scenario patrol chains feed a deterministic rotator.
+
+    Stubs only: these tests prove the pure Lua inventory/rotation logic,
+    not in-game patrol orders or PBM/AM formation.
+    """
+
+    def chain_runtime(self):
+        lua = runtime()
+        lua.execute(CHAIN_SETUP)
+        return lua
+
+    def candidates(self, lua, domain, brain='brainStub'):
+        fn = lua.eval("function(b, d) return table.concat(det.PatrolChainCandidates(b, d), ',') end")
+        text = fn(lua.globals()[brain], domain)
+        return text.split(',') if text else []
+
+    def pick(self, lua, domain, brain='brainStub'):
+        fn = lua.eval('function(b, d) '
+                      'local c = det.PickPatrolChain(b, d); '
+                      'det.AdvancePatrolChain(b, d, c); return c end')
+        return fn(lua.globals()[brain], domain)
+
+    def test_chain_matches_domain(self):
+        lua = self.chain_runtime()
+        fn = lua.eval('function(n, d) return det.ChainMatchesDomain(n, d) end')
+        cases = {
+            'BRAIN_MAIN_BasePatrolChain': ('Land', 'Air'),
+            'M1_Seraph_Base_AirAttack_1_Chain': ('Air',),
+            'M1_Seraph_Base_LandAttack_1_Chain': ('Land',),
+            'M2_Rhiza_NavalAttack_Chain': ('Sea',),
+            'M1_Seraph_Base_AirDef_Chain': (),
+            'M1_Fletcher_Orbital_Def_Chain': (),
+            'M2_Seraph_AirDef_Chain': (),
+            'M2_Order_NavalDef_2_Chain': (),
+            'M1_Seraph_Base_ExpDef_Patrol_Chain': (),
+            'M2_Fletcher_AirScout_Chain': (),
+            'not a chain': (),
+        }
+        for name, expected in cases.items():
+            for domain in ('Land', 'Air', 'Sea'):
+                self.assertEqual(fn(name, domain), domain in expected, (name, domain))
+        self.assertFalse(fn(None, 'Air'))
+        self.assertFalse(fn('M1_Seraph_Base_AirAttack_1_Chain', 'Nope'))
+
+    def test_candidates_are_native_sorted_deduped_and_usable(self):
+        lua = self.chain_runtime()
+        self.assertEqual(self.candidates(lua, 'Air'), AIR_CHAINS)
+        self.assertEqual(self.candidates(lua, 'Land'),
+                         ['BRAIN_MAIN_BasePatrolChain', 'M1_Seraph_Base_LandAttack_1_Chain'])
+        self.assertEqual(self.candidates(lua, 'Sea'), ['M2_Rhiza_NavalAttack_Chain'])
+        # Native AM PatrolChains alone (no Scenario.Chains entry) is unusable:
+        # ChainToPositions would raise in the stock PatrolThread.
+        self.assertNotIn('M1_Seraph_Base_AirAttack_4_Chain', self.candidates(lua, 'Air'))
+        # A chain with an explicitly empty marker list is not a route.
+        self.assertNotIn('M1_Seraph_Base_AirAttack_Empty_Chain', self.candidates(lua, 'Air'))
+        # Stock DefaultOSBasePatrol lookup is folded into the same pool.
+        self.assertEqual(lua.eval("det.FindScenarioPatrolChain(brainStub, 'MAIN', 'BasicLandAttack_X')"),
+                         'BRAIN_MAIN_BasePatrolChain')
+        self.assertIn('BRAIN_MAIN_BasePatrolChain', self.candidates(lua, 'Land'))
+        self.assertNotIn('BRAIN_MAIN_BasePatrolChain', self.candidates(lua, 'Sea'))
+
+    def test_rotation_is_round_robin_per_army_and_domain(self):
+        lua = self.chain_runtime()
+        # RNG globals above raise on use; rotation must never touch them.
+        self.assertEqual([self.pick(lua, 'Air') for _ in range(6)],
+                         (AIR_CHAINS * 2)[:6])
+        # A second army has its own cursor and starts from the first chain.
+        self.assertEqual(self.pick(lua, 'Air', 'otherBrain'), AIR_CHAINS[0])
+        self.assertEqual(self.pick(lua, 'Air', 'otherBrain'), AIR_CHAINS[1])
+        self.assertEqual(self.pick(lua, 'Air'), AIR_CHAINS[2])
+        # Domain cursors are independent.
+        self.assertEqual(self.pick(lua, 'Sea'), 'M2_Rhiza_NavalAttack_Chain')
+        self.assertEqual(self.pick(lua, 'Air'), AIR_CHAINS[3])
+        self.assertEqual(lua.eval('ScenarioInfo.CoopDeterministicSquads[3].chainCursors.Air'), 4)
+        self.assertEqual(lua.eval('ScenarioInfo.CoopDeterministicSquads[3].chainCursors.Sea'), 1)
+        self.assertEqual(lua.eval('ScenarioInfo.CoopDeterministicSquads[4].chainCursors.Air'), 2)
+
+    def test_rotation_handles_pool_growth_without_rng(self):
+        lua = self.chain_runtime()
+        self.assertEqual(self.pick(lua, 'Air'), AIR_CHAINS[0])
+        lua.execute("Scenario.Chains.M1_Seraph_Base_AirAttack_0_Chain = {Markers = {'A0'}}")
+        pool = sorted(AIR_CHAINS + ['M1_Seraph_Base_AirAttack_0_Chain'])
+        self.assertEqual(self.candidates(lua, 'Air'), pool)
+        # Cursor is an index into the current sorted pool, not a stale name.
+        self.assertEqual(self.pick(lua, 'Air'), pool[1])
+        self.assertEqual(self.pick(lua, 'Air'), pool[2])
+
+    def test_attack_thread_rotates_stock_patrol_thread(self):
+        lua = self.chain_runtime()
+        lua.execute(r"""
+            patrolCalls = 0
+            patrolChains = {}
+            logs = {}
+            moved = false
+            LOG = function(s) table.insert(logs, s) end
+            import = function(path) return {PatrolThread = function(p)
+                patrolCalls = patrolCalls + 1
+                table.insert(patrolChains, p.PlatoonData.PatrolChain)
+            end} end
+            categories = {ALLUNITS = 1, COMMAND = 2, STRUCTURE = 3, MOBILE = 4}
+            unitStub = {GetPosition = function() return {0, 0, 0} end}
+            platoonStub = {
+                PlatoonData = {DeterministicDomain = 'Air', LocationType = 'MAIN',
+                               BuilderName = 'CoopDeterministic_Air_X_3'},
+                GetBrain = function() return brainStub end,
+                GetPlatoonUnits = function() return {unitStub} end,
+                SetPlatoonFormationOverride = function() end,
+                AggressiveMoveToLocation = function() moved = true end,
+            }
+        """)
+        for _ in range(5):
+            lua.execute('det.AttackThread(platoonStub)')
+        self.assertEqual(lua.eval('patrolCalls'), 5)
+        self.assertEqual(lua.eval('table.concat(patrolChains, ",")'),
+                         ','.join((AIR_CHAINS * 2)[:5]))
+        self.assertFalse(lua.eval('moved'))
+        self.assertEqual(lua.eval('platoonStub.PlatoonData.PatrolChain'), AIR_CHAINS[0])
+        self.assertEqual(lua.eval('table.getn(logs)'), 5)
+        for index, chain in enumerate((AIR_CHAINS * 2)[:5]):
+            self.assertIn('attack_route', lua.eval('logs')[index + 1])
+            self.assertIn('chain=' + chain, lua.eval('logs')[index + 1])
+
+    def test_attack_thread_falls_back_when_no_native_chain(self):
+        lua = self.chain_runtime()
+        lua.execute(r"""
+            Scenario.Chains = {}
+            brainStub.AttackData.Platoons = {}
+            patrolCalls = 0
+            moved = false
+            import = function(path) return {PatrolThread = function(p) patrolCalls = patrolCalls + 1 end} end
+            categories = {ALLUNITS = 1, COMMAND = 2, STRUCTURE = 3, MOBILE = 4}
+            unitStub = {GetPosition = function() return {0, 0, 0} end}
+            platoonStub = {
+                PlatoonData = {DeterministicDomain = 'Land', LocationType = 'MAIN',
+                               BuilderName = 'CoopDeterministic_Land_X_3'},
+                GetBrain = function() return brainStub end,
+                GetPlatoonUnits = function() return {unitStub} end,
+                SetPlatoonFormationOverride = function() end,
+                AggressiveMoveToLocation = function() moved = true end,
+            }
+        """)
+        lua.execute('det.AttackThread(platoonStub)')
+        self.assertEqual(lua.eval('patrolCalls'), 0)
+        self.assertTrue(lua.eval('moved'))
+        self.assertEqual(self.candidates(lua, 'Land'), [])
+
+    def test_rotation_source_has_no_rng(self):
+        src = SRC.read_text(encoding='utf-8')
+        section = src[src.index('-- Native patrol chain inventory.'):src.index('function AttackThread(')]
+        code = '\n'.join(line.split('--', 1)[0] for line in section.splitlines()
+                         if line.split('--', 1)[0].strip())
+        for forbidden in ('table.random', 'math.random', 'Random(', 'engineRng', 'SimRandomInt'):
+            self.assertNotIn(forbidden, code)
+        self.assertIn('table.sort(names)', code)
+        self.assertIn('math.mod(cursor, n) + 1', code)
+        self.assertIn('brain.AttackData.Platoons', code)
+        self.assertIn('PatrolChains', code)
+        self.assertIn("'/lua/ScenarioPlatoonAI.lua'", src)
+        self.assertIn('platoon.PlatoonData.PatrolChain = chainName', src)
+
+
 if __name__ == '__main__':
     unittest.main()

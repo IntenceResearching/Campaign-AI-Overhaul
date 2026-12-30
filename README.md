@@ -14,14 +14,18 @@ This repository holds **two different things**, and they should not be confused:
 | Path | What it is |
 | --- | --- |
 | [`Campaign_AI_Overhaul/`](Campaign_AI_Overhaul) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
-| [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 43 test files. Not shipped with the mod |
-| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v61.zip`, byte-frozen, plus `Campaign_AI_Overhaul-*-test.zip` diagnostic builds that are never published (`Coop_AI_Mod-*-test.zip` are historic builds of the original mod, not this fork) |
+| [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 67 test files. Not shipped with the mod |
+| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v62.zip`, byte-frozen, plus `Campaign_AI_Overhaul-*-test.zip` diagnostic builds that are never published (`Coop_AI_Mod-*-test.zip` are historic builds of the original mod, not this fork) |
 
 Start with [`coop-ai-audit/README.md`](coop-ai-audit/README.md) - it is the map of the audit
 side. For the current build see
-[`coop-ai-audit/LOBBY-DUPLICATES-FIX.md`](coop-ai-audit/LOBBY-DUPLICATES-FIX.md) (v61:
-the vault needs a fresh UID per upload, so `uid = "campaign_ai_overhaul_61"`, `version = 61`,
-while the code matches the mod by UID prefix and needs no edit per release).
+[`coop-ai-audit/NATIVE-PATROL-ROTATION.md`](coop-ai-audit/NATIVE-PATROL-ROTATION.md) (v62:
+deterministic round-robin over the native scenario patrol chains, no RNG in chain selection).
+The previous release is documented in
+[`coop-ai-audit/LOBBY-DUPLICATES-FIX.md`](coop-ai-audit/LOBBY-DUPLICATES-FIX.md) (v61 lobby
+duplicate fix). The vault needs a fresh UID per upload, so now
+`uid = "campaign_ai_overhaul_62"`, `version = 62`, while the code matches the mod by UID
+prefix and needs no edit per release.
 
 ## Install
 

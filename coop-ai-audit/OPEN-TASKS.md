@@ -128,3 +128,22 @@ launcher, RMB formation; UI-моды вне расследования.
   `test_lobby_option_registration`, `test_options_archive`, `test_v61_archive` зелёные.
   *Осталось:* подтверждение скриншотом с билда владельца и, при желании, свежий лог /
   листинг папки `mods` (сколько копий мода смонтировано/включено).
+
+## Текущая задача (2026-12-30)
+
+- [x] **Нативный патруль сценария разобран на детерминированной основе (v62).**
+  Отчёт: **`coop-ai-audit/NATIVE-PATROL-ROTATION.md`**, обновлённая секция в
+  `coop-ai-audit/DETERMINISTIC-SQUADS-SPEC.md`. Опора на уже бывший в ветке
+  `ATTACK-MANAGER-RECON.md` (патруль ≠ создание отряда; повторное формирование
+  через PBM handles/счётчики и AM lock/условия) и на точные исходники FAF
+  `f643861` / миссии X1CA_Coop_006.
+  Сделано: инвентарь цепочек из `Scenario.Chains`, AM `PatrolChains` и стокового
+  `DefaultOSBasePatrol`, фильтр по домену, дедуп и сортировка по имени,
+  round-robin по `армия+домен` через счётчик в `ScenarioInfo`, роут через штатный
+  `PatrolThread`, прежний attack-move фолбэк. Без `Random`/`table.random`/
+  `math.random` при выборе цепочки; Lua 5.0. Тесты: `test_deterministic_squads`
+  (32), `test_v62_archive` (8), `test_lua50_compat` (26 + 1 skip).
+  *Осталось:* игровое подтверждение с билда владельца (логи `attack_route`,
+  отсутствие `Invalid Chain Named` и десинков); подтверждение скриншотом v61
+  по-прежнему открыто. «+1 за потерянный отряд» и монитор покрытия точек не
+  реализованы по §8 `ATTACK-MANAGER-RECON.md`.

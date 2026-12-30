@@ -20,16 +20,25 @@
 -- row. A variant whose categories resolve to no blueprint for this faction
 -- (e.g. Aeon has no T2 land bot) is skipped in the rotation.
 --
--- Formed squads follow the stock AttackManager route when the scenario
--- provides one: like stock AM platoons (ScenarioPlatoonAI
--- DefaultOSBasePatrol), Land/Air squads patrol the scenario chain
--- <Brain>_<Location>_BasePatrolChain (fallbacks: master/brain chains)
--- via ScenarioFramework.PlatoonPatrolRoute, engaging contacts on the
--- way. Missions without such chains (and Sea squads, whose MAIN-base
--- chains would be land routes) fall back to the revenge-style attack:
+-- Formed squads follow the native scenario patrol on a deterministic
+-- basis. The inventory is built from sim-side data only: Scenario.Chains
+-- (engine-loaded map chains), the AttackManager master specs in
+-- brain.AttackData.Platoons (the mission's PatrolChains / PatrolChain
+-- data copied by ScenarioUtilities.LoadOSB), and the stock
+-- DefaultOSBasePatrol lookup (brain+location, master, brain chains).
+-- Names are filtered by domain/route tokens, deduplicated and sorted;
+-- each army+domain then rotates through its own sorted pool with a
+-- plain counter in ScenarioInfo (round-robin, no Random, no table.random,
+-- no math.random). The chosen chain is set as PlatoonData.PatrolChain and
+-- handed to the stock ScenarioPlatoonAI.PatrolThread ->
+-- ScenarioFramework.PlatoonPatrolRoute (IssueFormPatrol, contact fight
+-- on the way, endless patrol). Land/Air may also use a
+-- <Brain>_<Location>_BasePatrolChain exactly like stock AM platoons;
+-- Sea uses naval attack chains only, never a MAIN-base land route.
+-- Missions without a usable chain fall back to the revenge-style attack:
 -- AttackFormation plus an attack-move to the target picked by spec
 -- priority (nearest enemy structure, else nearest enemy unit, else the
--- enemy commander). They are also registered with the revenge observer
+-- enemy commander). Squads are also registered with the revenge observer
 -- under a real AttackManager master name of the same domain, so a full
 -- loss of a deterministic squad queues revenge batches exactly like a
 -- loss of a stock squad.
@@ -844,32 +853,152 @@ local function FindScenarioPatrolChain(brain, locationType, builderName)
     return nil
 end
 
--- PlatoonAIFunction: stock AM route first (scenario patrol chain for
--- Land/Air, exactly like stock AM platoons via ScenarioPlatoonAI
--- DefaultOSBasePatrol -> PatrolThread), revenge-style attack-move as
--- the fallback when the scenario defines no such chain. Sea squads
--- keep the fallback: a MAIN-base chain would be a land route.
+-- Native patrol chain inventory. Everything here comes from the sim
+-- state and is identical on every peer; there is no RNG, no UI state,
+-- no unsynchronized math.random and no table.random. The native
+-- ScenarioPlatoonAI.PatrolChainPickerThread picks one of a master's
+-- PatrolChains with table.random (engine Random stream); we reuse the
+-- very same candidate data but order it by name and rotate through it.
+local CHAIN_DOMAIN_TOKENS = {
+    Land = { 'land', 'basepatrolchain' },
+    Air = { 'air', 'basepatrolchain' },
+    Sea = { 'naval', 'sea' },
+}
+local CHAIN_ROUTE_TOKENS = { 'attack', 'assault', 'basepatrolchain' }
+local CHAIN_EXCLUDE_TOKENS = { 'def', 'scout', 'return' }
+
+-- Domain/route classification by name tokens. Case-insensitive plain
+-- substring search (Lua 5.0: no string.match / patterns).
+function ChainMatchesDomain(chainName, domain)
+    if type(chainName) ~= 'string' then return false end
+    local tokens = CHAIN_DOMAIN_TOKENS[domain]
+    if not tokens then return false end
+    local lower = string.lower(chainName)
+    local hasDomain, hasRoute = false, false
+    for _, token in ipairs(tokens) do
+        if string.find(lower, token, 1, true) then hasDomain = true; break end
+    end
+    for _, token in ipairs(CHAIN_ROUTE_TOKENS) do
+        if string.find(lower, token, 1, true) then hasRoute = true; break end
+    end
+    if not hasDomain or not hasRoute then return false end
+    for _, token in ipairs(CHAIN_EXCLUDE_TOKENS) do
+        if string.find(lower, token, 1, true) then return false end
+    end
+    return true
+end
+
+-- A chain is usable only when the engine actually loaded it and its
+-- marker list is not explicitly empty: stock ChainToPositions raises on
+-- an unknown name, and an empty route would patrol nowhere. An unknown
+-- chain shape (no Markers field) passes, as in the unit-test stubs.
+local function ChainUsable(chains, chainName)
+    local chain = chains[chainName]
+    if type(chain) ~= 'table' then return false end
+    if type(chain.Markers) == 'table' and table.getn(chain.Markers) == 0 then return false end
+    return true
+end
+
+-- Sorted, deduplicated list of native patrol chains for one domain.
+-- Sources, in the order they are collected (the final order is by name):
+-- 1. Scenario.Chains keys (engine-loaded map chains);
+-- 2. AM master specs' PlatoonData.PatrolChains / PatrolChain
+--    (brain.AttackData.Platoons, written by ScenarioUtilities.LoadOSB
+--    from the mission OpAI data, e.g. PatrolChainPickerThread masters);
+-- 3. the stock DefaultOSBasePatrol lookup (brain+location, master,
+--    brain chains) via FindScenarioPatrolChain.
+function PatrolChainCandidates(brain, domain, locationType, builderName)
+    local scenario = rawget(_G, 'Scenario')
+    local chains = scenario and scenario.Chains
+    if type(chains) ~= 'table' then return {} end
+    local found = {}
+    local function add(name)
+        if type(name) ~= 'string' or found[name] then return end
+        if not ChainMatchesDomain(name, domain) then return end
+        if not ChainUsable(chains, name) then return end
+        found[name] = true
+    end
+    pcall(function()
+        for name in pairs(chains) do add(name) end
+    end)
+    pcall(function()
+        local platoons = brain.AttackData.Platoons
+        if type(platoons) ~= 'table' then return end
+        for _, spec in pairs(platoons) do
+            if type(spec) == 'table' and (spec.PlatoonType == nil or spec.PlatoonType == domain) then
+                local pdata = spec.PlatoonData
+                if type(pdata) == 'table' then
+                    if type(pdata.PatrolChains) == 'table' then
+                        for _, name in pairs(pdata.PatrolChains) do add(name) end
+                    end
+                    add(pdata.PatrolChain)
+                end
+            end
+        end
+    end)
+    add(FindScenarioPatrolChain(brain, locationType, builderName))
+    local names = {}
+    for name in pairs(found) do table.insert(names, name) end
+    table.sort(names)
+    return names
+end
+
+-- Round-robin cursor per army+domain, kept in the sim-side ScenarioInfo
+-- store beside the other deterministic-squad counters. The cursor is
+-- the 1-based index of the last chain handed out; the next pick is
+-- math.mod(cursor, n) + 1. Recomputing the pool each call keeps the
+-- rotation well defined even if a mission adds AM masters mid-game.
+function PickPatrolChain(brain, domain, locationType, builderName)
+    local names = PatrolChainCandidates(brain, domain, locationType, builderName)
+    local n = table.getn(names)
+    if n == 0 then return nil end
+    local perArmy = ArmyState(brain)
+    if not perArmy then return names[1] end
+    perArmy.chainCursors = perArmy.chainCursors or {}
+    local cursor = perArmy.chainCursors[domain] or 0
+    return names[math.mod(cursor, n) + 1]
+end
+
+-- Advance only after the stock PatrolThread actually accepted the chain.
+function AdvancePatrolChain(brain, domain, chainName, locationType, builderName)
+    local perArmy = ArmyState(brain)
+    if not perArmy or type(chainName) ~= 'string' then return end
+    local names = PatrolChainCandidates(brain, domain, locationType, builderName)
+    for index, name in ipairs(names) do
+        if name == chainName then
+            perArmy.chainCursors = perArmy.chainCursors or {}
+            perArmy.chainCursors[domain] = index
+            return
+        end
+    end
+end
+
+-- PlatoonAIFunction: native scenario patrol first, on the deterministic
+-- round-robin basis above; the stock PatrolThread issues the orders.
+-- Revenge-style attack-move is the fallback when the scenario defines
+-- no usable chain for this army+domain.
 function AttackThread(platoon)
     local usedRoute = false
     pcall(function()
         platoon:SetPlatoonFormationOverride('AttackFormation')
         local data = platoon.PlatoonData or {}
-        if data.DeterministicDomain ~= 'Sea' then
-            local brain = platoon:GetBrain()
-            local chainName = FindScenarioPatrolChain(brain, data.LocationType, data.BuilderName)
-            if chainName then
-                local ok, spa = pcall(import, '/lua/ScenarioPlatoonAI.lua')
-                local patrolThread = ok and spa and spa.PatrolThread
-                local t = type(patrolThread)
-                if t == 'function' or t == 'cfunction' then
-                    platoon.PlatoonData.PatrolChain = chainName
-                    if pcall(patrolThread, platoon) then
-                        usedRoute = true
-                        local army = nil
-                        pcall(function() army = brain:GetArmyIndex() end)
-                        LogLine(army, 'attack_route domain=' .. tostring(data.DeterministicDomain)
-                            .. ' chain=' .. chainName)
-                    end
+        local brain = platoon:GetBrain()
+        local chainName = PickPatrolChain(brain, data.DeterministicDomain,
+            data.LocationType, data.BuilderName)
+        if chainName then
+            local ok, spa = pcall(import, '/lua/ScenarioPlatoonAI.lua')
+            local patrolThread = ok and spa and spa.PatrolThread
+            local t = type(patrolThread)
+            if t == 'function' or t == 'cfunction' then
+                platoon.PlatoonData.PatrolChain = chainName
+                if pcall(patrolThread, platoon) then
+                    usedRoute = true
+                    AdvancePatrolChain(brain, data.DeterministicDomain, chainName,
+                        data.LocationType, data.BuilderName)
+                    local army = nil
+                    pcall(function() army = brain:GetArmyIndex() end)
+                    LogLine(army, 'attack_route domain=' .. tostring(data.DeterministicDomain)
+                        .. ' chain=' .. chainName)
                 end
             end
         end
@@ -991,5 +1120,9 @@ return {
     OnPlatoonFormed = OnPlatoonFormed,
     AttackThread = AttackThread,
     FindScenarioPatrolChain = FindScenarioPatrolChain,
+    ChainMatchesDomain = ChainMatchesDomain,
+    PatrolChainCandidates = PatrolChainCandidates,
+    PickPatrolChain = PickPatrolChain,
+    AdvancePatrolChain = AdvancePatrolChain,
     StartBrain = StartBrain,
 }

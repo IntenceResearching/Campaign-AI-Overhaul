@@ -1,9 +1,11 @@
 """RELEASE1.8 v61 archive gates.
 
-v61 packages the live mod folder after the lobby-options duplicate fix:
+v61 packaged the live mod folder after the lobby-options duplicate fix:
 byte-frozen zip, new per-release UID/version, and the option file that
 registers into the stock list with its own key dedup instead of guessing
-whether a previous import already registered the options.
+whether a previous import already registered the options. The live
+folder moved on with v62; this frozen zip is checked against its own
+manifest (see test_v62_archive.py for the live-folder comparison).
 """
 import hashlib
 import io
@@ -42,13 +44,6 @@ class V61ArchiveTests(unittest.TestCase):
         self.assertEqual(sorted(self.manifest['entries']), self.names)
         self.assertEqual(self.names, sorted(self.names))
         self.assertFalse([n for n in self.names if '__pycache__' in n or n.endswith('.pyc')])
-
-    def test_zip_matches_live_mod_folder(self):
-        files = sorted(p for p in MOD.rglob('*') if p.is_file())
-        self.assertEqual([PREFIX + p.relative_to(MOD).as_posix() for p in files], self.names)
-        for path in files:
-            self.assertEqual(self.entries[PREFIX + path.relative_to(MOD).as_posix()],
-                             path.read_bytes(), path)
 
     def test_metadata_carries_the_new_uid_and_version(self):
         lua = LuaRuntime()
