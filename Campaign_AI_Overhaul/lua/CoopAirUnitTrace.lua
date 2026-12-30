@@ -14,12 +14,17 @@ local MAX_ORDERS = 40
 local MAX_SAMPLES = 40
 local BEAT_INTERVAL = 10
 
+-- CAIO:DEBUG Trace mode: 1 Disabled, 2 Sampling, 3 Full. Traces are
+-- silent when the log level itself is Disabled.
+local function TraceMode()
+    if not (ScenarioInfo and ScenarioInfo.Options) then return 1 end
+    local level = tonumber(ScenarioInfo.Options.CAIOLogLevel) or 2
+    if level <= 1 then return 1 end
+    return tonumber(ScenarioInfo.Options.CAIOTraceMode) or 1
+end
+
 local function Enabled()
-    if not (ScenarioInfo and ScenarioInfo.Options) then return false end
-    local level = tonumber(ScenarioInfo.Options.CAIOLogLevel)
-    return ScenarioInfo.Options.CoopAIDiagnostics == 2
-        and ScenarioInfo.Options.CoopAirUnitTrace == 2
-        and level == 3
+    return TraceMode() >= 3
 end
 
 local function Log(brain, event, detail)

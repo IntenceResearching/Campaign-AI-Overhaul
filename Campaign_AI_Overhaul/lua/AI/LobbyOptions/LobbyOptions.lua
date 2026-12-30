@@ -248,7 +248,7 @@ local CAIOpts = {
     {
         default = 2,
         label = "CAIO:LOG Game event log level",
-        help = "Controls the size of the mod's game log output. Compact is enabled by default and keeps the bounded operational events (upgrades, factory upgrades, bonus loans, staff changes, warnings). Full adds every diagnostic stream and the periodic counter samples; enable Full when troubleshooting. Debug subsystems below only write at Full.",
+        help = "Controls the size of the mod's game log output. Compact is enabled by default and keeps the bounded operational events (upgrades, factory upgrades, bonus loans, staff changes, warnings). Full adds every diagnostic stream and the periodic counter samples; enable Full when troubleshooting. Diagnostic traces are controlled separately by CAIO:DEBUG Trace mode below and also write at Compact (never when this level is Disabled).",
         key = 'CAIOLogLevel',
         values = {
             {
@@ -270,86 +270,17 @@ local CAIOpts = {
     },
 
     -- ==================================================================
-    -- CAIO:DEBUG - debug subsystems (troubleshooting only)
+    -- CAIO:DEBUG - diagnostic traces (troubleshooting only)
     -- ==================================================================
     {
         default = 1,
-        label = "CAIO:DEBUG Engineering and platoon diagnostics",
-        help = "Requires CAIO:LOG Full. Read-only diagnostic events and 30-second snapshots. Adds logging overhead. No cap or queue changes.",
-        key = 'CoopAIDiagnostics',
+        label = "CAIO:DEBUG Trace mode",
+        help = "One switch for all diagnostic traces (replaces the former per-subsystem toggles). Disabled: no traces. Sampling: the bounded, report-friendly set only - production trace (orders, quotas and factory state per base, hard line budget) and the rotating engineer census; works at Compact log level. Full: Sampling plus the deep diagnostics - AI diagnostics snapshots and order dumps, engineer attack trace, assist decisions, attack lifecycle, per-aircraft air trace and transport snapshots; raise-proofed and budgeted, but the log gets large. All traces are silent when CAIO:LOG Game event log level is Disabled. Default: Disabled.",
+        key = 'CAIOTraceMode',
         values = {
-            { text = "Disabled", help = "No extra engineering/platoon diagnostics.", key = 1 },
-            { text = "Enabled", help = "Log SACU, gate and attack formation diagnostics.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Engineer attack trace",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Trace up to three engineer transport assaults per AI army for two minutes; samples position, attachment and optional command queue.",
-        key = 'CoopEngineerAttackTrace',
-        values = {
-            { text = "Disabled", help = "No detailed engineer attack trace.", key = 1 },
-            { text = "Enabled", help = "Sample engineer position, attachment and optional command queue.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Assist decision diagnostics",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Observe selected engineer branches and sampled assist orders. Read-only.",
-        key = 'CoopAssistDiagnostics',
-        values = {
-            { text = "Disabled", help = "No detailed assist decision sampling.", key = 1 },
-            { text = "Enabled", help = "Observe selected branches, slot rejections and issued guard/repair commands.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Attack lifecycle trace",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Samples up to four AM platoons per army; increases simulation and log overhead.",
-        key = 'CoopAttackLifecycle',
-        values = {
-            { text = "Disabled", help = "No attack lifecycle sampling.", key = 1 },
-            { text = "Enabled", help = "Observe sampled membership, deaths, locks, counters and PBM callbacks; events may be incomplete.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Engineer census",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Rotating read-only engineer snapshots every 30 seconds, up to 32 units per AI army per sample.",
-        key = 'CoopEngineerCensus',
-        values = {
-            { text = "Disabled", help = "No engineer census snapshots.", key = 1 },
-            { text = "Enabled", help = "Sample engineer positions, assignment, guard, idle and queue state.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Production trace (works on Compact)",
-        help = "Unlike the other traces, this one logs at Compact as well as Full, because that is the level most reports are sent with. Once per base every 20 seconds: engineer quota and counters, engineer builders with handle slots and build conditions, primary factories and their guards, bonus-assistant loans. Also logs every engineer order with its real batch size. Read-only, bounded to 320 lines per army.",
-        key = 'CoopProductionTrace',
-        values = {
-            { text = "Disabled", help = "No production trace.", key = 1 },
-            { text = "Enabled", help = "Log engineer quota, builders, factories and orders at Compact.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Air unit trace",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Follows the individual aircraft that air PBM orders and formations produce: template, pool at order time, platoon membership, idle state, position, up to 40 orders and 40 samples per unit per army. Read-only, but adds logging overhead and a large log.",
-        key = 'CoopAirUnitTrace',
-        values = {
-            { text = "Disabled", help = "No per-unit air trace.", key = 1 },
-            { text = "Enabled", help = "Follow individual aircraft from order to dispatch.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Transport diagnostics",
-        help = "Requires CAIO:LOG Full. Log transport demand and PBM handle snapshots at most every 10 simulation seconds per evaluated base. No transport behavior changes.",
-        key = 'CampaignTransportDebug',
-        values = {
-            { text = "Disabled", help = "No additional transport logging.", key = 1 },
-            { text = "Enabled", help = "Diagnostic logging; may add simulation overhead.", key = 2 },
+            { text = "Disabled", help = "No diagnostic traces.", key = 1 },
+            { text = "Sampling", help = "Production trace + engineer census. Bounded; safe for bug-report logs.", key = 2 },
+            { text = "Full", help = "Every trace, including per-aircraft air trace and order dumps. Large log.", key = 3 },
         },
     },
 }

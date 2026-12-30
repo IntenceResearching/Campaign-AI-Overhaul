@@ -25,14 +25,17 @@ local MAX_LINES_PER_BASE = 1200
 -- the budget on the same empty line every beat.
 local EMPTY_LINE_LIMIT = 2
 
-local function Option(name, wanted)
-    return ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options[name] == wanted
+-- CAIO:DEBUG Trace mode: 1 Disabled, 2 Sampling, 3 Full. This module
+-- is in the Sampling set and deliberately logs at Compact.
+local function TraceMode()
+    if not (ScenarioInfo and ScenarioInfo.Options) then return 1 end
+    local level = tonumber(ScenarioInfo.Options.CAIOLogLevel) or 2
+    if level <= 1 then return 1 end
+    return tonumber(ScenarioInfo.Options.CAIOTraceMode) or 1
 end
 
--- Deliberately Compact: this is the whole point of the module.
 local function Enabled()
-    if not (ScenarioInfo and ScenarioInfo.Options) then return false end
-    return Option('CoopAIDiagnostics', 2) and Option('CoopProductionTrace', 2)
+    return TraceMode() >= 2
 end
 
 local function Level()
@@ -71,12 +74,26 @@ end
 
 -- Same three-way distinction as the rest of the audit modules: absent method,
 -- nil return and raised error are different findings.
+-- Only invoke values that are actually callable: a field that exists
+-- but is not callable raises on call, and some engine builds dump a
+-- full thread per raise even inside pcall (see CoopAirUnitTrace).
+local function Callable(value)
+    local t = type(value)
+    if t == 'function' then return true end
+    if t == 'userdata' or t == 'table' then
+        local mt = getmetatable(value)
+        return mt ~= nil and mt.__call ~= nil
+    end
+    return false
+end
+
 local function Read(object, method, argument)
     if object == nil then return 'no_object' end
     local callable = nil
     local looked = pcall(function() callable = object[method] end)
     if not looked then return 'read_error' end
     if callable == nil then return 'no_method' end
+    if not Callable(callable) then return 'no_method' end
     local called, value = pcall(function()
         if argument == nil then return callable(object) end
         return callable(object, argument)

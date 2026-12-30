@@ -8,18 +8,38 @@ local failures = {}
 local MAX_EVENTS = 1200
 local MAX_WATCHED = 64
 
+-- CAIO:DEBUG Trace mode: 1 Disabled, 2 Sampling, 3 Full. Traces are
+-- silent when the log level itself is Disabled.
+local function TraceMode()
+    if not (ScenarioInfo and ScenarioInfo.Options) then return 1 end
+    local level = tonumber(ScenarioInfo.Options.CAIOLogLevel) or 2
+    if level <= 1 then return 1 end
+    return tonumber(ScenarioInfo.Options.CAIOTraceMode) or 1
+end
+
 function Enabled()
-    local level = ScenarioInfo and ScenarioInfo.Options and tonumber(ScenarioInfo.Options.CAIOLogLevel)
-    return ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CoopAIDiagnostics == 2
-        and ScenarioInfo.Options.CoopAssistDiagnostics == 2
-        and level == 3
+    return TraceMode() >= 3
+end
+
+-- Only invoke values that are actually callable: a field that exists
+-- but is not callable raises on call, and some engine builds dump a
+-- full thread per raise even inside pcall (see CoopAirUnitTrace).
+local function Callable(value)
+    local t = type(value)
+    if t == 'function' then return true end
+    if t == 'userdata' or t == 'table' then
+        local mt = getmetatable(value)
+        return mt ~= nil and mt.__call ~= nil
+    end
+    return false
 end
 
 local function Read(obj, method, arg)
     if not obj then return 'absent' end
+    local fetched, fn = pcall(function() return obj[method] end)
+    if not fetched then return 'read_error' end
+    if fn == nil or not Callable(fn) then return 'absent' end
     local ok, value = pcall(function()
-        local fn = obj[method]
-        if fn == nil then return nil end
         if arg then return fn(obj, arg) end
         return fn(obj)
     end)

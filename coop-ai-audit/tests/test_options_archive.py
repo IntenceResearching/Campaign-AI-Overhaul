@@ -72,9 +72,8 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(opts['CAIOLogLevel'].default, 2)
         self.assertEqual(opts['CAIOLogLevel']['values'][2].key, 2)  # Compact
         self.assertEqual(opts['CAIOLogLevel']['values'][3].key, 3)  # Full
-        for key in ('CoopAIDiagnostics', 'CoopEngineerAttackTrace', 'CoopAssistDiagnostics',
-                    'CoopAttackLifecycle', 'CoopEngineerCensus', 'CampaignTransportDebug'):
-            self.assertEqual(opts[key].default, 1, key)  # debug family off by default
+        self.assertEqual(opts['CAIOTraceMode'].default, 1)  # traces off by default
+        self.assertEqual([int(v.key) for v in opts['CAIOTraceMode']['values'].values()], [1, 2, 3])
 
     def test_revenge_batches_option_range(self):
         opts = menu()
@@ -176,7 +175,7 @@ class LogLevelTests(unittest.TestCase):
         self.assertEqual(lua.eval('resolve.DebugEnabled(2)'), True)
         self.assertEqual(lua.eval('resolve.DebugEnabled(1)'), False)
 
-    def test_debug_modules_require_full_level(self):
+    def test_debug_modules_follow_trace_mode(self):
         lua = LuaRuntime()
         lua.execute('''
             math.mod=math.fmod; table.getn=function(t) return #t end
@@ -185,12 +184,14 @@ class LogLevelTests(unittest.TestCase):
             LOG=function(s) table.insert(logs,s) end
         ''')
         lua.execute((MOD / 'lua/CoopAIDiagnostics.lua').read_text())
-        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=2,CAIOLogLevel=2}')
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=1,CAIOLogLevel=3}')
         self.assertEqual(lua.eval('Enabled()'), False)
-        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=2,CAIOLogLevel=3}')
-        self.assertEqual(lua.eval('Enabled()'), True)
-        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=1,CAIOLogLevel=3}')
-        self.assertEqual(lua.eval('Enabled()'), False)
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=2,CAIOLogLevel=3}')
+        self.assertEqual(lua.eval('Enabled()'), False)  # AI diagnostics is in the Full set
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=3,CAIOLogLevel=2}')
+        self.assertEqual(lua.eval('Enabled()'), True)   # Full traces also write at Compact
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=3,CAIOLogLevel=1}')
+        self.assertEqual(lua.eval('Enabled()'), False)  # Disabled log level silences traces
 
     def test_operational_events_respect_disabled_level(self):
         lua = LuaRuntime()
