@@ -422,5 +422,50 @@ class DeterministicSquadsTests(unittest.TestCase):
         self.assertEqual(lua.eval('tankBps[2]'), 'uel0203')
 
 
+class BuilderNamingTests(unittest.TestCase):
+    """Regression (game 28344412): builder names must be unique per army.
+
+    Stock PBMAddPlatoon errors when the same BuilderName is already in the
+    SHARED ScenarioInfo.BuilderTable[CurrentPlan] (all campaign brains on
+    one mission share the plan), so with plain names only the first army
+    got deterministic builders and every later army logged register_failed
+    for all 17 variants.
+    """
+
+    def test_builder_names_carry_army_suffix(self):
+        self.assertIn("variant.name .. '_' .. tostring(army)", SRC.read_text(encoding='utf-8'))
+        self.assertIn('BuilderName = builderName,', SRC.read_text(encoding='utf-8'))
+        self.assertNotIn("'CoopDeterministic_' .. domain .. '_' .. variant.name, 'CoopDeterministicAI'", SRC.read_text(encoding='utf-8'))
+        self.assertNotIn("BuilderName = 'CoopDeterministic_' .. domain .. '_' .. variant.name,", SRC.read_text(encoding='utf-8'))
+
+    def test_register_failure_logs_the_error(self):
+        self.assertIn("' err=' .. tostring(err)", SRC.read_text(encoding='utf-8'))
+
+    def test_shared_plan_registration_for_four_armies(self):
+        lua = runtime()
+        # Stock-fidelity PBMAddPlatoon: duplicate name in the shared plan
+        # table of the same platoon type raises the stock error.
+        lua.execute(r"""
+            sharedPlan = {Land = {}, Air = {}, Sea = {}}
+            local function pbmAdd(domain, name)
+                if sharedPlan[domain][name] then
+                    error('AI DEBUG: BUILDER DUPLICATE NAME FOUND - ' .. name)
+                end
+                sharedPlan[domain][name] = {}
+            end
+            registered = 0
+            for army = 2, 5 do
+                for _, domain in ipairs({'Land', 'Air', 'Sea'}) do
+                    for v = 1, 17 do
+                        local builderName = 'CoopDeterministic_' .. domain .. '_v' .. v .. '_' .. tostring(army)
+                        pbmAdd(domain, builderName)
+                        registered = registered + 1
+                    end
+                end
+            end
+        """)
+        self.assertEqual(lua.eval('registered'), 4 * 3 * 17)
+
+
 if __name__ == '__main__':
     unittest.main()

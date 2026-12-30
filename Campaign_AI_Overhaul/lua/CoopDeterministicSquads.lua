@@ -895,7 +895,13 @@ local function TryRegister(brain)
         local variants = VARIANTS[domain]
         for index, variant in ipairs(variants) do
             local plan = PlanForVariant(state, domain, index)
-            local template = { 'CoopDeterministic_' .. domain .. '_' .. variant.name, 'CoopDeterministicAI' }
+            -- Builder/template names must be unique per army: PBMAddPlatoon
+            -- checks duplicates against the SHARED ScenarioInfo.BuilderTable
+            -- of the brain's plan, and campaign brains (e.g. all Dawn armies)
+            -- share one plan, so the first army to register would otherwise
+            -- block every later army with BUILDER DUPLICATE NAME.
+            local builderName = 'CoopDeterministic_' .. domain .. '_' .. variant.name .. '_' .. tostring(army)
+            local template = { builderName, 'CoopDeterministicAI' }
             local okAll = true
             for pos, squad in ipairs(plan.squads) do
                 local bpId = ResolveBlueprint(brain, squad.cat)
@@ -908,7 +914,7 @@ local function TryRegister(brain)
                 local tier = VariantFactoryTier(variant)
                 local factoryCat = 'FACTORY * ' .. (DOMAIN_CATEGORY[domain] or 'LAND') .. ' * TECH' .. tostring(tier)
                 local builder = {
-                    BuilderName = 'CoopDeterministic_' .. domain .. '_' .. variant.name,
+                    BuilderName = builderName,
                     PlatoonTemplate = template,
                     Priority = 400,
                     InstanceCount = 1,
@@ -928,12 +934,13 @@ local function TryRegister(brain)
                     PlatoonAddFunctions = { { file, 'OnPlatoonFormed' } },
                     PlatoonAIFunction = { file, 'AttackThread' },
                 }
-                local ok = pcall(function() brain:PBMAddPlatoon(builder) end)
+                local ok, err = pcall(function() brain:PBMAddPlatoon(builder) end)
                 if ok then
                     state.builders[variant.name] = builder
                     registered = registered + 1
                 else
-                    LogLine(army, 'register_failed domain=' .. domain .. ' variant=' .. variant.name)
+                    LogLine(army, 'register_failed domain=' .. domain .. ' variant=' .. variant.name
+                        .. ' err=' .. tostring(err))
                 end
             else
                 LogLine(army, 'register_skipped domain=' .. domain .. ' variant=' .. variant.name .. ' reason=no_blueprint')

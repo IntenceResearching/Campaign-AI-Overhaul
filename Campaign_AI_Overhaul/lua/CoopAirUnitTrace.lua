@@ -50,16 +50,27 @@ end
 -- length, or a platoon handle would read as "0".
 local function Ref(object, method)
     if object == nil then return 'no_object' end
-    local ok, value = pcall(function() return object[method](object) end)
+    -- Pre-check the callable like Read does: calling a missing method
+    -- inside pcall still raises, and some engine builds log a full
+    -- thread dump for every raised error (the air-trace dump flood and
+    -- freeze in game 28344412: buildings have no GetPlatoon method).
+    local ok, callable = pcall(function() return object[method] end)
     if not ok then return 'read_error' end
+    if callable == nil then return 'no_method' end
+    local called, value = pcall(function() return callable(object) end)
+    if not called then return 'read_error' end
     if value == nil then return 'unavailable' end
     return tostring(value)
 end
 
 local function Position(object)
     if object == nil then return 'no_object' end
-    local ok, value = pcall(function() return object:GetPosition() end)
-    if not ok or value == nil then return ok and 'unavailable' or 'read_error' end
+    local ok, callable = pcall(function() return object.GetPosition end)
+    if not ok then return 'read_error' end
+    if callable == nil then return 'no_method' end
+    local called, value = pcall(function() return callable(object) end)
+    if not called then return 'read_error' end
+    if value == nil then return 'unavailable' end
     return string.format('%.0f,%.0f,%.0f', value[1] or 0, value[2] or 0, value[3] or 0)
 end
 
