@@ -9,7 +9,7 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-MOD = ROOT / 'Coop_AI_Mod'
+MOD = ROOT / 'Campaign_AI_Overhaul'
 V36 = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v36.zip'
 V37 = ROOT / 'downloads' / 'Campaign_AI_Overhaul-v37.zip'
 
@@ -72,14 +72,142 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(opts['CAIOLogLevel'].default, 2)
         self.assertEqual(opts['CAIOLogLevel']['values'][2].key, 2)  # Compact
         self.assertEqual(opts['CAIOLogLevel']['values'][3].key, 3)  # Full
-        for key in ('CoopAIDiagnostics', 'CoopEngineerAttackTrace', 'CoopAssistDiagnostics',
-                    'CoopAttackLifecycle', 'CoopEngineerCensus', 'CampaignTransportDebug'):
-            self.assertEqual(opts[key].default, 1, key)  # debug family off by default
+        self.assertEqual(opts['CAIOTraceMode'].default, 1)  # traces off by default
+        self.assertEqual([int(v.key) for v in opts['CAIOTraceMode']['values'].values()], [1, 2, 3])
+
+    def test_revenge_batches_option_range(self):
+        opts = menu()
+        opt = opts['CoopAttackPressureRevenge']
+        keys = [int(v.key) for v in opt['values'].values()]
+        self.assertEqual(keys, list(range(0, 11)))
+        # default is a 1-based index into values; index 1 -> key 0.
+        self.assertEqual(int(opt['values'][opt.default].key), 0)
+
+    def test_options_register_once_per_session(self):
+        # FAF imports LobbyOptions.lua once per installed mod copy; with
+        # several copies in the mods folder a collector without key-dedup
+        # would list every CAIO option once per copy (screenshot bug).
+        # The file must register the full list on first import in the VM
+        # and an empty list on re-import (shared lobbyOptions env marker).
+        lua = LuaRuntime()
+        lua.execute('''
+            __env = {}
+            import = function(path) return __env end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        firstCount = lua.eval('#AIOpts')
+        lua.execute(src)
+        self.assertGreater(firstCount, 0)
+        self.assertEqual(lua.eval('#AIOpts'), 0)
+
+    def test_options_skip_when_keys_already_merged_in_stock_list(self):
+        # Legacy collector merges mod options into the stock
+        # lobbyOptions.AIOpts table; a later import (another copy or a
+        # lobby refresh re-merge) must see the CAIO keys already there
+        # and contribute nothing, even with no marker anywhere.
+        lua = LuaRuntime()
+        lua.execute('''
+            __env = {AIOpts = {{key = 'CoopAttackPressureRevenge'}}}
+            import = function(path) return __env end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        self.assertEqual(lua.eval('#AIOpts'), 0)
+
+    def test_options_guard_never_breaks_import(self):
+        # Regression (v59 black screen): writes to foreign tables must
+        # never abort this file before AIOpts is assigned. Simulate a
+        # frozen stock module (assignment raises) and a frozen
+        # ScenarioInfo; the import must still yield the full list.
+        lua = LuaRuntime()
+        lua.execute('''
+            __frozen = setmetatable({}, {__newindex = function() error('frozen') end})
+            __env = setmetatable({AIOpts = {}}, {__newindex = function(t, k, v) error('frozen') end})
+            ScenarioInfo = __frozen
+            import = function(path) return __env end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        self.assertGreater(lua.eval('#AIOpts'), 0)
+
+    def test_options_module_marker_survives_global_reset(self):
+        # Marker on the stock module tables (both path spellings) must
+        # dedup even if the plain-global fallback is cleared.
+        lua = LuaRuntime()
+        lua.execute('''
+            __envs = {}
+            import = function(path)
+                __envs[path] = __envs[path] or {}
+                return __envs[path]
+            end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        self.assertGreater(lua.eval('#AIOpts'), 0)
+        lua.execute('CampaignAIOverhaulOptsImported = nil')
+        lua.execute(src)
+        self.assertEqual(lua.eval('#AIOpts'), 0)
 
     def test_difficulty_preset_help_mentions_override(self):
         opts = menu()
         self.assertIn('Custom', opts['CAIODifficulty'].help)
         self.assertIn('Ultrahard', opts['CAIODifficulty'].help)
+
+
+class RegistrationContractTests(unittest.TestCase):
+    """v61: registration is idempotent by data, not by session markers.
+
+    The owner's screenshots show the Revenge option repeated because the
+    v54-v60 register-once guard relied on state shared between imports.
+    The file now merges into the stock AIOpts list itself and returns an
+    empty list, so no collector can append a second copy of the options.
+    """
+    def test_options_merge_into_stock_list_once(self):
+        lua = LuaRuntime()
+        lua.execute('''
+            __stock = {AIOpts = {{key = 'CheatMult'}}}
+            import = function(path) return __stock end
+        ''')
+        lua.execute((MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        self.assertEqual(lua.eval('#AIOpts'), 0)
+        keys = [str(o['key']) for o in lua.eval('__stock.AIOpts').values()]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertGreater(len(keys), 10)
+
+    def test_options_reimport_does_not_grow_stock_list(self):
+        lua = LuaRuntime()
+        lua.execute('''
+            __stock = {AIOpts = {}}
+            import = function(path) return __stock end
+        ''')
+        src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
+        lua.execute(src)
+        first = lua.eval('#__stock.AIOpts')
+        lua.execute('CampaignAIOverhaulOptsImported = nil')
+        for _ in range(4):
+            lua.execute(src)
+            self.assertEqual(lua.eval('#__stock.AIOpts'), first)
+            self.assertEqual(lua.eval('#AIOpts'), 0)
+        self.assertGreater(first, 0)
+
+    def test_options_frozen_stock_module_falls_back_to_full_list(self):
+        # v59 regression: a frozen foreign table must neither abort this
+        # file nor hide the only copy of the option list (black screen).
+        lua = LuaRuntime()
+        lua.execute('''
+            __env = setmetatable({AIOpts = {}},
+                {__newindex = function(t, k, v) error('frozen') end})
+            ScenarioInfo = setmetatable({},
+                {__newindex = function() error('frozen') end})
+            import = function(path) return __env end
+        ''')
+        lua.execute((MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
+        self.assertGreater(lua.eval('#AIOpts'), 0)
+        keys = [str(o['key']) for o in lua.globals().AIOpts.values()]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
 
 
 class ResolveTests(unittest.TestCase):
@@ -89,22 +217,27 @@ class ResolveTests(unittest.TestCase):
         lua.execute('resolve.Apply()')
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopEngineerMinimum'), 4)
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopFactoryEngineerAssist'), 7)
-        self.assertEqual(lua.eval('resolve.Boost()'), 1)
+        self.assertEqual(lua.eval('resolve.Boost()'), 0)
+        # Custom revenge count comes from the lobby option (default 0 above).
+        lua.execute('ScenarioInfo.Options.CoopAttackPressureRevenge=10')
+        self.assertEqual(lua.eval('resolve.Boost()'), 10)
+        lua.execute('ScenarioInfo.Options.CoopAttackPressureRevenge=0')
+        self.assertEqual(lua.eval('resolve.Boost()'), 0)
 
     def test_preset_override_table(self):
         expectations = {
             2: dict(CoopEngineerMinimum=2, CoopFactoryEngineerAssist=0,
                     CoopStructureAutoUpgrade=1, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, boost=1),
+                    CoopAttackPressure=1, boost=0),
             3: dict(CoopEngineerMinimum=4, CoopFactoryEngineerAssist=1,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, boost=1),
+                    CoopAttackPressure=3, boost=1),
             4: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=3,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=1),
+                    CoopAttackPressure=3, boost=2),
             5: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=8,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=2),
+                    CoopAttackPressure=3, boost=3),
         }
         for preset, want in expectations.items():
             lua, resolve = resolve_module()
@@ -120,8 +253,10 @@ class ResolveTests(unittest.TestCase):
             lua.execute('resolve.Apply()')
             self.assertEqual(lua.eval('resolve.Boost()'), want['boost'])
 
-    def test_hard_and_ultrahard_arm_enemy_aggression(self):
-        for preset, boost in ((4, 1), (5, 2)):
+    def test_preset_arms_enemy_aggression(self):
+        # Medium/Hard/Ultrahard arm the scope (mode 3) so their revenge
+        # counts (1/2/3) can trigger; Easy stays disabled with count 0.
+        for preset, boost in ((3, 1), (4, 2), (5, 3)):
             lua, resolve = resolve_module()
             lua.execute('ScenarioInfo.Options={CAIODifficulty=%d}' % preset)
             self.assertEqual(lua.eval('resolve.Boost()'), boost)
@@ -143,7 +278,7 @@ class LogLevelTests(unittest.TestCase):
         self.assertEqual(lua.eval('resolve.DebugEnabled(2)'), True)
         self.assertEqual(lua.eval('resolve.DebugEnabled(1)'), False)
 
-    def test_debug_modules_require_full_level(self):
+    def test_debug_modules_follow_trace_mode(self):
         lua = LuaRuntime()
         lua.execute('''
             math.mod=math.fmod; table.getn=function(t) return #t end
@@ -152,12 +287,14 @@ class LogLevelTests(unittest.TestCase):
             LOG=function(s) table.insert(logs,s) end
         ''')
         lua.execute((MOD / 'lua/CoopAIDiagnostics.lua').read_text())
-        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=2,CAIOLogLevel=2}')
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=1,CAIOLogLevel=3}')
         self.assertEqual(lua.eval('Enabled()'), False)
-        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=2,CAIOLogLevel=3}')
-        self.assertEqual(lua.eval('Enabled()'), True)
-        lua.execute('ScenarioInfo.Options={CoopAIDiagnostics=1,CAIOLogLevel=3}')
-        self.assertEqual(lua.eval('Enabled()'), False)
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=2,CAIOLogLevel=3}')
+        self.assertEqual(lua.eval('Enabled()'), False)  # AI diagnostics is in the Full set
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=3,CAIOLogLevel=2}')
+        self.assertEqual(lua.eval('Enabled()'), True)   # Full traces also write at Compact
+        lua.execute('ScenarioInfo.Options={CAIOTraceMode=3,CAIOLogLevel=1}')
+        self.assertEqual(lua.eval('Enabled()'), False)  # Disabled log level silences traces
 
     def test_operational_events_respect_disabled_level(self):
         lua = LuaRuntime()

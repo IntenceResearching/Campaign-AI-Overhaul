@@ -28,7 +28,7 @@ local CommanderInitialPlatoonList = {
             { UCBC, 'HaveLessThanUnitsWithCategory', {1, categories.FACTORY * categories.LAND}},
             --{ MIBC, 'NotPreBuilt', {}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -61,7 +61,7 @@ local CommanderInitialPlatoonList = {
             { EBC, 'LessThanEconStorageRatio', { 0.1, 1.0}},
             { MABC, 'MarkerLessThanDistance',  {'Mass', 36, 0, 0, 1}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -85,7 +85,7 @@ local CommanderInitialPlatoonList = {
 				{ UCBC, 'HaveLessThanUnitsWithCategory', {1, categories.ENERGYPRODUCTION * (categories.TECH2 + categories.TECH3)}},
                 { EBC, 'LessThanEconStorageRatio', { 1.0, 0.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -110,7 +110,7 @@ local CommanderInitialPlatoonList = {
                 { BMBC, 'NumUnitsGreaterOrEqualNearBase', {'LocationType', 1, categories.COMMAND}},
                 { EBC, 'GreaterThanEconStorageRatio', {0.2, 0.2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -131,7 +131,7 @@ local CommanderInitialPlatoonList = {
                 { BMBC, 'NumUnitsGreaterOrEqualNearBase', {'LocationType', 1, categories.COMMAND}},
                 { UCBC, 'HaveGreaterThanUnitsInCategoryBeingBuilt', {0, (categories.TECH2 + categories.TECH3) * categories.MASSEXTRACTION}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -153,7 +153,7 @@ local CommanderInitialPlatoonList = {
             { UCBC, 'HaveLessThanUnitsWithCategory', { 4, categories.FACTORY * categories.LAND}},
             { EBC, 'GreaterThanEconStorageRatio', { 0.3, 0.7}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -179,7 +179,7 @@ local CommanderInitialPlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 2, categories.FACTORY * categories.AIR}},
                 { EBC, 'GreaterThanEconTrend', { 0.3, 0.7}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -204,7 +204,7 @@ local CommanderInitialPlatoonList = {
                 { MABC, 'MarkerLessThanDistance',  { 'Rally Point', 50, -5, 5, 0}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.5, 0.5}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -240,7 +240,7 @@ local CommanderEnhancementList = {
         BuildConditions = {
             { BMBC, 'NumUnitsGreaterOrEqualNearBase', {'LocationType', 1, categories.COMMAND}},
             { UCBC, 'HaveGreaterThanUnitsWithCategory', {1, categories.FACTORY - categories.TECH1}},
-			{ UCBC, 'CmdrHasUpgrade', { 'AdvancedEngineering', false }}
+			{ UCBC, 'CmdrHasUpgrade', { 'AdvancedEngineering', false }},
             { EBC, 'GreaterThanEconEfficiency', { 0.6, 0.6}},
             { MIBC, 'FactionIndex', {1}},
         },
@@ -261,7 +261,7 @@ local CommanderEnhancementList = {
                 { BMBC, 'NumUnitsGreaterOrEqualNearBase', {'LocationType', 1, categories.COMMAND}},
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', {4, categories.FACTORY - categories.TECH1}},
                 { EBC, 'GreaterThanEconEfficiency', {0.8, 0.8}},
-				{ UCBC, 'CmdrHasUpgrade', {'T3Engineering', false}}
+				{ UCBC, 'CmdrHasUpgrade', {'T3Engineering', false}},
                 { MIBC, 'FactionIndex', {1}},
             },
         Priority = 800,
@@ -284,7 +284,7 @@ local CommanderEnhancementList = {
             { BMBC, 'NumUnitsGreaterOrEqualNearBase', {'LocationType', 1, categories.COMMAND}},
             { UCBC, 'HaveGreaterThanUnitsWithCategory', {1, categories.FACTORY - categories.TECH1}},
             { EBC, 'GreaterThanEconEfficiency', {0.6, 0.6}},
-			{ UCBC, 'CmdrHasUpgrade', {'AdvancedEngineering', false}}
+			{ UCBC, 'CmdrHasUpgrade', {'AdvancedEngineering', false}},
             { MIBC, 'FactionIndex', {2}},
         },
         Priority = 800,
@@ -304,7 +304,7 @@ local CommanderEnhancementList = {
             { BMBC, 'NumUnitsGreaterOrEqualNearBase', {'LocationType', 1, categories.COMMAND}},
             { UCBC, 'HaveGreaterThanUnitsWithCategory', {4, categories.FACTORY - categories.TECH1}},
             { EBC, 'GreaterThanEconEfficiency', {0.8, 0.8}},
-			{ UCBC, 'CmdrHasUpgrade', {'T3Engineering', false}}
+			{ UCBC, 'CmdrHasUpgrade', {'T3Engineering', false}},
             { MIBC, 'FactionIndex', {2}},
         },
         Priority = 800,
@@ -327,7 +327,7 @@ local CommanderEnhancementList = {
             { BMBC, 'NumUnitsGreaterOrEqualNearBase', {'LocationType', 1, categories.COMMAND}},
             { UCBC, 'HaveGreaterThanUnitsWithCategory', {1, categories.FACTORY - categories.TECH1}},
             { EBC, 'GreaterThanEconEfficiency', {0.6, 0.6}},
-			{ UCBC, 'CmdrHasUpgrade', {'AdvancedEngineering', false}}
+			{ UCBC, 'CmdrHasUpgrade', {'AdvancedEngineering', false}},
             { MIBC, 'FactionIndex', {3}},
         },
         Priority = 800,
@@ -347,7 +347,7 @@ local CommanderEnhancementList = {
             { UCBC, 'HaveEqualToUnitsWithCategory', { 1, categories.COMMAND}},
             { UCBC, 'HaveGreaterThanUnitsWithCategory', { 4, categories.FACTORY - categories.TECH1}},
             { EBC, 'GreaterThanEconEfficiency', { 0.8, 0.8}},
-			{ UCBC, 'CmdrHasUpgrade', {'T3Engineering', false}}
+			{ UCBC, 'CmdrHasUpgrade', {'T3Engineering', false}},
             { MIBC, 'FactionIndex', {3, 3}},
         },
         Priority = 800,
@@ -375,9 +375,9 @@ local PlatoonList = {
         PlatoonTemplate = 'EngineerOnlyBuild',
         Priority = 950,
         BuildConditions = {
-            { BMBC, 'NumUnitsLessNearBase', {'LocationType' 5, categories.ENGINEER * categories.TECH1}},
+            { BMBC, 'NumUnitsLessNearBase', {'LocationType', 5, categories.ENGINEER * categories.TECH1}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         RequiresConstruction = true,
         ExpansionExclude = {'Sea'},
@@ -387,9 +387,9 @@ local PlatoonList = {
         PlatoonTemplate = 'T2EngineerOnlyBuild',
         Priority = 950,
         BuildConditions = {
-            { BMBC, 'NumUnitsLessNearBase', {'LocationType' 7, categories.ENGINEER * categories.TECH2}},
+            { BMBC, 'NumUnitsLessNearBase', {'LocationType', 7, categories.ENGINEER * categories.TECH2}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         RequiresConstruction = true,
         ExpansionExclude = {'Sea'},
@@ -399,9 +399,9 @@ local PlatoonList = {
         PlatoonTemplate = 'T3EngineerOnlyBuild',
         Priority = 950,
         BuildConditions = {
-            { BMBC, 'NumUnitsLessNearBase', {'LocationType' 9, categories.ENGINEER * categories.TECH3}},
+            { BMBC, 'NumUnitsLessNearBase', {'LocationType', 9, categories.ENGINEER * categories.TECH3}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         ExpansionExclude = {'Sea'},
         RequiresConstruction = true,
@@ -417,7 +417,7 @@ local PlatoonList = {
 				{ BMBC, 'NumUnitsLessNearBase', { 'LocationType', categories.FACTORY * categories.LAND * categories.STRUCTURE, 8}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.25, 0.5}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -440,7 +440,7 @@ local PlatoonList = {
                 { BMBC, 'NumUnitsLessNearBase', { 'LocationType', categories.FACTORY * categories.LAND * categories.STRUCTURE, 8}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.25, 0.5}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -465,7 +465,7 @@ local PlatoonList = {
             { UCBC, 'HaveLessThanUnitsWithCategory', { 1, categories.ENGINEER - categories.TECH1 - categories.COMMAND}},
             --{ MABC, 'MarkerLessThanDistance',  { 'Mass', 10000, 0, 0, 0}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -488,7 +488,7 @@ local PlatoonList = {
             { UCBC, 'HaveLessThanUnitsWithCategory', { 1, categories.ENGINEER * categories.TECH3}},
             { MABC, 'MarkerLessThanDistance',  { 'Mass', 500, 0, 0, 0}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -510,7 +510,7 @@ local PlatoonList = {
             { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH2}},
             { MABC, 'MarkerLessThanDistance',  { 'Mass', 500, 0, 0, 0}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -532,7 +532,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 1, categories.HYDROCARBON}},
                 { MABC, 'MarkerLessThanDistance',  { 'Hydrocarbon', 210}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -554,7 +554,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 30, categories.TECH1 * categories.ENERGYPRODUCTION}},
 				{ UCBC, 'HaveLessThanUnitsWithCategory', { 1, categories.ENERGYPRODUCTION * (categories.TECH2 + categories.TECH3)}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -580,7 +580,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH1}},
                 { MIBC, 'ReclaimablesInArea', { 'LocationType', }},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
 		InstanceCount = 3,
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
@@ -599,7 +599,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH1}},
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 10, categories.WALL, 'Enemy'}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -623,7 +623,7 @@ local PlatoonList = {
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 10, categories.ENERGYPRODUCTION * categories.TECH2, 'Enemy'}},
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 10, categories.DEFENSE, 'Enemy'}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -646,7 +646,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 6, categories.TECH2 * categories.ENERGYPRODUCTION}},
                 --{ EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -672,7 +672,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH1}},
                 { EBC, 'LessThanEconStorageRatio', { 0.5, 1.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -691,7 +691,7 @@ local PlatoonList = {
                 --{ EBC, 'LessThanEconTrend', { 1000, 2000}},
                 --{ EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -721,7 +721,7 @@ local PlatoonList = {
                 --{ EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
                 --{ EBC, 'LessThanEconStorageRatio', { 0.8, 1.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -746,7 +746,7 @@ local PlatoonList = {
                 --{ EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
                 --{ EBC, 'LessThanEconStorageRatio', { 0.8, 1.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -781,7 +781,7 @@ local PlatoonList = {
                 --{ EBC, 'GreaterThanEconIncome',  { 1, 10}},
                 --{ EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -807,7 +807,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -831,7 +831,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 5, categories.ARTILLERY * categories.STRUCTURE * categories.TECH2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -857,7 +857,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.7, 0.7}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -882,7 +882,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconIncome', {7.5, 100}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -907,7 +907,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconIncome', {7.5, 100}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -931,7 +931,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH3}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -957,7 +957,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.LAND * categories.EXPERIMENTAL}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -983,7 +983,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH3}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1008,7 +1008,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH3}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1034,7 +1034,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.LAND * categories.EXPERIMENTAL}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1060,7 +1060,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.ENGINEER * categories.TECH3}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1089,7 +1089,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 10, categories.DEFENSE * categories.TECH1}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1117,7 +1117,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 8, categories.DEFENSE * categories.TECH1 * categories.ANTIAIR}},
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 5, categories.MOBILE * categories.AIR, 'Enemy'}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1144,7 +1144,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 5, categories.DEFENSE * categories.TECH1 * categories.ANTIAIR}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1171,7 +1171,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 16, categories.DEFENSE * categories.TECH2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.01, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1197,7 +1197,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 8, categories.DEFENSE * categories.TECH2}},
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 2, categories.STRATEGIC * categories.TECH2, 'Enemy'}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1223,7 +1223,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 24, categories.DEFENSE * categories.TECH2}},
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 50, categories.MOBILE * categories.LAND, 'Enemy'}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1250,7 +1250,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 12, categories.DEFENSE * categories.TECH2 * categories.ANTIAIR}},
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 10, categories.MOBILE * categories.AIR, 'Enemy'}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1276,7 +1276,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 6, categories.DEFENSE * categories.TECH2 * categories.ANTIAIR}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1301,7 +1301,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 5, categories.SHIELD * categories.TECH2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1327,7 +1327,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 2, categories.COUNTERINTELLIGENCE * categories.TECH2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.4}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1353,7 +1353,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 5, categories.SHIELD * categories.TECH2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1379,7 +1379,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 5, categories.ANTIMISSILE * categories.TECH3}},
                 { EBC, 'GreaterThanEconIncome', { 2.5, 100}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1406,7 +1406,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.01, 0.25}},
                 { EBC, 'GreaterThanEconIncome', { 2.5, 100}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1433,7 +1433,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.01, 0.25}},
                 { EBC, 'GreaterThanEconIncome', { 2.5, 100}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1459,7 +1459,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 20, categories.DEFENSE * categories.TECH3}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.01, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1484,7 +1484,7 @@ local PlatoonList = {
                 { MIBC, 'FactionIndex', {1, 2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1511,7 +1511,7 @@ local PlatoonList = {
                 { MIBC, 'FactionIndex', {1, 2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1538,7 +1538,7 @@ local PlatoonList = {
                 { MIBC, 'FactionIndex', {1, 2}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1572,7 +1572,7 @@ local PlatoonList = {
                 { EBC, 'LessThanEconTrend', { 0, 100000}},
                 { MABC, 'MarkerLessThanDistance',  { 'Mass', 1000}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1596,7 +1596,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 1, categories.MASSEXTRACTION * categories.TECH1}},
                 { EBC, 'LessThanEconStorageRatio', { 0.1, 1.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1624,7 +1624,7 @@ local PlatoonList = {
                 { EBC, 'LessThanEconStorageRatio', { 1.1, 0.1}},
                 { EBC, 'LessThanEconTrend', { 100000, 0}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1652,7 +1652,7 @@ local PlatoonList = {
                 --{ EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
                 --{ MABC, 'MarkerLessThanDistance',  { 'Mass', 180, -3, 0, 0}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1681,7 +1681,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.1}},
                 { MABC, 'MarkerLessThanDistance',  { 'Mass', 210, -3, 0, 0}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1711,7 +1711,7 @@ local PlatoonList = {
 				{ UCBC, 'HaveLessThanUnitsWithCategory', { 8, categories.TECH1 * categories.ENERGYSTORAGE}},	--8 energy storages should be enough in total
                 --{ EBC, 'GreaterThanEconStorageRatio', { 0.4, 0.6}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1742,7 +1742,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 9, categories.ENERGYPRODUCTION * categories.STRUCTURE * categories.TECH2}},
                 { EBC, 'LessThanEconStorageRatio', { 1.1, 0.3}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1774,7 +1774,7 @@ local PlatoonList = {
                 { EBC, 'LessThanEconStorageRatio', { 1.1, 0.5}},
                 { EBC, 'LessThanEconTrend', { 100000, 0}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1802,7 +1802,7 @@ local PlatoonList = {
                 { EBC, 'LessThanEconStorageRatio', { 0.1, 1.1}},
                 { EBC, 'LessThanEconTrend', { 0, 100000}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1828,7 +1828,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
                 { EBC, 'LessThanEconTrend', { 1000, 30}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1865,7 +1865,7 @@ local PlatoonList = {
                        200,           5,     'DEFENSE TECH1'} },
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1877,7 +1877,7 @@ local PlatoonList = {
                 BaseTemplate = ExBaseTmpl,
                 NearMarkerType = 'Defensive Point',
                 MarkerRadius = 20,
-                LocationType = 'LocationType'
+                LocationType = 'LocationType',
                 ThreatMin = -100,
                 ThreatMax = 3,
                 ThreatRings = 1,
@@ -1902,7 +1902,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1914,7 +1914,7 @@ local PlatoonList = {
                 BaseTemplate = ExBaseTmpl,
                 NearMarkerType = 'Defensive Point',
                 MarkerRadius = 20,
-                LocationType = 'LocationType'
+                LocationType = 'LocationType',
                 ThreatMin = -100,
                 ThreatMax = 3,
                 ThreatRings = 1,
@@ -1939,7 +1939,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -1950,7 +1950,7 @@ local PlatoonList = {
                 BaseTemplate = ExBaseTmpl,
                 NearMarkerType = 'Defensive Point',
                 MarkerRadius = 20,
-                LocationType = 'LocationType'
+                LocationType = 'LocationType',
                 ThreatMin = -100,
                 ThreatMax = 3,
                 ThreatRings = 1,
@@ -1976,7 +1976,7 @@ local PlatoonList = {
 				{ UCBC, 'HaveLessThanUnitsWithCategory', { 1, categories.ENGINEER * (categories.TECH2 + categories.TECH3)}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.25, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2015,7 +2015,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconTrend',  { 0.1, 0.5}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2056,7 +2056,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconTrend',  { 0.1, 0.5}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2099,7 +2099,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2121,7 +2121,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsInCategoryBeingBuilt', { 0, categories.TECH2 * categories.MASSEXTRACTION}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2143,7 +2143,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2166,7 +2166,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.05, 0.2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2188,7 +2188,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2211,7 +2211,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2234,7 +2234,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2257,7 +2257,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.2, 0.2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2285,7 +2285,7 @@ local PlatoonList = {
                 { MABC, 'MarkerLessThanDistance',  { 'Naval Area', 200}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -2329,7 +2329,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -2341,7 +2341,7 @@ local PlatoonList = {
                 ExpansionRadius = 40,
                 ExpansionTypes = { 'Sea' },
                 MarkerRadius = 20,
-                LocationType = 'LocationType'
+                LocationType = 'LocationType',
                 MarkerUnitCount = 4,
                 MarkerUnitCategory = 'FACTORY NAVAL',
                 BuildStructures = {
@@ -2368,7 +2368,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
         },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         ExpansionExclude = {'Sea'},
@@ -2379,7 +2379,7 @@ local PlatoonList = {
                 NearMarkerType = 'Naval Area',
                 MarkerRadius = 20,
                 LocationRadius = 500,
-                LocationType = 'LocationType'
+                LocationType = 'LocationType',
                 MarkerUnitCount = 4,
                 MarkerUnitCategory = 'FACTORY NAVAL',
                 BuildStructures = {
@@ -2400,7 +2400,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsInCategoryBeingBuilt', { 1, categories.TECH2 * categories.MASSEXTRACTION}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.3, 0.7}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -2424,7 +2424,7 @@ local PlatoonList = {
                 { UCBC, 'HaveLessThanUnitsWithCategory', { 4, categories.DEFENSE * categories.TECH1}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         RequiresConstruction = false,
         PlatoonData = {
@@ -2447,7 +2447,7 @@ local PlatoonList = {
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 5, categories.MOBILE * categories.AIR, 'Enemy'}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         RequiresConstruction = false,
         PlatoonData = {
@@ -2471,7 +2471,7 @@ local PlatoonList = {
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 5, categories.MOBILE * categories.NAVAL, 'Enemy'}},
                 { EBC, 'GreaterThanEconStorageRatio', { 0.1, 0.25}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         RequiresConstruction = false,
         PlatoonData = {
@@ -2552,7 +2552,7 @@ local PlatoonList = {
                 { MABC, 'MarkerLessThanDistance',  { 'Naval Area', 400}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -2577,7 +2577,7 @@ local PlatoonList = {
                 { MIBC, 'GreaterThanMapWaterRatio',  { 0.3}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Any',
         --PlatoonAddPlans = {'PlatoonCallForHelpAI'},
         RequiresConstruction = false,
@@ -2609,7 +2609,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconStorageRatio', { 0.3, 0.3}},
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2624,7 +2624,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.NAVAL}},
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2640,7 +2640,7 @@ local PlatoonList = {
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 10, categories.MOBILE * categories.AIR, 'Enemy'}},
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2659,7 +2659,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
                 { MIBC, 'FactionIndex', {1, 2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2676,7 +2676,7 @@ local PlatoonList = {
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
                 { MIBC, 'FactionIndex', {3, 3}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2692,7 +2692,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.NAVAL - categories.TECH1}},
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2710,7 +2710,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.NAVAL * categories.TECH3}},
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2725,7 +2725,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.NAVAL * categories.TECH3}},
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2741,7 +2741,7 @@ local PlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 20, categories.MOBILE * categories.AIR}},
                 { EBC, 'GreaterThanEconTrend', { -1, -2}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Sea',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -2809,7 +2809,7 @@ local PlatoonList = {
         PlatoonData = {
             Construction = {
                 BuildStructures = { 'Wall' },
-                LocationType = 'LocationType'
+                LocationType = 'LocationType',
                 Wall = true,
                 MarkerRadius = 100,
                 MarkerUnitCount = 5,
@@ -3056,7 +3056,7 @@ local SharedPlatoonList = {
         InstanceCount = 1,
         BuildConditions = {
             { EBC, 'GreaterThanEconIncome',  {10, 150}},
-            { MIBC, 'FactionIndex', {1},
+            { MIBC, 'FactionIndex', {1}},
         },
         PlatoonType = 'Land',
         RequiresConstruction = false,
@@ -3117,7 +3117,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND}},
                 { UCBC, 'HaveEqualToUnitsWithCategory', { 0, categories.LAND * categories.SCOUT * categories.TECH1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3134,7 +3134,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND}},
 --                { EBC, 'GreaterThanEconTrend', { -0.2, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3150,7 +3150,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND}},
 --                { EBC, 'GreaterThanEconTrend', { -0.2, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3169,7 +3169,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND}},
 --                { EBC, 'GreaterThanEconTrend', { -0.2, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3189,7 +3189,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 5, categories.MOBILE * categories.AIR, 'Enemy'}},
 --                { EBC, 'GreaterThanEconTrend', { -0.2, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3208,7 +3208,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND}},
 --                { EBC, 'GreaterThanEconTrend', { -0.2, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3228,7 +3228,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 5, categories.DEFENSE, 'Enemy'}},
 --                { EBC, 'GreaterThanEconTrend', { -0.2, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3250,7 +3250,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND - categories.TECH1}},
 --                { EBC, 'GreaterThanEconTrend', { -0.5, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3269,7 +3269,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND - categories.TECH1}},
 --                { EBC, 'GreaterThanEconTrend', { -0.5, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3289,7 +3289,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveUnitsWithCategoryAndAlliance', { true, 10, categories.MOBILE * categories.AIR, 'Enemy'}},
 --                { EBC, 'GreaterThanEconTrend', { -0.5, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3308,7 +3308,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND - categories.TECH1}},
 --                { EBC, 'GreaterThanEconTrend', { -0.5, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3327,7 +3327,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.LAND - categories.TECH1}},
 --                { EBC, 'GreaterThanEconTrend', { -0.5, -1}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3350,7 +3350,7 @@ local SharedPlatoonList = {
 --                { EBC, 'GreaterThanEconTrend', { -1, -2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.6, 0.6}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3370,7 +3370,7 @@ local SharedPlatoonList = {
 --                { EBC, 'GreaterThanEconTrend', { -1, -2}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.6, 0.6}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Land',
         PlatoonAddPlans = {'DistressResponseAI', 'PlatoonCallForHelpAI'},
         RequiresConstruction = true,
@@ -3390,7 +3390,7 @@ local SharedPlatoonList = {
                 { UCBC, 'HaveGreaterThanUnitsWithCategory', { 0, categories.FACTORY * categories.GATE * categories.TECH3}},
                 { EBC, 'GreaterThanEconEfficiency', { 0.75, 0.75}},
             },
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Gate',
         RequiresConstruction = true,
         ExpansionExclude = {'Sea'},
@@ -3450,7 +3450,7 @@ local SharedPlatoonList = {
         PlatoonTemplate = 'T1AirScout1',
         InstanceCount = 2,
         Priority = 650,
-        LocationType = 'LocationType'
+        LocationType = 'LocationType',
         PlatoonType = 'Air',
         RequiresConstruction = true,
         ExpansionExclude = {'Sea'},

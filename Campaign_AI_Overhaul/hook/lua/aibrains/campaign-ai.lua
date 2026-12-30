@@ -13,6 +13,8 @@ local CoopAssist
 local CoopCensus
 local CoopAirTrace
 local CoopProd
+local CoopDeterministic
+local CoopBaseReclaim
 for _, mod in pairs(__active_mods or {}) do
     if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
         CoopLife = import(mod.location .. '/lua/CoopAttackLifecycle.lua')
@@ -21,6 +23,13 @@ for _, mod in pairs(__active_mods or {}) do
         CoopDiag = import(mod.location .. '/lua/CoopAIDiagnostics.lua')
         CoopAirTrace = import(mod.location .. '/lua/CoopAirUnitTrace.lua')
         CoopProd = import(mod.location .. '/lua/CoopProductionTrace.lua')
+        -- Optional module: isolate its import so a load failure there
+        -- cannot take down the whole campaign brain (PSG ENGINE-RULES E-30).
+        local detOk, detModule = pcall(import, mod.location .. '/lua/CoopDeterministicSquads.lua')
+        if detOk then CoopDeterministic = detModule end
+        -- Base reclaim watcher: same isolation, feature is optional.
+        local recOk, recModule = pcall(import, mod.location .. '/lua/CoopBaseReclaim.lua')
+        if recOk then CoopBaseReclaim = recModule end
         break
     end
 end
@@ -45,6 +54,16 @@ AIBrain = Class(CampaignAIBrain) {
 		if ScenarioInfo.Options.CampaignAICheat and ScenarioInfo.Options.CampaignAICheat == 2 then
 			LOG('Campaign AI cheats have been enabled, setting up cheat modifiers for use.')
 			AIUtils.SetupCampaignCheat(self, true)
+		end
+
+		-- Deterministic category squads: fork the per-brain registration
+		-- thread (waits until PBM/builder tables exist, then registers the
+		-- builders). Guarded: any failure must not break brain creation.
+		if CoopDeterministic then
+			pcall(function() CoopDeterministic.StartBrain(self) end)
+		end
+		if CoopBaseReclaim then
+			pcall(function() CoopBaseReclaim.StartBrain(self) end)
 		end
 	end,
 	
@@ -186,7 +205,7 @@ AIBrain = Class(CampaignAIBrain) {
         ScenarioInfo.BuilderTable[self.CurrentPlan] = ScenarioInfo.BuilderTable[self.CurrentPlan] or {Air = {}, Sea = {}, Land = {}, Gate = {}}
 		
 		-- Insert the builder into the corresponding type, 'Any' is a special case
-		if pltnTable.PlatoonType != 'Any' then
+		if pltnTable.PlatoonType ~= 'Any' then
 			-- Simple reference for easy access, and fewer table operations
 			local PlatoonTypeBuilderTable = self.PBM.Platoons[pltnTable.PlatoonType]
 			
@@ -828,7 +847,7 @@ AIBrain = Class(CampaignAIBrain) {
         -- which PBMFormPlatoons flips to 1 before CanFormPlatoon. The result is a
         -- row with min=1, max=0 that can never be satisfied, which is exactly the
         -- can_form=false loop seen in game 28243021 (see
-        -- coop-ai-audit/evidence/overlord-air-28243021.md). Upstream FAF
+        -- campaign-ai-overhaul-audit/evidence/overlord-air-28243021.md). Upstream FAF
         -- f643861 already walks backwards here; this fork did not.
         local squadCount = TableGetn(retTemplate)
         if squadCount >= 3 then

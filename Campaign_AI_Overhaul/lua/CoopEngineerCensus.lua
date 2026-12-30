@@ -9,17 +9,38 @@ local MAX_UNITS = 32
 local MAX_FALLBACK_PLATOONS = 128
 local MAX_FALLBACK_UNITS = 1024
 
+-- CAIO:DEBUG Trace mode: 1 Disabled, 2 Sampling, 3 Full. Traces are
+-- silent when the log level itself is Disabled.
+local function TraceMode()
+    if not (ScenarioInfo and ScenarioInfo.Options) then return 1 end
+    local level = tonumber(ScenarioInfo.Options.CAIOLogLevel) or 2
+    if level <= 1 then return 1 end
+    return tonumber(ScenarioInfo.Options.CAIOTraceMode) or 1
+end
+
 function Enabled()
-    local level = ScenarioInfo and ScenarioInfo.Options and tonumber(ScenarioInfo.Options.CAIOLogLevel)
-    return ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CoopEngineerCensus == 2
-        and level == 3
+    return TraceMode() >= 2
+end
+
+-- Only invoke values that are actually callable: a field that exists
+-- but is not callable raises on call, and some engine builds dump a
+-- full thread per raise even inside pcall (see CoopAirUnitTrace).
+local function Callable(value)
+    local t = type(value)
+    if t == 'function' then return true end
+    if t == 'userdata' or t == 'table' then
+        local mt = getmetatable(value)
+        return mt ~= nil and mt.__call ~= nil
+    end
+    return false
 end
 
 local function Read(obj, method, argument)
     if not obj then return nil, 'absent' end
+    local fetched, fn = pcall(function() return obj[method] end)
+    if not fetched then return nil, 'read_error' end
+    if fn == nil or not Callable(fn) then return nil, 'absent' end
     local ok, result = pcall(function()
-        local fn = obj[method]
-        if fn == nil then return nil end
         if argument ~= nil then return fn(obj, argument) end
         return fn(obj)
     end)
@@ -41,7 +62,9 @@ end
 
 local function NumericId(unit)
     if not unit then return nil end
-    local id = tonumber(unit.EntityId)
+    local fetched, rawId = pcall(function() return unit.EntityId end)
+    if not fetched then return nil end
+    local id = tonumber(rawId)
     if id then return id end
     local value = Read(unit, 'GetEntityId')
     return tonumber(value)

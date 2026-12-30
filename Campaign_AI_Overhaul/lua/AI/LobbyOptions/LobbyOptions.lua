@@ -7,14 +7,14 @@
 --
 -- NOTE: the `default` field is a 1-based INDEX into the `values` array (FA lobby
 -- convention); runtime code always receives the selected entry's `key`.
-AIOpts = {
+local CAIOpts = {
     -- ==================================================================
     -- CAIO Difficulty (master preset)
     -- ==================================================================
     {
         default = 1,
         label = "CAIO Difficulty",
-        help = "Master difficulty preset. Custom uses the CAIO:OPT settings exactly as configured. Easy, Medium, Hard and Ultrahard override the CAIO:OPT behavior settings (engineer staff, factory assist, structure/factory auto-upgrade) regardless of those values. Hard and Ultrahard also enable aggressive extra attack batches for enemy AI armies; Ultrahard doubles that aggression.",
+        help = "Master difficulty preset. Custom uses the CAIO:OPT settings exactly as configured. Easy, Medium, Hard and Ultrahard override the CAIO:OPT behavior settings (engineer staff, factory assist, structure/factory auto-upgrade, revenge batches) regardless of those values. Medium, Hard and Ultrahard also enable aggressive extra attack batches for enemy AI armies (revenge batches per fully lost attack squad: Easy 0, Medium 1, Hard 2, Ultrahard 3).",
         key = 'CAIODifficulty',
         values = {
             {
@@ -34,12 +34,12 @@ AIOpts = {
             },
             {
                 text = "Hard",
-                help = "Engineer staff minimum 6, 3 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends one extra aggressive attack batch after a fully lost attack.",
+                help = "Engineer staff minimum 6, 3 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends two extra revenge attack batches after a fully lost attack squad.",
                 key = 4,
             },
             {
                 text = "Ultrahard",
-                help = "Engineer staff minimum 6, 8 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends two extra aggressive attack batches after a fully lost attack (double aggression).",
+                help = "Engineer staff minimum 6, 8 bonus engineers per factory, all structures auto-upgrade. Enemy AI also sends three extra revenge attack batches after a fully lost attack squad.",
                 key = 5,
             },
         },
@@ -134,13 +134,42 @@ AIOpts = {
     {
         default = 1,
         label = "CAIO:OPT Extra attack batches after full loss",
-        help = "Adds baseline-sized batches through the existing AttackManager after a sampled full-cohort loss of a supported single-pool attack class. Side scope here is used only when CAIO Difficulty is Custom; Hard and Ultrahard force enemy-AI aggression on.",
+        help = "Queues revenge attack batches through the existing AttackManager after a sampled full-cohort loss of a supported single-pool attack class. No normal replacement batch is queued. Side scope here is used only when CAIO Difficulty is Custom; Medium, Hard and Ultrahard force enemy-AI aggression on.",
         key = 'CoopAttackPressure',
         values = {
             { text = "Disabled", help = "No attack pressure changes.", key = 1 },
             { text = "Allied AI only", help = "Apply to supported AI armies allied to every human player.", key = 2 },
             { text = "Enemy AI only", help = "Apply to supported AI armies hostile to every human player.", key = 3 },
             { text = "All AI", help = "Apply to all supported non-civilian AI armies, regardless of alliance.", key = 4 },
+        },
+    },
+    {
+        default = 1,
+        label = "CAIO:OPT Revenge batches per lost attack squad",
+        help = "Baseline-sized revenge attack batches queued after a sampled full-cohort loss of a supported attack squad (no normal replacement batch). Each batch is randomly picked from ready attack platoons, preferring the destroyed squad's tier. Only used when CAIO Difficulty is Custom; presets override it (Easy 0, Medium 1, Hard 2, Ultrahard 3). Has no effect unless Extra attack batches after full loss is enabled for the army. Default: 0.",
+        key = 'CoopAttackPressureRevenge',
+        values = {
+            { text = "0", help = "No revenge batches; a fully lost squad is only replaced normally.", key = 0 },
+            { text = "1", key = 1 },
+            { text = "2", key = 2 },
+            { text = "3", key = 3 },
+            { text = "4", key = 4 },
+            { text = "5", key = 5 },
+            { text = "6", key = 6 },
+            { text = "7", key = 7 },
+            { text = "8", key = 8 },
+            { text = "9", key = 9 },
+            { text = "10", help = "Ten revenge batches per fully lost squad, plus the normal replacement batch.", key = 10 },
+        },
+    },
+    {
+        default = 2,
+        label = "CAIO:OPT Revive destroyed AI bases",
+        help = "AI bases that were disabled by the scenario or razed (no factories left in the base area) are watched and revived after a delay: about 3 minutes when the army is at war with the players, 10 minutes of an empty base area when allied (an allied player's building appearing during the revival transfer cancels it). The first factory is rebuilt by a borrowed bonus engineer when the base has no engineers left. Intact bases the scenario switched off are left alone.",
+        key = 'CoopBaseReclaim',
+        values = {
+            { text = "Disabled", help = "No base revival.", key = 1 },
+            { text = "Enabled", help = "Revive disabled/razed AI bases per the rules above.", key = 2 },
         },
     },
     {
@@ -219,7 +248,7 @@ AIOpts = {
     {
         default = 2,
         label = "CAIO:LOG Game event log level",
-        help = "Controls the size of the mod's game log output. Compact is enabled by default and keeps the bounded operational events (upgrades, factory upgrades, bonus loans, staff changes, warnings). Full adds every diagnostic stream and the periodic counter samples; enable Full when troubleshooting. Debug subsystems below only write at Full.",
+        help = "Controls the size of the mod's game log output. Compact is enabled by default and keeps the bounded operational events (upgrades, factory upgrades, bonus loans, staff changes, warnings). Full adds every diagnostic stream and the periodic counter samples; enable Full when troubleshooting. Diagnostic traces are controlled separately by CAIO:DEBUG Trace mode below and also write at Compact (never when this level is Disabled).",
         key = 'CAIOLogLevel',
         values = {
             {
@@ -241,86 +270,166 @@ AIOpts = {
     },
 
     -- ==================================================================
-    -- CAIO:DEBUG - debug subsystems (troubleshooting only)
+    -- CAIO:DEBUG - diagnostic traces (troubleshooting only)
     -- ==================================================================
     {
         default = 1,
-        label = "CAIO:DEBUG Engineering and platoon diagnostics",
-        help = "Requires CAIO:LOG Full. Read-only diagnostic events and 30-second snapshots. Adds logging overhead. No cap or queue changes.",
-        key = 'CoopAIDiagnostics',
+        label = "CAIO:DEBUG Trace mode",
+        help = "One switch for all diagnostic traces (replaces the former per-subsystem toggles). Disabled: no traces. Sampling: the bounded, report-friendly set only - production trace (orders, quotas and factory state per base, hard line budget) and the rotating engineer census; works at Compact log level. Full: Sampling plus the deep diagnostics - AI diagnostics snapshots and order dumps, engineer attack trace, assist decisions, attack lifecycle, per-aircraft air trace and transport snapshots; raise-proofed and budgeted, but the log gets large. All traces are silent when CAIO:LOG Game event log level is Disabled. Default: Disabled.",
+        key = 'CAIOTraceMode',
         values = {
-            { text = "Disabled", help = "No extra engineering/platoon diagnostics.", key = 1 },
-            { text = "Enabled", help = "Log SACU, gate and attack formation diagnostics.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Engineer attack trace",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Trace up to three engineer transport assaults per AI army for two minutes; samples position, attachment and optional command queue.",
-        key = 'CoopEngineerAttackTrace',
-        values = {
-            { text = "Disabled", help = "No detailed engineer attack trace.", key = 1 },
-            { text = "Enabled", help = "Sample engineer position, attachment and optional command queue.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Assist decision diagnostics",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Observe selected engineer branches and sampled assist orders. Read-only.",
-        key = 'CoopAssistDiagnostics',
-        values = {
-            { text = "Disabled", help = "No detailed assist decision sampling.", key = 1 },
-            { text = "Enabled", help = "Observe selected branches, slot rejections and issued guard/repair commands.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Attack lifecycle trace",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Samples up to four AM platoons per army; increases simulation and log overhead.",
-        key = 'CoopAttackLifecycle',
-        values = {
-            { text = "Disabled", help = "No attack lifecycle sampling.", key = 1 },
-            { text = "Enabled", help = "Observe sampled membership, deaths, locks, counters and PBM callbacks; events may be incomplete.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Engineer census",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Rotating read-only engineer snapshots every 30 seconds, up to 32 units per AI army per sample.",
-        key = 'CoopEngineerCensus',
-        values = {
-            { text = "Disabled", help = "No engineer census snapshots.", key = 1 },
-            { text = "Enabled", help = "Sample engineer positions, assignment, guard, idle and queue state.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Production trace (works on Compact)",
-        help = "Unlike the other traces, this one logs at Compact as well as Full, because that is the level most reports are sent with. Once per base every 20 seconds: engineer quota and counters, engineer builders with handle slots and build conditions, primary factories and their guards, bonus-assistant loans. Also logs every engineer order with its real batch size. Read-only, bounded to 320 lines per army.",
-        key = 'CoopProductionTrace',
-        values = {
-            { text = "Disabled", help = "No production trace.", key = 1 },
-            { text = "Enabled", help = "Log engineer quota, builders, factories and orders at Compact.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Air unit trace",
-        help = "Requires CAIO:LOG Full and engineering/platoon diagnostics. Follows the individual aircraft that air PBM orders and formations produce: template, pool at order time, platoon membership, idle state, position, up to 40 orders and 40 samples per unit per army. Read-only, but adds logging overhead and a large log.",
-        key = 'CoopAirUnitTrace',
-        values = {
-            { text = "Disabled", help = "No per-unit air trace.", key = 1 },
-            { text = "Enabled", help = "Follow individual aircraft from order to dispatch.", key = 2 },
-        },
-    },
-    {
-        default = 1,
-        label = "CAIO:DEBUG Transport diagnostics",
-        help = "Requires CAIO:LOG Full. Log transport demand and PBM handle snapshots at most every 10 simulation seconds per evaluated base. No transport behavior changes.",
-        key = 'CampaignTransportDebug',
-        values = {
-            { text = "Disabled", help = "No additional transport logging.", key = 1 },
-            { text = "Enabled", help = "Diagnostic logging; may add simulation overhead.", key = 2 },
+            { text = "Disabled", help = "No diagnostic traces.", key = 1 },
+            { text = "Sampling", help = "Production trace + engineer census. Bounded; safe for bug-report logs.", key = 2 },
+            { text = "Full", help = "Every trace, including per-aircraft air trace and order dumps. Large log.", key = 3 },
         },
     },
 }
+
+
+-- ==================================================================
+-- Register into the lobby's own option list, once per key (v61)
+-- ==================================================================
+-- Why the shape changed. v54-v60 tried to decide whether "somebody
+-- already registered" our options and returned either the full list or
+-- an empty list. That decision needs state shared between imports: a
+-- global, a marker on the stock lobbyOptions module, a ScenarioInfo
+-- field. On the affected client the collectors re-import this file
+-- and/or append the returned list to the stock list without that state
+-- being common, so each import can add another set of rows. The
+-- screenshots show the last-added option,
+-- 'CAIO:OPT Revenge batches per lost attack squad', repeated 4-7 times
+-- with empty values (evidence/lobby-duplicate-revenge-1.png and -2.png).
+--
+-- Registration is now idempotent by data, not by session state: do what
+-- the collectors themselves do - insert our options into the stock
+-- AIOpts list(s), skipping any key already there - and return an empty
+-- list. Consequences for each known collector:
+--   * legacy ImportModAIOptions reads our empty list and merges nothing;
+--     its own AIOpts is the stock list we just filled;
+--   * RefreshOptionDisplayData re-imports the stock list by either path
+--     spelling, so it sees our options once on every refresh;
+--   * the new custom lobby's GetLobbyOptions reads the same stock list
+--     (AppendUniqueByKey dedups it), while LoadModOptions gets {}.
+-- Re-imports, refreshes and leftover mod copies therefore cannot add
+-- duplicate rows, even if the collector itself does not dedup by key.
+--
+-- Fail-safe (v59 black-screen regression): AIOpts is assigned a full,
+-- valid list before anything else, all probing/merging runs inside
+-- pcall, and if no stock list can be reached or written we keep the full
+-- list instead of breaking the options load.
+local registeredOpts = {}
+local seenKeys = {}
+for _, option in ipairs(CAIOpts) do
+    if not seenKeys[option.key] then
+        seenKeys[option.key] = true
+        table.insert(registeredOpts, option)
+    end
+end
+AIOpts = registeredOpts
+
+-- Both path spellings: clients import the stock module as
+-- 'lobbyOptions.lua' and 'lobbyoptions.lua'; with a case-sensitive
+-- import cache these can be two different module tables/lists.
+local function stockLobbyOptions()
+    local modules = {}
+    local seen = {}
+    for _, path in ipairs({ '/lua/ui/lobby/lobbyOptions.lua', '/lua/ui/lobby/lobbyoptions.lua' }) do
+        local ok, module = pcall(function() return import(path) end)
+        -- Both spellings usually resolve to the same cached module; keep
+        -- each table once so a merge is never mistaken for a previous
+        -- registration (and a frozen module is never probed twice).
+        if ok and type(module) == 'table' and not seen[module] then
+            seen[module] = true
+            table.insert(modules, module)
+        end
+    end
+    return modules
+end
+
+local function hasKey(stockOpts, key)
+    for _, option in ipairs(stockOpts) do
+        if type(option) == 'table' and option.key == key then
+            return true
+        end
+    end
+    return false
+end
+
+local function allKeysPresent(stockOpts)
+    for _, option in ipairs(registeredOpts) do
+        if not hasKey(stockOpts, option.key) then
+            return false
+        end
+    end
+    return true
+end
+
+-- Session markers are only a shortcut for VMs without a reachable stock
+-- list; they are never the authority. Every write is independently
+-- guarded - a frozen target must not stop the others (v59 regression).
+local function markSession(stockModules)
+    pcall(function()
+        if _G then _G.CampaignAIOverhaulOptsImported = true end
+    end)
+    pcall(function()
+        local info = ScenarioInfo
+        if type(info) == 'table' then
+            info.CampaignAIOverhaulOptsImported = true
+        end
+    end)
+    for _, module in ipairs(stockModules) do
+        pcall(function() module.CampaignAIOverhaulOptsImported = true end)
+    end
+end
+
+local function sessionAlreadyRegistered(stockModules)
+    if CampaignAIOverhaulOptsImported then return true end
+    local okInfo, info = pcall(function() return ScenarioInfo end)
+    if okInfo and type(info) == 'table' and info.CampaignAIOverhaulOptsImported then
+        return true
+    end
+    for _, module in ipairs(stockModules) do
+        local ok, value = pcall(function() return module.CampaignAIOverhaulOptsImported end)
+        if ok and value then return true end
+    end
+    return false
+end
+
+-- Returns true only when returning an empty AIOpts is safe.
+local function runGuard()
+    local stockModules = stockLobbyOptions()
+    local handled = false
+    for _, module in ipairs(stockModules) do
+        local okList, stockOpts = pcall(function() return module.AIOpts end)
+        if okList and type(stockOpts) == 'table' then
+            local already = allKeysPresent(stockOpts)
+            local merged = pcall(function()
+                for _, option in ipairs(registeredOpts) do
+                    if not hasKey(stockOpts, option.key) then
+                        table.insert(stockOpts, option)
+                    end
+                end
+            end)
+            local marked = pcall(function() module.CampaignAIOverhaulOptsImported = true end)
+            -- Prove the merge by reading the list back, not by trusting
+            -- pcall: a frozen or metamethod-driven list must not make us
+            -- hide the only copy of the options we have.
+            if (already or (merged and marked)) and allKeysPresent(stockOpts) then
+                handled = true
+            end
+        end
+    end
+    if handled then
+        markSession(stockModules)
+        return true
+    end
+    -- No reachable/writable stock list: keep the v54-v60 register-once
+    -- behaviour for this VM and return the full list on first import.
+    if sessionAlreadyRegistered(stockModules) then return true end
+    markSession(stockModules)
+    return false
+end
+local guardOk, alreadyImported = pcall(runGuard)
+if guardOk and alreadyImported then
+    AIOpts = {}
+end
