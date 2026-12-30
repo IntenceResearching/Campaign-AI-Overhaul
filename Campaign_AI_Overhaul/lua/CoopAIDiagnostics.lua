@@ -9,21 +9,40 @@ function Describe(value)
     return text
 end
 
+-- CAIO:DEBUG Trace mode: 1 Disabled, 2 Sampling, 3 Full. Traces are
+-- silent when the log level itself is Disabled.
+local function TraceMode()
+    if not (ScenarioInfo and ScenarioInfo.Options) then return 1 end
+    local level = tonumber(ScenarioInfo.Options.CAIOLogLevel) or 2
+    if level <= 1 then return 1 end
+    return tonumber(ScenarioInfo.Options.CAIOTraceMode) or 1
+end
+
 function Enabled()
-    local level = ScenarioInfo and ScenarioInfo.Options and tonumber(ScenarioInfo.Options.CAIOLogLevel)
-    return ScenarioInfo and ScenarioInfo.Options and ScenarioInfo.Options.CoopAIDiagnostics == 2
-        and level == 3
+    return TraceMode() >= 3
 end
 
 -- Sim methods may be callable userdata/tables, not just Lua functions.
 -- Protect both lookup and invocation; absence differs from an invocation error.
+-- Only invoke values that are actually callable: a field that exists
+-- but is not callable raises on call, and some engine builds dump a
+-- full thread per raise even inside pcall (see CoopAirUnitTrace).
+local function Callable(value)
+    local t = type(value)
+    if t == 'function' then return true end
+    if t == 'userdata' or t == 'table' then
+        local mt = getmetatable(value)
+        return mt ~= nil and mt.__call ~= nil
+    end
+    return false
+end
+
 local function Read(object, method)
     if not object then return 'unavailable' end
-    local ok, value = pcall(function()
-        local callable = object[method]
-        if callable == nil then return nil end
-        return callable(object)
-    end)
+    local fetched, callable = pcall(function() return object[method] end)
+    if not fetched then return 'read_error' end
+    if callable == nil or not Callable(callable) then return 'unavailable' end
+    local ok, value = pcall(function() return callable(object) end)
     if not ok then return 'read_error' end
     if value == nil then return 'unavailable' end
     if type(value) == 'table' then return table.getn(value) end
@@ -71,9 +90,10 @@ end
 -- from ordinary diagnostics: never issue orders or modify unit state.
 local engineerTraceStarts = {}
 local function TraceValue(object, method, argument)
+    local fetched, callable = pcall(function() return object[method] end)
+    if not fetched then return 'read_error' end
+    if callable == nil or not Callable(callable) then return 'unavailable' end
     local ok, value = pcall(function()
-        local callable = object[method]
-        if callable == nil then return nil end
         if argument == nil then return callable(object) end
         return callable(object, argument)
     end)
@@ -86,7 +106,7 @@ end
 
 local function EngineerAttackTraceThread(brain, name, platoon, units, traceNo)
     for sample = 1, 25 do
-        if not Enabled() or not ScenarioInfo.Options.CoopEngineerAttackTrace or ScenarioInfo.Options.CoopEngineerAttackTrace ~= 2 then return end
+        if not Enabled() then return end
         for index, unit in ipairs(units) do
             local message = 'trace=' .. traceNo .. ' sample=' .. sample .. ' master=' .. name
                 .. ' initial_platoon=' .. tostring(platoon) .. ' slot=' .. index
@@ -105,7 +125,7 @@ local function EngineerAttackTraceThread(brain, name, platoon, units, traceNo)
 end
 
 function StartEngineerAttackTrace(brain, platoon, name, aiThread)
-    if not Enabled() or not ScenarioInfo.Options or ScenarioInfo.Options.CoopEngineerAttackTrace ~= 2 then return end
+    if not Enabled() then return end
     if type(name) ~= 'string' or not string.find(name, 'EngineerAttack', 1, true)
         or not aiThread or aiThread[2] ~= 'LandAssaultWithTransports' then return end
     local army = brain:GetArmyIndex()

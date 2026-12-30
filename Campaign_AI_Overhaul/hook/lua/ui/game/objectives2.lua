@@ -417,18 +417,18 @@ function UpdateObjectiveItems(skipAnnounce)
                         controls.objItems[tag] = false
                     end
                 end
-                continue
-            end
-            if not controls.objItems[tag] then
-                controls.objItems[tag] = CreateObjectiveItem(objData)
-                if not skipAnnounce then
-                    Announcement(LOC('<LOC objectives_0002>Objective Added'), controls.objItems[tag])
-                    controls.objItems[tag]:Flash(true)
-                end
             else
-                controls.objItems[tag]:Update(objData)
+                if not controls.objItems[tag] then
+                    controls.objItems[tag] = CreateObjectiveItem(objData)
+                    if not skipAnnounce then
+                        Announcement(LOC('<LOC objectives_0002>Objective Added'), controls.objItems[tag])
+                        controls.objItems[tag]:Flash(true)
+                    end
+                else
+                    controls.objItems[tag]:Update(objData)
+                end
             end
-        end
+            end
     end
     LayoutObjectiveItems()
 end

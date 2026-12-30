@@ -328,7 +328,7 @@ function Step(manager)
             scan.reasons[reason] = (scan.reasons[reason] or 0) + 1
             if target then
                 local tech = Tech(unit)
-                if not scan.best or tech < scan.tech or (tech == scan.tech and unit.EntityId < scan.best.EntityId) then
+                if not scan.best or tech < scan.tech or (tech == scan.tech and (tonumber(unit.EntityId) or 0) < (tonumber(scan.best.EntityId) or 0)) then
                     scan.best, scan.tech, scan.target = unit, tech, target
                 end
             end

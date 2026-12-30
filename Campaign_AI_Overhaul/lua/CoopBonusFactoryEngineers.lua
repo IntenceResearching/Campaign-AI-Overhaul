@@ -87,6 +87,8 @@ local function State(manager)
     state.helpers = state.helpers or {}
     state.pending = state.pending or {}
     state.loans = state.loans or {}
+    state.seedReserved = state.seedReserved or {}
+    state.platoons = state.platoons or {}
     state.homeMembers = state.homeMembers or {}
     state.members = state.members or {}
     state.memberSlots = state.memberSlots or {}
@@ -397,6 +399,8 @@ local function RemoveHelper(brain, baseName, unit)
     if manager then
         local state = State(manager)
         ReleaseLoan(manager, unit, 'removed')
+        if state.seedReserved then state.seedReserved[unit] = nil end
+        if state.platoons then state.platoons[unit] = nil end
         SetHome(state, unit, nil)
         local slot = state.memberSlots[unit]
         if slot then
@@ -448,6 +452,13 @@ end
 
 -- Admission only: count existing guards plus the shared generic-assist pending
 -- registry. Fail closed for unusually large registries rather than scan forever.
+-- A helper may keep working on a dead leader's project only while that project
+-- still stands on the helper's army and is unfinished. Otherwise it goes home.
+local function InheritableProject(project, army)
+    return (project and not project.Dead and project.Army == army
+        and project.GetFractionComplete and project:GetFractionComplete() < 1) or false
+end
+
 -- At most two total observed guards/pending entries are admitted by bonus loans.
 local function ProjectRoom(manager, leader)
     local guards = leader:GetGuards() or {}
@@ -472,7 +483,7 @@ local function AvailableAtHome(state, home)
     for unit in pairs(state.homeMembers[home] or {}) do
         inspected = inspected + 1
         if inspected > 8 then return 0 end -- configured per-factory maximum
-        if not unit.Dead and not state.loans[unit] and unit.Army == home.Army
+        if not unit.Dead and not state.loans[unit] and not (state.seedReserved and state.seedReserved[unit]) and unit.Army == home.Army
             and unit:GetGuardedUnit() == home then available = available + 1 end
     end
     return available
@@ -480,7 +491,7 @@ end
 
 local function Borrowable(manager, state, unit)
     local home = state.helpers[unit]
-    return unit and not unit.Dead and not state.loans[unit]
+    return unit and not unit.Dead and not state.loans[unit] and not (state.seedReserved and state.seedReserved[unit])
         and home and unit.Army == home.Army and unit.CoopBonusFactoryManager == manager
         and unit:GetAIBrain() == state.brain
         and ValidRecipient(manager, home, unit.CoopBonusFactoryTech)
@@ -494,6 +505,7 @@ function ConstructionStep(manager)
     local state = State(manager)
     if not LoanEnabled() or not Operating(manager) then state.selection = nil; return 0 end
     local selection = state.selection
+    if selection and selection.leader.Dead then state.selection = nil; selection = nil end
     if not selection then
         local leaders = manager.ConstructionEngineers or {}
         state.leaderCursor = (state.leaderCursor or 0) + 1
@@ -513,9 +525,14 @@ function ConstructionStep(manager)
         examined = examined + 1
         if unit and Borrowable(manager, state, unit) and unit.Army == selection.leader.Army then
             local p, q = unit:GetPosition(), selection.leader:GetPosition()
-            local distance = (p[1] - q[1]) ^ 2 + (p[3] - q[3]) ^ 2
+            -- NOTE: '^' is XOR in the FAF LuaPlus engine (E-42), not power.
+            -- Use explicit multiplication for squared distance.
+            local dx = p[1] - q[1]
+            local dz = p[3] - q[3]
+            local distance = dx * dx + dz * dz
             if not selection.best or distance < selection.distance
-                or (distance == selection.distance and unit.EntityId < selection.best.EntityId) then
+                or (distance == selection.distance
+                    and (tonumber(unit.EntityId) or 0) < (tonumber(selection.best.EntityId) or 0)) then
                 selection.best, selection.distance = unit, distance
             end
         end
@@ -576,6 +593,9 @@ function MaintainAssistant(brain, platoon, unit, baseName, techLevel)
     end
     if not manager then return false end
     local state = State(manager)
+    if state.seedReserved and state.seedReserved[unit] then
+        return true -- reserved by CoopBaseReclaim: the reclaim thread owns its orders
+    end
     if Manager(brain, baseName) ~= manager or not Operating(manager) then
         ReleaseLoan(manager, unit, 'suspended')
         if not unit.CoopBonusHeld then
@@ -599,15 +619,24 @@ function MaintainAssistant(brain, platoon, unit, baseName, techLevel)
     end
     unit.CoopBonusWaiting = nil
     local loan = state.loans[unit]
-    if loan and (not LoanEnabled() or not ValidProject(manager, loan.leader, loan.project, unit.Army)) then
-        ReleaseLoan(manager, unit, 'project_ended')
-        loan = nil
+    if loan then
+        if LoanEnabled() and loan.leader and not loan.leader.Dead then
+            if not ValidProject(manager, loan.leader, loan.project, unit.Army) then
+                ReleaseLoan(manager, unit, 'project_ended'); loan = nil
+            end
+        elseif LoanEnabled() and InheritableProject(loan.project, unit.Army) then
+            -- The leader died while its project still stands: continue that order.
+            loan.inherited = true
+        else
+            ReleaseLoan(manager, unit, (loan.leader and loan.leader.Dead) and 'leader_dead' or 'project_ended')
+            loan = nil
+        end
     end
     if loan and AvailableAtHome(state, home) == 0 then
         ReleaseLoan(manager, unit, 'factory_minimum')
         loan = nil
     end
-    local target = loan and loan.leader or home
+    local target = loan and (loan.inherited and loan.project or loan.leader) or home
     if loan then
         -- Keep an in-flight reservation alive until GetGuards observes it.
         manager.CoopConstructionAssistReservations = manager.CoopConstructionAssistReservations or {}
@@ -637,7 +666,7 @@ local function AssistantThread(platoon)
     local data = platoon.PlatoonData or {}
     local baseName, techLevel = data.CoopBonusFactoryBaseName, tonumber(data.CoopBonusFactoryTech)
     if not unit or not techLevel then return end
-    WaitTicks(1 + math.mod(unit.EntityId, AssistantCheckTicks))
+    WaitTicks(1 + math.mod(tonumber(unit.EntityId) or 0, AssistantCheckTicks))
     local errors = 0
     while true do
         local ok, running = pcall(MaintainAssistant, brain, platoon, unit, baseName, techLevel)
@@ -739,8 +768,77 @@ function AdoptPlatoon(platoon)
             CoopBonusFactoryTech = techLevel,
         })
         assistant:ForkAIThread(AssistantThread)
+        state.platoons[unit] = assistant
     end
     return adopted
+end
+
+-- Base-reclaim seed borrowing (CoopBaseReclaim): reserve one bonus helper
+-- for relocation to a dead base. While reserved, MaintainAssistant issues
+-- no orders and ConstructionStep cannot loan the unit out; the reclaim
+-- thread owns it until ReleaseSeedHelper.
+function BorrowSeedHelper(brain, excludeBaseName, nearPos)
+    if not brain or type(brain.BaseManagers) ~= 'table' then return nil end
+    -- Iteration over the unit-keyed helper tables has no guaranteed
+    -- order across peers (object-key hash order can differ per
+    -- client), so the choice must be order-independent: nearest wins,
+    -- exact ties go to the lower EntityId (part of synced sim state),
+    -- and position-less helpers are only a fallback, again by EntityId.
+    local function EntityKey(unit)
+        local ok, id = pcall(function() return tonumber(unit.EntityId) end)
+        if ok and type(id) == 'number' then return id end
+        return 0
+    end
+    local best, bestD, bestId = nil, nil, nil
+    local fallback, fallbackId = nil, nil
+    for baseName, manager in pairs(brain.BaseManagers) do
+        if baseName ~= excludeBaseName and manager and Operating(manager) then
+            local state = State(manager)
+            for unit in pairs(state.helpers) do
+                local home = state.helpers[unit]
+                if unit and not unit.Dead and not state.loans[unit]
+                    and not (state.seedReserved and state.seedReserved[unit])
+                    and home and unit.Army == home.Army
+                    and unit.CoopBonusFactoryManager == manager
+                    and unit:GetAIBrain() == state.brain then
+                    local id = EntityKey(unit)
+                    local ok, pos = pcall(function() return unit:GetPosition() end)
+                    if ok and type(pos) == 'table' and type(nearPos) == 'table' then
+                        local dx, dz = pos[1] - nearPos[1], pos[3] - nearPos[3]
+                        local d = dx * dx + dz * dz
+                        if not bestD or d < bestD or (d == bestD and id < bestId) then
+                            best, bestD, bestId = unit, d, id
+                        end
+                    elseif ok and (not fallback or id < fallbackId) then
+                        fallback, fallbackId = unit, id
+                    end
+                end
+            end
+        end
+    end
+    if not best then best = fallback end
+    local bestPlatoon = nil
+    if best then
+        local manager = best.CoopBonusFactoryManager
+        if manager then
+            local state = State(manager)
+            state.seedReserved[best] = { targetBase = excludeBaseName }
+            bestPlatoon = state.platoons[best]
+        end
+    end
+    return best, bestPlatoon
+end
+
+function ReleaseSeedHelper(brain, unit)
+    if not brain or not unit or type(brain.BaseManagers) ~= 'table' then return false end
+    for _, manager in pairs(brain.BaseManagers) do
+        local state = manager.CoopBonusFactoryEngineerState
+        if state and state.seedReserved and state.seedReserved[unit] then
+            state.seedReserved[unit] = nil
+            return true
+        end
+    end
+    return false
 end
 
 function CountForFactory(manager, factory)
@@ -756,4 +854,6 @@ return {
     BuildStarted = BuildStarted,
     AdoptPlatoon = AdoptPlatoon,
     CountForFactory = CountForFactory,
+    BorrowSeedHelper = BorrowSeedHelper,
+    ReleaseSeedHelper = ReleaseSeedHelper,
 }

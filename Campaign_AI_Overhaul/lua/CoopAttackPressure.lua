@@ -64,6 +64,12 @@ local function EnabledFor(brain)
     return false
 end
 
+-- True when attack pressure (and therefore revenge observation) is enabled
+-- for this brain/army under the resolved scope. Exported for other modules.
+function PressureEnabledFor(brain)
+    return EnabledFor(brain)
+end
+
 local function Log(brain, event, detail)
     local resolve = ResolveModule()
     if not (resolve and resolve.FullEnabled()) then return end
@@ -77,6 +83,125 @@ local function BaseActive(brain, location)
         return manager and manager.Active
     end)
     return ok and active == true
+end
+
+
+-- Tech tier of a unit: 1-3 from blueprint categories (4 = experimental),
+-- falling back to the tier digit in the blueprint id ("uel0303" -> 3).
+-- Returns nil when neither source is readable.
+function UnitTier(unit)
+    local id
+    local ok, value = pcall(function() return unit:GetBlueprintId() end)
+    if ok then id = value end
+    if id == nil then
+        local ok2, value2 = pcall(function() return unit.Blueprint and unit.Blueprint.BlueprintId end)
+        if ok2 then id = value2 end
+    end
+    if type(id) ~= 'string' then return nil end
+    local bp = __blueprints and __blueprints[id]
+    local cats = bp and bp.Categories
+    if type(cats) == 'table' then
+        if cats.EXPERIMENTAL then return 4 end
+        if cats.TECH3 then return 3 end
+        if cats.TECH2 then return 2 end
+        if cats.TECH1 then return 1 end
+    end
+    local _, _, tier = string.find(id, '^%a%a%a0([1-4])')
+    if tier then return tonumber(tier) end
+    return nil
+end
+
+-- Dominant tier from a tier->count table; ties go to the higher tier.
+function MajorityTier(counts)
+    local best, bestCount = nil, 0
+    for tier, n in pairs(counts or {}) do
+        if type(tier) == 'number' and type(n) == 'number'
+            and (n > bestCount or (n == bestCount and best ~= nil and tier > best)) then
+            best, bestCount = tier, n
+        end
+    end
+    return best
+end
+
+-- Synchronized sim RNG: engine Random() gives every peer the same
+-- draw sequence; math.random is unsynchronized in FAF sim and would
+-- desync co-op games (fallback only where Random is absent, tests).
+local function SimRandomInt(n)
+    local fn = rawget(_G, 'Random')
+    local t = type(fn)
+    if (t == 'function' or t == 'cfunction') and type(n) == 'number' and n >= 1 then
+        return fn(1, n)
+    end
+    return math.random(n)
+end
+
+local function ShuffleList(list)
+    for i = table.getn(list), 2, -1 do
+        local j = SimRandomInt(i)
+        list[i], list[j] = list[j], list[i]
+    end
+    return list
+end
+
+-- Revenge: the bonus batch of the same queue. Per confirmed full loss the queue
+-- gets up to RevengeLimitForPreset() revenge jobs (kind 'revenge') with the last
+-- known position as target and the destroyed squad's tier. There is no normal
+-- replacement job: a full loss queues revenge jobs only. Formed revenge batches
+-- are randomly picked from the ready child platoons, preferring whole platoons
+-- of the destroyed squad's tier (see PrepareBatch), and get AttackFormation
+-- plus an attack-move to the target point.
+REVENGE_GLOBAL_CAP = 100
+-- Revenge batches per fully lost squad by difficulty preset: Easy 0,
+-- Medium 1, Hard 2, Ultrahard 3. Custom (or no preset) uses the lobby option
+-- CoopAttackPressureRevenge, clamped to 0-10, default 0.
+local REVENGE_PRESET_LIMIT = { [2] = 0, [3] = 1, [4] = 2, [5] = 3 }
+local REVENGE_CUSTOM_MAX = 10
+
+function RevengeLimitForPreset()
+    local options = ScenarioInfo and ScenarioInfo.Options
+    local preset = tonumber(options and options.CAIODifficulty)
+    local limit = preset and REVENGE_PRESET_LIMIT[preset]
+    if limit ~= nil then return limit end
+    local configured = tonumber(options and options.CoopAttackPressureRevenge)
+    if configured == nil then return 0 end
+    if configured < 0 then configured = 0 end
+    if configured > REVENGE_CUSTOM_MAX then configured = REVENGE_CUSTOM_MAX end
+    return math.floor(configured)
+end
+
+function RevengeThread(target)
+    return function(platoon)
+        platoon:AggressiveMoveToLocation(target)
+    end
+end
+
+local function RevengeQueued(armyIndex)
+    ScenarioInfo.CoopRevengeQueued = ScenarioInfo.CoopRevengeQueued or {}
+    return ScenarioInfo.CoopRevengeQueued[armyIndex] or 0
+end
+
+local function RevengeSent(armyIndex)
+    ScenarioInfo.CoopRevengeSent = ScenarioInfo.CoopRevengeSent or {}
+    return ScenarioInfo.CoopRevengeSent[armyIndex] or 0
+end
+
+-- Returns the number of revenge jobs added and a reason when none/fewer were added.
+function EnqueueRevenge(brain, state, lossSerial, lastPos, tier)
+    local limit = RevengeLimitForPreset()
+    if limit <= 0 then return 0, 'limit_zero' end
+    if not lastPos then return 0, 'no_target_point' end
+    local armyIndex = brain:GetArmyIndex()
+    local added = 0
+    for i = 1, limit do
+        if RevengeSent(armyIndex) + RevengeQueued(armyIndex) >= REVENGE_GLOBAL_CAP then
+            return added, 'global_cap'
+        end
+        table.insert(state.jobs, {id = tostring(lossSerial) .. ':revenge' .. tostring(i),
+            kind = 'revenge', target = lastPos, tier = tier})
+        ScenarioInfo.CoopRevengeQueued[armyIndex] = RevengeQueued(armyIndex) + 1
+        added = added + 1
+    end
+    return added, 'ok'
 end
 
 local function State(brain, name)
@@ -221,13 +346,14 @@ function PrepareBatch(brain, name, children, base)
         Log(brain, 'batch_deferred', 'master=' .. name .. ' reason=invalid_base_or_list')
         return {}, nil, true
     end
-    local batch, seen = {}, {}
-    local selectedUnits = 0
+    local job = state.jobs[1]
+    local candidates, seen = {}, {}
     for i = 1, table.getn(children) do
         local child = children[i]
         if child and not seen[child] then
             local readOK, units = pcall(function() return child:GetPlatoonUnits() end)
             local alive, valid, childUnits = false, readOK and type(units) == 'table', 0
+            local tierCounts = {}
             if valid then
                 for _, unit in pairs(units) do
                     local deadOK, isDead = pcall(function() return unit.Dead end)
@@ -237,34 +363,67 @@ function PrepareBatch(brain, name, children, base)
                     elseif isDead ~= true then
                         alive = true
                         childUnits = childUnits + 1
+                        local tier = UnitTier(unit)
+                        if tier then tierCounts[tier] = (tierCounts[tier] or 0) + 1 end
                     end
                 end
             end
             if valid and alive then
                 seen[child] = true
-                table.insert(batch, child)
-                selectedUnits = selectedUnits + childUnits
-                if table.getn(batch) >= base then break end
+                table.insert(candidates, {child = child, units = childUnits, tier = MajorityTier(tierCounts)})
             end
         end
     end
-    if table.getn(batch) < base then
+    if table.getn(candidates) < base then
         Log(brain, 'batch_deferred', 'master=' .. name .. ' available=' .. table.getn(children)
-            .. ' live_unique=' .. table.getn(batch) .. ' required=' .. base .. ' reason=incomplete_roster')
+            .. ' live_unique=' .. table.getn(candidates) .. ' required=' .. base .. ' reason=incomplete_roster')
         return {}, nil, true
     end
+    -- Revenge batches are picked at random from the ready child platoons,
+    -- preferring whole platoons of the destroyed squad's tier (units inside a
+    -- child platoon are never split or mixed). Other tiers only fill the batch
+    -- when same-tier platoons are short (tier_fallback=true in the log). Stock
+    -- batches keep the original list order.
+    local pool = candidates
+    local tierFallback = false
+    if job and job.kind == 'revenge' then
+        ShuffleList(candidates)
+        local same, other = {}, {}
+        for i = 1, table.getn(candidates) do
+            local cand = candidates[i]
+            if job.tier == nil or cand.tier == nil or cand.tier == job.tier then
+                table.insert(same, cand)
+            else
+                table.insert(other, cand)
+            end
+        end
+        pool = same
+        if table.getn(pool) < base then
+            tierFallback = true
+            pool = {}
+            for i = 1, table.getn(same) do table.insert(pool, same[i]) end
+            for i = 1, table.getn(other) do table.insert(pool, other[i]) end
+        end
+    end
+    local batch, selectedUnits = {}, 0
+    for i = 1, base do
+        table.insert(batch, pool[i].child)
+        selectedUnits = selectedUnits + pool[i].units
+    end
     state.batchSerial = state.batchSerial + 1
-    local job = state.jobs[1]
     local token = {
         key = key,
         serial = state.batchSerial,
         kind = job and job.kind or 'stock',
         jobId = job and job.id or nil,
+        target = job and job.target or nil,
+        tier = job and job.tier or nil,
         selectedUnits = selectedUnits,
     }
     Log(brain, 'batch_selected', 'master=' .. name .. ' kind=' .. token.kind
         .. ' selected=' .. base .. ' selected_units=' .. selectedUnits
-        .. ' available=' .. table.getn(children) .. ' queued_batches=' .. table.getn(state.jobs))
+        .. ' available=' .. table.getn(children) .. ' queued_batches=' .. table.getn(state.jobs)
+        .. ' tier=' .. tostring(token.tier) .. ' tier_fallback=' .. tostring(tierFallback))
     return batch, token, true
 end
 
@@ -274,10 +433,15 @@ function BatchFormed(brain, token, platoon)
     local state = ScenarioInfo.CoopAttackPressureState
         and ScenarioInfo.CoopAttackPressureState[token.key]
     if not state or token.serial ~= state.batchSerial then return end
-    if token.kind == 'normal' or token.kind == 'bonus' then
+    if token.kind == 'revenge' then
         local job = state.jobs[1]
         if not job or job.id ~= token.jobId or job.kind ~= token.kind then return end
         table.remove(state.jobs, 1)
+        if token.kind == 'revenge' then
+            local armyIndex = brain:GetArmyIndex()
+            ScenarioInfo.CoopRevengeQueued[armyIndex] = math.max(0, RevengeQueued(armyIndex) - 1)
+            ScenarioInfo.CoopRevengeSent[armyIndex] = RevengeSent(armyIndex) + 1
+        end
     elseif token.kind ~= 'stock' then
         return
     end
@@ -299,22 +463,17 @@ function BatchFormed(brain, token, platoon)
         .. ' actual_units=' .. actualUnits .. ' queued_batches_remaining=' .. table.getn(state.jobs))
 end
 
-local function CreditFullLoss(brain, name, platoon, count, sample)
+local function CreditFullLoss(brain, name, platoon, count, sample, lastPos, tier)
     local state = State(brain, name)
     state.armed = true
     state.lossSerial = state.lossSerial + 1
-    local resolve = ResolveModule()
-    local boost = resolve and resolve.Boost() or 1
-    if boost < 1 then boost = 1 end
-    local normalId = tostring(state.lossSerial) .. ':normal'
-    table.insert(state.jobs, {id = normalId, kind = 'normal'})
-    for i = 1, boost do
-        table.insert(state.jobs, {id = tostring(state.lossSerial) .. ':bonus' .. tostring(i), kind = 'bonus'})
-    end
+    -- Revenge jobs only: no normal replacement batch is queued any more.
+    local added, reason = EnqueueRevenge(brain, state, state.lossSerial, lastPos, tier)
     Log(brain, 'sampled_full_cohort_loss', 'master=' .. name .. ' platoon=' .. tostring(platoon)
         .. ' tracked=' .. count .. ' samples=' .. sample .. ' no_observed_roster_change=true'
         .. ' queued_batches=' .. table.getn(state.jobs) .. ' loss_serial=' .. state.lossSerial
-        .. ' boost=' .. tostring(boost))
+        .. ' revenge_added=' .. added .. ' revenge_reason=' .. reason
+        .. ' tier=' .. tostring(tier))
 end
 
 local function Observe(brain, platoon, name, key, location)
@@ -323,6 +482,7 @@ local function Observe(brain, platoon, name, key, location)
     local sample = 0
     local sawAlive = false
     local reason
+    local lastPos
     while EnabledFor(brain) do
         sample = sample + 1
         if not location or not BaseActive(brain, location) then reason = 'base_inactive_or_phase_closed'; break end
@@ -337,7 +497,7 @@ local function Observe(brain, platoon, name, key, location)
                     if sample > 1 then reason = 'member_joined'; break end
                     count = count + 1
                     if count > MAX_MEMBERS then reason = 'member_limit'; break end
-                    members[unit] = {dead = false}
+                    members[unit] = {dead = false, tier = UnitTier(unit)}
                 end
                 current[unit] = true
             end
@@ -354,12 +514,19 @@ local function Observe(brain, platoon, name, key, location)
                 break
             end
             data.dead = isDead == true
-            if data.dead then dead = dead + 1 end
+            if data.dead then dead = dead + 1 else
+                local posOK, pos = pcall(function() return unit:GetPosition() end)
+                if posOK and type(pos) == 'table' then lastPos = pos end
+            end
         end
         if reason then break end
         if dead == count then
             if sawAlive then
-                CreditFullLoss(brain, name, platoon, count, sample)
+                local tierCounts = {}
+                for _, data in pairs(members) do
+                    if data.tier then tierCounts[data.tier] = (tierCounts[data.tier] or 0) + 1 end
+                end
+                CreditFullLoss(brain, name, platoon, count, sample, lastPos, MajorityTier(tierCounts))
                 return
             end
             reason = 'never_observed_alive'

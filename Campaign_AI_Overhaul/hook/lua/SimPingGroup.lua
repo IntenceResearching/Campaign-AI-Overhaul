@@ -75,7 +75,7 @@ function AddPingGroup(name, blueprintID, type, description)
 			Sync.UpdatePingGroups = Sync.UpdatePingGroups or {}
 			-- Only accept string data
 			for Index, Value in data do
-				if type(Value) != 'string' then
+				if type(Value) ~= 'string' then
 					error("PING GROUP ERROR: UpdateData doesn't accept non-string type data: " .. tostring(type(Value)), 2)
 				end
 			end
@@ -115,7 +115,7 @@ end
 function OnClickCallback(data)
     -- Check to make sure all of the pings are numbers (happens if the user clicks off the map somewhere)
     for i, v in data.Location do
-        if v != v then
+        if v ~= v then
             return
         end
     end

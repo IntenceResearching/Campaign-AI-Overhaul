@@ -474,7 +474,9 @@ end
 -- Opt-in sampling only: does not change transport demand or PBM handles.
 -- army_alive includes ALL bases and platoons, not just transports owned by this base.
 local function LogTransportDemand(aiBrain, baseName, bManager, poolExists, reserve, decision)
-    if not ScenarioInfo.Options or ScenarioInfo.Options.CampaignTransportDebug ~= 2 then
+    local traceOpts = ScenarioInfo and ScenarioInfo.Options
+    local traceLevel = traceOpts and tonumber(traceOpts.CAIOLogLevel) or 2
+    if not traceOpts or traceLevel <= 1 or (tonumber(traceOpts.CAIOTraceMode) or 1) < 3 then
         return
     end
     local now = GetGameTimeSeconds()
