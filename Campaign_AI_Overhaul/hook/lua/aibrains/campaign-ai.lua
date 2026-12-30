@@ -6,6 +6,45 @@ local TableRandom = table.random
 local TableEmpty = table.empty
 local TableRemove = table.remove
 
+-- [DESYNC-FIX Z0] Детерминированный поиск собственной копии мода по префиксу uid.
+-- Почему: __active_mods — массив в порядке загрузки модов, а этот порядок у
+-- клиентов различается. При двух копиях "первый break" мог выбрать разные
+-- копии. Выбираем максимальную ЧИСЛОВУЮ версию (поле version, иначе хвост uid),
+-- при равенстве — максимальный uid строкой: одинаково на всех клиентах.
+-- См. REPORT.md §4.1. ВНИМАНИЕ: лексикографический max uid выбирать нельзя
+-- (_9 > _50, _99 > _126 строково).
+local function ResolveSelfMod(prefix, logTag)
+    local active = __active_mods
+    if type(active) ~= "table" then return nil end
+    local best, bestVer, copies = nil, -1, 0
+    local plen = string.len(prefix)
+    for i = 1, table.getn(active) do
+        local m = active[i]
+        if type(m) == "table" and type(m.uid) == "string" then
+            local low = string.lower(m.uid)
+            local head = low:sub(1, plen)
+            local boundary = (low:sub(plen + 1, plen + 1) == "_" or string.len(low) == plen)
+            if head == prefix and boundary then
+                copies = copies + 1
+                local ver = tonumber(m.version) or 0
+                if ver == 0 then
+                    local s = string.find(low, "_%d+$")
+                    if s then ver = tonumber(low:sub(s + 1)) or 0 end
+                end
+                if not best or ver > bestVer
+                    or (ver == bestVer and low > string.lower(best.uid)) then
+                    best, bestVer = m, ver
+                end
+            end
+        end
+    end
+    if copies > 1 then
+        WARN((logTag or "desync-fix") .. ": " .. copies .. " copies of the mod are enabled; using "
+            .. tostring(best.uid) .. " v" .. tostring(bestVer) .. " - remove the old mod folder")
+    end
+    return best
+end
+
 -- New modules live under the active mod, not in the base game's hook namespace.
 local CoopLife
 local CoopDiag
@@ -15,25 +54,29 @@ local CoopAirTrace
 local CoopProd
 local CoopDeterministic
 local CoopBaseReclaim
-for _, mod in pairs(__active_mods or {}) do
-    if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
-        CoopLife = import(mod.location .. '/lua/CoopAttackLifecycle.lua')
-        CoopAssist = import(mod.location .. '/lua/CoopAssistDiagnostics.lua')
-        CoopCensus = import(mod.location .. '/lua/CoopEngineerCensus.lua')
-        CoopDiag = import(mod.location .. '/lua/CoopAIDiagnostics.lua')
-        CoopAirTrace = import(mod.location .. '/lua/CoopAirUnitTrace.lua')
-        CoopProd = import(mod.location .. '/lua/CoopProductionTrace.lua')
-        -- Optional module: isolate its import so a load failure there
-        -- cannot take down the whole campaign brain (PSG ENGINE-RULES E-30).
-        local detOk, detModule = pcall(import, mod.location .. '/lua/CoopDeterministicSquads.lua')
-        if detOk then CoopDeterministic = detModule end
-        -- Base reclaim watcher: same isolation, feature is optional.
-        local recOk, recModule = pcall(import, mod.location .. '/lua/CoopBaseReclaim.lua')
-        if recOk then CoopBaseReclaim = recModule end
-        break
-    end
+local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
+if selfMod then
+    CoopLife = import(selfMod.location .. '/lua/CoopAttackLifecycle.lua')
+    CoopAssist = import(selfMod.location .. '/lua/CoopAssistDiagnostics.lua')
+    CoopCensus = import(selfMod.location .. '/lua/CoopEngineerCensus.lua')
+    CoopDiag = import(selfMod.location .. '/lua/CoopAIDiagnostics.lua')
+    CoopAirTrace = import(selfMod.location .. '/lua/CoopAirUnitTrace.lua')
+    CoopProd = import(selfMod.location .. '/lua/CoopProductionTrace.lua')
+    -- Optional module: isolate its import so a load failure there
+    -- cannot take down the whole campaign brain (PSG ENGINE-RULES E-30).
+    local detOk, detModule = pcall(import, selfMod.location .. '/lua/CoopDeterministicSquads.lua')
+    if detOk then CoopDeterministic = detModule end
+    -- Base reclaim watcher: same isolation, feature is optional.
+    local recOk, recModule = pcall(import, selfMod.location .. '/lua/CoopBaseReclaim.lua')
+    if recOk then CoopBaseReclaim = recModule end
 end
-assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul not found')
+-- [DESYNC-FIX Z0] assert -> WARN + early chunk return: a failed assert aborted
+-- the whole campaign-brain hook chunk (silent loss of the AI logic); WARN +
+-- return keeps the session alive and makes the cause visible in the log.
+if not CoopDiag then
+    WARN('Coop AI diagnostics: active mod campaign_ai_overhaul not found')
+    return
+end
 local CampaignAIBrain = AIBrain
 
 --- A hook of the default FAF campaign AI brain with some modifications.

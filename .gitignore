@@ -1,2 +1,3 @@
 # Local build/test cache (Lua 5.0 binary, FAF source snapshot); not project content
 .cache/
+external/

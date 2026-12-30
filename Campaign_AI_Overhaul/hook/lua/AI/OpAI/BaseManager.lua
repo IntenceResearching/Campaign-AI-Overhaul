@@ -12,6 +12,45 @@
 ---		- Fixed ACUs and sACUs removing prerequisite enhancements
 ---		- Added default transport platoons, along with the corresponding BaseManager functionality, courtesy of 4z0t for the idea
 
+-- [DESYNC-FIX Z0] Детерминированный поиск собственной копии мода по префиксу uid.
+-- Почему: __active_mods — массив в порядке загрузки модов, а этот порядок у
+-- клиентов различается. При двух копиях "первый break" мог выбрать разные
+-- копии. Выбираем максимальную ЧИСЛОВУЮ версию (поле version, иначе хвост uid),
+-- при равенстве — максимальный uid строкой: одинаково на всех клиентах.
+-- См. REPORT.md §4.1. ВНИМАНИЕ: лексикографический max uid выбирать нельзя
+-- (_9 > _50, _99 > _126 строково).
+local function ResolveSelfMod(prefix, logTag)
+    local active = __active_mods
+    if type(active) ~= "table" then return nil end
+    local best, bestVer, copies = nil, -1, 0
+    local plen = string.len(prefix)
+    for i = 1, table.getn(active) do
+        local m = active[i]
+        if type(m) == "table" and type(m.uid) == "string" then
+            local low = string.lower(m.uid)
+            local head = low:sub(1, plen)
+            local boundary = (low:sub(plen + 1, plen + 1) == "_" or string.len(low) == plen)
+            if head == prefix and boundary then
+                copies = copies + 1
+                local ver = tonumber(m.version) or 0
+                if ver == 0 then
+                    local s = string.find(low, "_%d+$")
+                    if s then ver = tonumber(low:sub(s + 1)) or 0 end
+                end
+                if not best or ver > bestVer
+                    or (ver == bestVer and low > string.lower(best.uid)) then
+                    best, bestVer = m, ver
+                end
+            end
+        end
+    end
+    if copies > 1 then
+        WARN((logTag or "desync-fix") .. ": " .. copies .. " copies of the mod are enabled; using "
+            .. tostring(best.uid) .. " v" .. tostring(bestVer) .. " - remove the old mod folder")
+    end
+    return best
+end
+
 local BaseManagerTemplate = BaseManager
 local Factions = import('/lua/factions.lua').Factions
 
@@ -117,13 +156,11 @@ BaseManager = Class(BaseManagerTemplate) {
         -- Honor explicit Disabled and legacy positive bonus presets. Objective
         -- migration is handled independently for all standard structure upgrades.
         do
-            for _, mod in pairs(__active_mods or {}) do
-                if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
-                    pcall(function()
-                        import(mod.location .. '/lua/CAIOResolve.lua').Apply()
-                    end)
-                    break
-                end
+            local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
+            if selfMod then
+                pcall(function()
+                    import(selfMod.location .. '/lua/CAIOResolve.lua').Apply()
+                end)
             end
         end
         local options = ScenarioInfo and ScenarioInfo.Options or {}
@@ -194,13 +231,11 @@ BaseManager = Class(BaseManagerTemplate) {
         -- Independent of PBM templates and bonus engineer production. The
         -- manager-owned thread is disposed with its normal Trash bag.
         if not self.CoopStructureAutoUpgradeThread then
-            for _, mod in pairs(__active_mods or {}) do
-                if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
-                    local upgrades = import(mod.location .. '/lua/CoopStructureAutoUpgrade.lua')
-                    self.CoopStructureAutoPolicy = upgrades
-                    self.CoopStructureAutoUpgradeThread = self:ForkThread(upgrades.Worker)
-                    break
-                end
+            local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
+            if selfMod then
+                local upgrades = import(selfMod.location .. '/lua/CoopStructureAutoUpgrade.lua')
+                self.CoopStructureAutoPolicy = upgrades
+                self.CoopStructureAutoUpgradeThread = self:ForkThread(upgrades.Worker)
             end
         end
     end,
@@ -209,13 +244,11 @@ BaseManager = Class(BaseManagerTemplate) {
     -- higher scenario quotas, stock accounting and the ordinary unit cap.
     SetTotalEngineerCount = function(self, num)
         do
-            for _, mod in pairs(__active_mods or {}) do
-                if tostring(mod.uid):sub(1, 20) == 'campaign_ai_overhaul' then
-                    pcall(function()
-                        import(mod.location .. '/lua/CAIOResolve.lua').Apply()
-                    end)
-                    break
-                end
+            local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
+            if selfMod then
+                pcall(function()
+                    import(selfMod.location .. '/lua/CAIOResolve.lua').Apply()
+                end)
             end
         end
         local options = ScenarioInfo and ScenarioInfo.Options
