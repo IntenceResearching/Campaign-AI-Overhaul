@@ -129,6 +129,9 @@ fail-safe v60; v59 при этом дал чёрный экран из-за не
 
 ## v64 — исправление по выверенному разбору исходника (два слоя)
 
+Полная хронология ошибки по всем публикациям (в какой версии появилось, какие попытки
+чинили и почему симптом держался до v64): [`evidence/lobby-duplicates-timeline.md`](evidence/lobby-duplicates-timeline.md).
+
 Дата: 2026-12-30. Основание: разбор стоковых файлов FAF `f643861` (deploy-ветка) в этой
 сессии, «Поправка v63» выше. UID `campaign_ai_overhaul_64`, архив
 `downloads/Campaign_AI_Overhaul-v64.zip` (sha256 `6a06438c207645a800375bcd6d954bd88aabbf613bfb9aec7abf8db7faa06a8b`).
