@@ -6,6 +6,8 @@ Two layers, mirroring the PlatoonSquadGenerator convention (ENGINE-RULES E-41/E-
    - syntax that stock Lua 5.0 rejects or that the game parses differently:
      `%`, `#`, `goto`, `//`, `!=`, `continue`, `0x` literals;
    - `^` (power in stock 5.0, silent XOR in the game's LuaPlus, E-42);
+   - bare `...` expressions (`f(...)` forwarding is a PARSE error in
+     stock Lua 5.0 - the v67 lobby black-screen; forward via `arg`);
    - standard-library calls absent in Lua 5.0 (`string.match`, `math.fmod`, ...).
    Comments and string literals are stripped first.
 
@@ -136,6 +138,26 @@ def test_no_caret_operator_xor_trap():
     # In the game's LuaPlus, `x^2` silently computes XOR (ENGINE-RULES E-42).
     hits = _scan(CARET)
     assert not hits, "'^' is XOR in the game; use x*x or math.pow:\n" + "\n".join(hits)
+
+
+VARARG_EXPR = r"\.\.\."
+FUNC_PARAMS = re.compile(r"function\s*\([^)]*\)")
+
+
+def test_no_vararg_expression_forwarding():
+    # Lua 5.0 allows `...` ONLY in a parameter list; as an expression
+    # (`stockRefreshOptions(...)`, `local f = ...`) it is a parse error
+    # that kills the whole chunk before any pcall can run (v67 LobbyOptions
+    # black screen). Parameter lists are blanked first; any `...` left
+    # over is an expression. Forward via explicit parameters or
+    # unpack(arg, 1, arg.n) - never a bare `...`.
+    hits = []
+    for f in _mod_files():
+        clean = strip_comments_and_strings(f.read_text(errors="replace"))
+        for ln, line in enumerate(clean.split("\n"), 1):
+            if re.search(VARARG_EXPR, FUNC_PARAMS.sub("function()", line)):
+                hits.append(f"{f.relative_to(ROOT)}:{ln}: {line.strip()[:100]}")
+    assert not hits, "bare '...' expression (parse error in Lua 5.0):\n" + "\n".join(hits)
 
 
 LUA50 = os.environ.get("LUA50") or shutil.which("lua50")

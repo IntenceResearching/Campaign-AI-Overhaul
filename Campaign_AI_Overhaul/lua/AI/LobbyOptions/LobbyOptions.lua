@@ -696,9 +696,15 @@ local function installMapselectCleaner()
             end
         end
     end
-    mapselect.RefreshOptions = function(...)
+    -- Lua 5.0 has no bare `...` expression: forwarding as
+    -- stockRefreshOptions(...) is a PARSE error there and kills the
+    -- whole chunk before any guard runs (v67/v68 lobby black screen -
+    -- the stock collector then dies iterating our nil AIOpts). Stock
+    -- RefreshOptions(skipRefresh) takes exactly one parameter, so
+    -- forward it by name - no varargs involved.
+    mapselect.RefreshOptions = function(skipRefresh)
         pcall(cleanStockLists)
-        return stockRefreshOptions(...)
+        return stockRefreshOptions(skipRefresh)
     end
     mapselect.CAIODedupeInstalled = true
     return true
