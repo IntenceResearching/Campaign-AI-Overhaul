@@ -188,17 +188,19 @@ end
 -- of the destroyed squad's tier (see PrepareBatch), and get AttackFormation
 -- plus an attack-move to the target point.
 REVENGE_GLOBAL_CAP = 100
--- Revenge batches per fully lost squad by difficulty preset: Easy 0,
--- Medium 1, Hard 2, Ultrahard 3. Custom (or no preset) uses the lobby option
--- CoopAttackPressureRevenge, clamped to 0-10, default 0.
-local REVENGE_PRESET_LIMIT = { [2] = 0, [3] = 1, [4] = 2, [5] = 3 }
+-- Revenge batches per fully lost squad. Single source of truth for the
+-- preset numbers is CAIOResolve PRESETS (Easy 0, Medium 1, Hard 2,
+-- Ultrahard 3): Apply() overwrites the lobby option value like every
+-- other preset field, and Boost() is the one reader. This function only
+-- delegates (with a raw-option fallback if the resolve module is
+-- unreachable). The duplicate REVENGE_PRESET_LIMIT table that used to
+-- live here is gone.
 local REVENGE_CUSTOM_MAX = 10
 
 function RevengeLimitForPreset()
+    local resolve = ResolveModule()
+    if resolve and resolve.Boost then return resolve.Boost() end
     local options = ScenarioInfo and ScenarioInfo.Options
-    local preset = tonumber(options and options.CAIODifficulty)
-    local limit = preset and REVENGE_PRESET_LIMIT[preset]
-    if limit ~= nil then return limit end
     local configured = tonumber(options and options.CoopAttackPressureRevenge)
     if configured == nil then return 0 end
     if configured < 0 then configured = 0 end

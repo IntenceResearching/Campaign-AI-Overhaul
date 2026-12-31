@@ -10,7 +10,15 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'Campaign_AI_Overhaul' / 'lua' / 'CoopAttackPressure.lua'
 
 STUBS = r'''
-__active_mods = {}
+__active_mods = {{uid = 'campaign_ai_overhaul_70', version = 70, location = '/mods/campaign_ai_overhaul'}}
+function import(path)
+    -- Engine-like import for the one module the pressure code resolves
+    -- lazily: CAIOResolve (preset source of truth for the revenge limit).
+    local env = setmetatable({}, {__index = _G})
+    local fn = assert(load(CAIORESOLVE_SRC, 'CAIOResolve', 't', env))
+    fn()
+    return env
+end
 table.getn = function(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 ScenarioInfo = {Options = {CAIODifficulty = 4}}
 function GetGameTimeSeconds() return 0 end
@@ -26,6 +34,8 @@ end
 
 def runtime(preset=4):
     lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.globals().CAIORESOLVE_SRC = (
+        ROOT / 'Campaign_AI_Overhaul' / 'lua' / 'CAIOResolve.lua').read_text(encoding='utf-8')
     lua.execute(STUBS)
     lua.execute('ScenarioInfo.Options.CAIODifficulty = %d' % preset)
     lua.execute(SRC.read_text(encoding='utf-8'))
@@ -107,6 +117,9 @@ class RevengeDispatchTests(unittest.TestCase):
 
     def _prepare_runtime(self, jobs):
         lua = runtime(4)
+        # Custom difficulty: the real CAIOResolve.Apply() (loaded via the
+        # import stub) must not overwrite the manually set scope below.
+        lua.execute('ScenarioInfo.Options.CAIODifficulty = 1')
         lua.execute('ScenarioInfo.Options.CoopAttackPressure = 4')
         lua.execute('ArmyIsCivilian = function() return false end')
         lua.execute('math.random = function(n) return 1 end')

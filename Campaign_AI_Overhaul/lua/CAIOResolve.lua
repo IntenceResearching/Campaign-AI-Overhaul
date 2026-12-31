@@ -22,7 +22,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 1,
         CoopFactoryAutoUpgrade = 1,
         CoopAttackPressure = 1,
-        Boost = 0,
+        CoopAttackPressureRevenge = 0,
     },
     -- key 3: Medium
     [3] = {
@@ -31,7 +31,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 1,
         CoopAttackPressure = 3,
-        Boost = 1,
+        CoopAttackPressureRevenge = 1,
     },
     -- key 4: Hard
     [4] = {
@@ -40,7 +40,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 2,
         CoopAttackPressure = 3,
-        Boost = 2,
+        CoopAttackPressureRevenge = 2,
     },
     -- key 5: Ultrahard
     [5] = {
@@ -49,7 +49,7 @@ local PRESETS = {
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 2,
         CoopAttackPressure = 3,
-        Boost = 3,
+        CoopAttackPressureRevenge = 3,
     },
 }
 
@@ -82,8 +82,6 @@ end
 -- Custom the lobby option CoopAttackPressureRevenge applies (default 0).
 function Boost()
     Apply()
-    local preset = tonumber(ScenarioInfo and ScenarioInfo.CoopAttackPressureBoost)
-    if preset ~= nil then return math.floor(math.max(preset, 0)) end
     local configured = tonumber(ScenarioInfo and ScenarioInfo.Options
         and ScenarioInfo.Options.CoopAttackPressureRevenge)
     if configured ~= nil then return math.floor(math.min(math.max(configured, 0), 10)) end
@@ -103,7 +101,7 @@ function Apply()
     options.CoopStructureAutoUpgrade = values.CoopStructureAutoUpgrade
     options.CoopFactoryAutoUpgrade = values.CoopFactoryAutoUpgrade
     options.CoopAttackPressure = values.CoopAttackPressure
-    ScenarioInfo.CoopAttackPressureBoost = values.Boost
+    options.CoopAttackPressureRevenge = values.CoopAttackPressureRevenge
 end
 
 return {

@@ -228,16 +228,16 @@ class ResolveTests(unittest.TestCase):
         expectations = {
             2: dict(CoopEngineerMinimum=2, CoopFactoryEngineerAssist=0,
                     CoopStructureAutoUpgrade=1, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, boost=0),
+                    CoopAttackPressure=1, CoopAttackPressureRevenge=0),
             3: dict(CoopEngineerMinimum=4, CoopFactoryEngineerAssist=1,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=3, boost=1),
+                    CoopAttackPressure=3, CoopAttackPressureRevenge=1),
             4: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=3,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=2),
+                    CoopAttackPressure=3, CoopAttackPressureRevenge=2),
             5: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=8,
                     CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, boost=3),
+                    CoopAttackPressure=3, CoopAttackPressureRevenge=3),
         }
         for preset, want in expectations.items():
             lua, resolve = resolve_module()
@@ -246,12 +246,12 @@ class ResolveTests(unittest.TestCase):
                 'CoopStructureAutoUpgrade=2,CoopFactoryAutoUpgrade=2,CoopAttackPressure=4}' % preset)
             lua.execute('resolve.Apply()')
             for key, value in want.items():
-                field = 'ScenarioInfo.CoopAttackPressureBoost' if key == 'boost' \
-                    else 'ScenarioInfo.Options.' + key
-                self.assertEqual(lua.eval(field), value, (preset, key))
+                self.assertEqual(lua.eval('ScenarioInfo.Options.' + key), value, (preset, key))
+            # unified single source: no dead side-channel field any more
+            self.assertIsNone(lua.eval('ScenarioInfo.CoopAttackPressureBoost'))
             # idempotent
             lua.execute('resolve.Apply()')
-            self.assertEqual(lua.eval('resolve.Boost()'), want['boost'])
+            self.assertEqual(lua.eval('resolve.Boost()'), want['CoopAttackPressureRevenge'])
 
     def test_preset_arms_enemy_aggression(self):
         # Medium/Hard/Ultrahard arm the scope (mode 3) so their revenge
