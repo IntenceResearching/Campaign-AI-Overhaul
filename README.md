@@ -15,7 +15,7 @@ This repository holds **two different things**, and they should not be confused:
 | --- | --- |
 | [`Campaign_AI_Overhaul/`](Campaign_AI_Overhaul) | The mod itself - exactly what goes into the ZIP: `mod_info.lua`, `Changelog.md`, `LICENSE`, `README.md`, `lua/`, `hook/` |
 | [`coop-ai-audit/`](coop-ai-audit) | Documentation, evidence and tests: log analyses, per-release notes, archive manifests, 70 test files. Not shipped with the mod |
-| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v64.zip`, byte-frozen, plus `Campaign_AI_Overhaul-*-test.zip` diagnostic builds that are never published (`Coop_AI_Mod-*-test.zip` are historic builds of the original mod, not this fork) |
+| [`downloads/`](downloads) | Published builds `Campaign_AI_Overhaul-v33.zip` ... `v65.zip`, byte-frozen, plus `Campaign_AI_Overhaul-*-test.zip` diagnostic builds that are never published (`Coop_AI_Mod-*-test.zip` are historic builds of the original mod, not this fork) |
 
 Start with [`coop-ai-audit/README.md`](coop-ai-audit/README.md) - it is the map of the audit
 side. For the current build see
@@ -26,7 +26,7 @@ actually draw; v61 fix + v63 correction + source-level v64 rebuild). The v62 det
 native patrol rotation is documented in
 [`coop-ai-audit/NATIVE-PATROL-ROTATION.md`](coop-ai-audit/NATIVE-PATROL-ROTATION.md).
 The vault needs a fresh UID per upload, so now
-`uid = "campaign_ai_overhaul_64"`, `version = 64`, while the code matches the mod by UID
+`uid = "campaign_ai_overhaul_65"`, `version = 65`, while the code matches the mod by UID
 prefix and needs no edit per release.
 
 ## Install
