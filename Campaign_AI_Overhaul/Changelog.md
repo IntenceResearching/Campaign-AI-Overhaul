@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.22 (v75)
+- Report the first deterministic selection rejection per army/domain and changes of reason. Includes trapped Lua errors; no change to production or routing policy.
+
 #RELEASE1.21 (v74)
 - Use one-based FAF faction indices when resolving deterministic squad blueprints. No changes to patrols, priorities, or factory dispatch. In-game validation pending.
 

@@ -653,12 +653,17 @@ end
 -- squads in turn instead of never being used, while incompatible units
 -- (kamikaze BOMB carriers, surface hulls/nuke boats in the submarine
 -- class) are excluded from the pool entirely.
+-- Diagnostic cache only; never consulted by selection or RNG. Do not key on
+-- the requested variant: PBM polls several builders for the same domain.
+local lastReject = {}
 function VariantSelected(brain, domain, variantName)
+    local army, reason, detail
     local ok, result = pcall(function()
-        local perArmy = ArmyState(brain)
-        if not perArmy then return false end
+        local perArmy
+        perArmy, army = ArmyState(brain)
+        if not perArmy then reason = 'no_army_state'; return false end
         local state = DomainState(brain, domain)
-        if not state then return false end
+        if not state then reason = 'no_domain_state'; return false end
         local now = SimNow()
         local tierCache = {}
         local variantTier = 1
@@ -717,6 +722,7 @@ function VariantSelected(brain, domain, variantName)
                 end
             end
         end
+        local lastCat, lastTier
         local plan = EnsurePick(state, domain, engineRng, function(cat)
             local catDomain = CatDomain(cat)
             if catDomain and tierCache[catDomain] == nil then
@@ -729,13 +735,22 @@ function VariantSelected(brain, domain, variantName)
             perArmy.altCounters = perArmy.altCounters or {}
             local altIndex = perArmy.altCounters[cat] or 0
             perArmy.altCounters[cat] = altIndex + 1
+            lastCat, lastTier = cat, tierCache[catDomain]
             return ResolveBlueprint(brain, cat, {
                 factoryTiers = tiers,
                 blacklist = perArmy.blacklist and perArmy.blacklist[cat] or nil,
                 altIndex = altIndex,
             })
         end)
-        if not plan or plan.variant ~= variantName then return false end
+        if not plan then
+            reason = 'no_plan'
+            detail = 'last_category=' .. tostring(lastCat) .. ' max_factory_tier=' .. tostring(lastTier)
+            return false
+        end
+        if plan.variant ~= variantName then
+            reason, detail = 'other_variant', 'selected=' .. tostring(plan.variant)
+            return false
+        end
         if plan.pickTime == nil then plan.pickTime = now end
         local builder = state.builders[variantName]
         if builder and type(builder.PlatoonTemplate) == 'table' then
@@ -750,6 +765,18 @@ function VariantSelected(brain, domain, variantName)
         end
         return true
     end)
+    if not ok or reason then
+        pcall(function()
+            if not ok then reason, detail = 'lua_error', tostring(result) end
+            local key = tostring(army) .. ':' .. tostring(domain)
+            local signature = reason .. ' ' .. (detail or '')
+            if lastReject[key] ~= signature then
+                lastReject[key] = signature
+                LogLine(army, 'selection_rejected domain=' .. tostring(domain)
+                    .. ' requested=' .. tostring(variantName) .. ' reason=' .. signature)
+            end
+        end)
+    end
     return ok and result == true
 end
 

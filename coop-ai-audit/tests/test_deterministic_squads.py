@@ -240,6 +240,23 @@ class DeterministicSquadsTests(unittest.TestCase):
         self.assertEqual(lua.eval("ResolveBlueprint(brainUEF, 'T2Missile')"), 'uel0111')
         self.assertIsNone(lua.eval("ResolveBlueprint(brainAEON, 'T2Bot')"))
 
+    def test_selection_rejection_transitions(self):
+        lua = runtime()
+        lua.execute("ScenarioInfo = {}; __blueprints = {}; messages = {}; LOG = function(s) table.insert(messages,s) end")
+        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 1 end}")
+        check = lua.eval("function(v) return VariantSelected(brain,'Land',v) end")
+        self.assertFalse(check('t2_tanks'))
+        self.assertFalse(check('t2_bots'))
+        self.assertEqual(len(lua.globals().messages), 1)
+        self.assertIn('reason=no_plan', lua.globals().messages[1])
+        lua.execute(BPS)
+        self.assertFalse(check('t2_bots'))
+        self.assertIn('other_variant selected=t2_tanks', lua.globals().messages[2])
+        lua.execute("EnsurePick = function() error('selector fault') end")
+        self.assertFalse(check('t2_tanks'))
+        self.assertIn('reason=lua_error', lua.globals().messages[3])
+        self.assertIn('selector fault', lua.globals().messages[3])
+
     def test_variant_selected_and_consume_on_formed(self):
         lua = runtime()
         lua.execute(BPS)

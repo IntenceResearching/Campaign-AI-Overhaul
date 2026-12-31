@@ -1,0 +1,2 @@
+# Red Revenge, v74
+В логе 106 condition_false для CoopDeterministic_, все — VariantSelected. В t=25.7 у армии 3 отклонены все четыре Land-варианта. Заказов/формирований этих билдеров не зарегистрировано. В v75 искать [COOP_DETERMINISTIC] selection_rejected (между тегом и событием выводится army). no_plan — подбор не дал плана, other_variant — выбран другой вариант, lua_error — текст перехваченной ошибки. Показаны только изменения причины для армии и домена.
