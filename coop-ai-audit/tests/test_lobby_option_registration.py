@@ -91,13 +91,44 @@ class Fixture:
 
 
 class RegistrationTests(unittest.TestCase):
+    def test_shared_cheats_survive_faf_launch_filter(self):
+        # f643861: display dedup and owner collection are independent. A
+        # disabled ancestor may report the same keys before OR after CAO.
+        keys = {'CampaignAICheat': 2, 'CampaignCheatMult': '8.0', 'CampaignBuildMult': '1.5'}
+        for order in [('old', 'cao'), ('cao', 'old')]:
+            f = Fixture()
+            owners = {}
+            for uid in order:
+                if uid == 'cao':
+                    rows = f.import_mod('/mods/cao/lobbyoptions.lua').AIOpts.values()
+                else:
+                    rows = [{'key': key} for key in keys]
+                for row in rows:
+                    key = row['key']
+                    if key not in f.stock_keys():
+                        f.stock_modules[0].AIOpts[len(f.stock_keys())+1] = f.lua.table_from({'key': key})
+                    owners.setdefault(key, set()).add(uid)
+            for key in keys:
+                self.assertEqual(f.stock_keys().count(key), 1)
+            launched = {k:v for k,v in keys.items() if 'cao' in owners[k]}
+            self.assertEqual(launched, keys)
+            # Execute the shipped consumer of ScenarioInfo.Options with a
+            # stub Buff.ApplyBuff; check values on entry, not UI labels.
+            f.lua.globals().ScenarioInfo = f.lua.table_from({'Options': f.lua.table_from(launched)})
+            f.lua.execute("Buffs={CheatBuildRate={Affects={BuildRate={}}}, CheatIncome={Affects={EnergyProduction={},MassProduction={}}}}; Buff={ApplyBuff=function() end}; brain={GetPlatoonUniquelyNamed=function() return {GetPlatoonUnits=function() return next,{},nil end} end}")
+            f.lua.execute((ROOT / 'Campaign_AI_Overhaul/hook/lua/AI/aiutilities.lua').read_text())
+            f.lua.execute('if ScenarioInfo.Options.CampaignAICheat == 2 then SetupCampaignCheat(brain,true) end')
+            self.assertTrue(f.lua.eval('brain.CampaignCheatEnabled'))
+            self.assertEqual(f.lua.eval('Buffs.CheatIncome.Affects.EnergyProduction.Mult'), 8)
+            self.assertEqual(f.lua.eval('Buffs.CheatBuildRate.Affects.BuildRate.Mult'), 1.5)
+
     def test_multiple_copies_and_refreshes_add_no_duplicates(self):
         f = Fixture()
         for refresh in range(3):
             for copy in range(1, 8):
                 path = '/mods/copy%d/lua/AI/LobbyOptions/lobbyoptions.lua' % copy
-                # even a collector with no key dedup appends nothing
-                self.assertEqual(f.contributed(f.import_mod(path)), 0)
+                # each mod copy declares ownership independently
+                self.assertEqual(f.contributed(f.import_mod(path)), 16)
             keys = f.stock_keys()
             self.assertEqual(len(keys), len(set(keys)))
             self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1, refresh)
@@ -111,7 +142,7 @@ class RegistrationTests(unittest.TestCase):
         for i in range(6):
             env = f.import_mod('/mods/copy/lua/AI/LobbyOptions/lobbyoptions.lua',
                                fresh_env=True)
-            self.assertEqual(f.contributed(env), 0)
+            self.assertEqual(f.contributed(env), 16)
         keys = f.stock_keys()
         self.assertEqual(len(keys), 18)
         self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
@@ -207,7 +238,7 @@ class StockDedupeTests(unittest.TestCase):
         self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
         self.assertEqual(len(keys), 17)  # 1 stock + 16 CAIO options
         self.assertIn('CAIOTraceMode', keys)
-        self.assertEqual(f.contributed(env), 0)
+        self.assertEqual(f.contributed(env), 16)
         self.assertEqual(str(f.stock_modules[0].AIOpts[2]['label']), 'EXISTING')
 
     def test_both_path_spellings_are_cleaned(self):
@@ -226,7 +257,7 @@ class StockDedupeTests(unittest.TestCase):
         for refresh in range(3):
             for copy in range(1, 5):
                 path = '/mods/copy%d/lua/AI/LobbyOptions/lobbyoptions.lua' % copy
-                self.assertEqual(f.contributed(f.import_mod(path)), 0)
+                self.assertEqual(f.contributed(f.import_mod(path)), 16)
             keys = f.stock_keys()
             self.assertEqual(len(keys), len(set(keys)), refresh)
             self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1, refresh)
@@ -445,7 +476,7 @@ class ForeignRowRepairTests(unittest.TestCase):
         self.assertEqual(len(row['values']), 9)
         self.assertEqual(int(row['values'][1]['key']), 0)
         self.assertEqual(str(row['values'][1]['text']), 'Disabled (0)')
-        self.assertEqual(f.contributed(env), 0)
+        self.assertEqual(f.contributed(env), 16)
         logs = [str(m) for m in f.logs().values()]
         self.assertTrue(any('values_repaired=1' in m for m in logs), logs)
 

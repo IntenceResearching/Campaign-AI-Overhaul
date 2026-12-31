@@ -270,18 +270,10 @@ local CAIOpts = {
 -- 'CAIO:OPT Revenge batches per lost attack squad', repeated 4-7 times
 -- with empty values (evidence/lobby-duplicate-revenge-1.png and -2.png).
 --
--- Registration is now idempotent by data, not by session state: do what
--- the collectors themselves do - normalize and insert our options into
--- the stock AIOpts list(s), skipping any key already there - and return
--- an empty list. Consequences for each known collector:
---   * legacy ImportModAIOptions reads our empty list and merges nothing;
---     its own AIOpts is the stock list we just filled;
---   * RefreshOptionDisplayData re-imports the stock list by either path
---     spelling, so it sees our options once on every refresh;
---   * the new custom lobby's GetLobbyOptions reads the same stock list
---     (AppendUniqueByKey dedups it), while LoadModOptions gets {}.
--- Re-imports, refreshes and leftover mod copies therefore cannot add
--- duplicate rows, even if the collector itself does not dedup by key.
+-- Keep the shared display list unique, but always export our definitions.
+-- f643861 ImportModAIOptions records owner UIDs from each mod's AIOpts,
+-- even for an existing display row. An empty export loses our ownership;
+-- launch then strips shared keys attributed only to a disabled mod.
 -- v63 addition: dedupeStockOpts() also removes duplicate rows that are
 -- already in the stock list (v61 only skipped adding new ones, so rows
 -- from earlier passes in the same UI session were still rendered).
@@ -569,45 +561,7 @@ local function auditLog(message)
     end)
 end
 
--- Session markers are only a shortcut for VMs without a reachable stock
--- list; they are never the authority. Every write is independently
--- guarded - a frozen target must not stop the others (v59 regression).
-local function markSession(stockModules)
-    pcall(function()
-        if type(_G) == 'table' then _G.CampaignAIOverhaulOptsImported = true end
-    end)
-    -- rawget on the globals table: a bare ScenarioInfo read raises on
-    -- strict-global builds when it is absent (and the engine dumps a
-    -- full thread trace for the swallowed error on every import); we
-    -- only need the table when it happens to exist.
-    pcall(function()
-        local info = type(_G) == 'table' and rawget(_G, 'ScenarioInfo') or nil
-        if type(info) == 'table' then
-            info.CampaignAIOverhaulOptsImported = true
-        end
-    end)
-    for _, module in ipairs(stockModules) do
-        pcall(function() module.CampaignAIOverhaulOptsImported = true end)
-    end
-end
-
-local function sessionAlreadyRegistered(stockModules)
-    if type(_G) == 'table' and rawget(_G, 'CampaignAIOverhaulOptsImported') then
-        return true
-    end
-    local info = type(_G) == 'table' and rawget(_G, 'ScenarioInfo') or nil
-    if type(info) == 'table' and info.CampaignAIOverhaulOptsImported then
-        return true
-    end
-    for _, module in ipairs(stockModules) do
-        local ok, value = pcall(function() return rawget(module, 'CampaignAIOverhaulOptsImported') end)
-        if ok and value then return true end
-    end
-    return false
-end
-
--- Returns true only when returning an empty AIOpts is safe.
-local function runGuard()
+local function normalizeRegistration()
     local stockModules = stockLobbyOptions()
     local handled = false
     for _, module in ipairs(stockModules) do
@@ -638,37 +592,22 @@ local function runGuard()
                     end
                 end
             end)
-            local marked = pcall(function() module.CampaignAIOverhaulOptsImported = true end)
+
             -- Prove the result by reading the list back, not by trusting
             -- pcall: a frozen or metamethod-driven list must not make us
             -- hide the only copy of the options we have. A list that
             -- still has duplicate keys is not evidence of a clean
             -- registration either.
-            if (already or (merged and marked)) and allKeysPresent(stockOpts)
+            if (already or merged) and allKeysPresent(stockOpts)
                 and noDuplicateKeys(stockOpts) then
                 handled = true
                 auditLog('registered: caio_keys=' .. registeredCount .. '/' .. registeredCount)
             end
         end
     end
-    if handled then
-        markSession(stockModules)
-        return true
-    end
-    -- No reachable/writable stock list: keep the v54-v60 register-once
-    -- behaviour for this VM and return the full list on first import.
-    if sessionAlreadyRegistered(stockModules) then
-        auditLog('session already registered: returning empty list')
-        return true
-    end
-    markSession(stockModules)
-    auditLog('guard fallback: stock list unreachable, returning full list')
-    return false
+    if not handled then auditLog('stock list unavailable; exporting mod options') end
 end
-local guardOk, alreadyImported = pcall(runGuard)
-if guardOk and alreadyImported then
-    AIOpts = {}
-end
+pcall(normalizeRegistration)
 
 -- Dialog-time re-clean: the collector executes every mod's
 -- LobbyOptions chunk in AllMods map order, and a chunk that runs AFTER

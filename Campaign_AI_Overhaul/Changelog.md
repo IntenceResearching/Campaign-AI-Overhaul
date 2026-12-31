@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.26 (v79)
+- Keep the mod option export populated so FAF can attribute inherited cheat options to enabled CAO during launch filtering. Keep stock-list and dialog deduplication. No buff or scenario changes.
+
 #RELEASE1.25 (v78)
 - CAO air rotation skips T2 torpedo bombers and T3 anti-navy bomber candidates when no enemy naval unit is reported. Other bomber candidates remain eligible. Scenario builders, reactive AI and patrol orders are unchanged.
 

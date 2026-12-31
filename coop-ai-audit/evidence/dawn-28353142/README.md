@@ -1,0 +1,7 @@
+# v78 → v79: where selected campaign options can disappear
+
+Dawn 28353142 and Red Revenge 28352083/28352656: lobby reports CampaignAICheat=2, CampaignCheatMult=8.0, CampaignBuildMult=1.5. Red Revenge replay 28352083 lacks the three key names in its decompressed payload (older 28243021 carries them). This does not identify the exact installed mod supplying an overlapping key.
+
+[FAF collector f643861](https://github.com/FAForever/fa/blob/f643861f1a37c4f7d72d66582d7cd495c442a515/lua/ui/lobby/lobby.lua#L115-L149): exported rows determine UID ownership regardless of display duplicates. At launch (same file lines 2336–2368), a non-default key with recorded owners but no enabled owner is removed before broadcast. An unmapped key is not removed by this filter. Thus v78 exporting {} after filling the display list can lose inherited keys but retain CAO-exclusive ones. The coop LaunchGame wrapper remaps player slots; it does not restore these options. CAIOResolve does not change the three keys.
+
+v79 exports 16 rows and still normalizes the UI list. Regression models both import orders with a disabled legacy owner; verifies a single display row, retained typed options and the Lua SetupCampaignCheat multipliers. It does not simulate engine production. Verify in game with the same settings, SIM v79, three keys in replay, enable log, and actual production of an identified AI-owned generator. If keys survive but income is wrong, inspect buff timing and competing unit hooks separately. Land factory tier eligibility is a separate issue.

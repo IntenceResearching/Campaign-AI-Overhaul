@@ -75,12 +75,7 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(opts['CAIOTraceMode'].default, 1)  # traces off by default
         self.assertEqual([int(v.key) for v in opts['CAIOTraceMode']['values'].values()], [1, 2, 3])
 
-    def test_options_register_once_per_session(self):
-        # FAF imports LobbyOptions.lua once per installed mod copy; with
-        # several copies in the mods folder a collector without key-dedup
-        # would list every CAIO option once per copy (screenshot bug).
-        # The file must register the full list on first import in the VM
-        # and an empty list on re-import (shared lobbyOptions env marker).
+    def test_export_persists_across_reimport(self):
         lua = LuaRuntime()
         lua.execute('''
             __env = {}
@@ -91,13 +86,9 @@ class MenuTests(unittest.TestCase):
         firstCount = lua.eval('#AIOpts')
         lua.execute(src)
         self.assertGreater(firstCount, 0)
-        self.assertEqual(lua.eval('#AIOpts'), 0)
+        self.assertEqual(lua.eval('#AIOpts'), 16)
 
-    def test_options_skip_when_keys_already_merged_in_stock_list(self):
-        # Legacy collector merges mod options into the stock
-        # lobbyOptions.AIOpts table; a later import (another copy or a
-        # lobby refresh re-merge) must see the CAIO keys already there
-        # and contribute nothing, even with no marker anywhere.
+    def test_export_includes_keys_already_merged_in_stock_list(self):
         lua = LuaRuntime()
         lua.execute('''
             __env = {AIOpts = {{key = 'CoopFactoryEngineerAssist'}}}
@@ -105,7 +96,7 @@ class MenuTests(unittest.TestCase):
         ''')
         src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
         lua.execute(src)
-        self.assertEqual(lua.eval('#AIOpts'), 0)
+        self.assertEqual(lua.eval('#AIOpts'), 16)
 
     def test_options_guard_never_breaks_import(self):
         # Regression (v59 black screen): writes to foreign tables must
@@ -123,9 +114,7 @@ class MenuTests(unittest.TestCase):
         lua.execute(src)
         self.assertGreater(lua.eval('#AIOpts'), 0)
 
-    def test_options_module_marker_survives_global_reset(self):
-        # Marker on the stock module tables (both path spellings) must
-        # dedup even if the plain-global fallback is cleared.
+    def test_export_does_not_depend_on_session_marker(self):
         lua = LuaRuntime()
         lua.execute('''
             __envs = {}
@@ -139,7 +128,7 @@ class MenuTests(unittest.TestCase):
         self.assertGreater(lua.eval('#AIOpts'), 0)
         lua.execute('CampaignAIOverhaulOptsImported = nil')
         lua.execute(src)
-        self.assertEqual(lua.eval('#AIOpts'), 0)
+        self.assertEqual(lua.eval('#AIOpts'), 16)
 
     def test_difficulty_preset_help_mentions_override(self):
         opts = menu()
@@ -152,8 +141,8 @@ class RegistrationContractTests(unittest.TestCase):
 
     The owner's screenshots show the Revenge option repeated because the
     v54-v60 register-once guard relied on state shared between imports.
-    The file now merges into the stock AIOpts list itself and returns an
-    empty list, so no collector can append a second copy of the options.
+    The file now merges into the stock AIOpts list itself while exporting all
+    definitions for the launch-time owner map.
     """
     def test_options_merge_into_stock_list_once(self):
         lua = LuaRuntime()
@@ -162,7 +151,7 @@ class RegistrationContractTests(unittest.TestCase):
             import = function(path) return __stock end
         ''')
         lua.execute((MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text())
-        self.assertEqual(lua.eval('#AIOpts'), 0)
+        self.assertEqual(lua.eval('#AIOpts'), 16)
         keys = [str(o['key']) for o in lua.eval('__stock.AIOpts').values()]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
@@ -181,7 +170,7 @@ class RegistrationContractTests(unittest.TestCase):
         for _ in range(4):
             lua.execute(src)
             self.assertEqual(lua.eval('#__stock.AIOpts'), first)
-            self.assertEqual(lua.eval('#AIOpts'), 0)
+            self.assertEqual(lua.eval('#AIOpts'), 16)
         self.assertGreater(first, 0)
 
     def test_options_frozen_stock_module_falls_back_to_full_list(self):
