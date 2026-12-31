@@ -74,7 +74,16 @@ def default_paths(root):
 def iter_files(root, paths):
     seen = set()
     for raw in paths:
-        for path in sorted(root.glob(raw)) if any(ch in raw for ch in '*?[]') else [root / raw]:
+        if any(ch in raw for ch in '*?[]'):
+            candidates = sorted(root.glob(raw))
+        elif (root / raw).exists():
+            candidates = [root / raw]
+        else:
+            # A missing path is not fatal (TZ Z12: hook/lua/sim/ does not
+            # exist in every tree); say so and keep scanning the rest.
+            print(f'nondet_scan: path not present, skipping: {raw}', file=sys.stderr)
+            continue
+        for path in candidates:
             if path.is_dir():
                 candidates = sorted(path.rglob('*.lua'))
             elif path.suffix == '.lua':
