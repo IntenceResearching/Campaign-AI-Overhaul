@@ -126,13 +126,23 @@ class RegistrationTests(unittest.TestCase):
 
     def test_existing_keys_are_not_replaced_or_duplicated(self):
         f = Fixture(stock_keys=['CheatMult', 'CoopAttackPressureRevenge'])
-        before = dict(f.stock_modules[0].AIOpts[2])
+        before_other = dict(f.stock_modules[0].AIOpts[1])
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         keys = f.stock_keys()
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
-        # first wins: the collector's own entry stays untouched
-        self.assertEqual(dict(f.stock_modules[0].AIOpts[2]), before)
+        # Foreign keys stay untouched...
+        self.assertEqual(dict(f.stock_modules[0].AIOpts[1]), before_other)
+        # ...but a bare-key row under OUR key (no values/label/default)
+        # cannot render in the dialog; v61 kept it untouched (the blank
+        # row bug), the repair now restores the canonical definition in
+        # place - same slot, still exactly one row.
+        revenge = f.stock_modules[0].AIOpts[2]
+        self.assertEqual(str(revenge['label']),
+                         'CAIO:OPT Revenge batches per lost attack squad')
+        self.assertEqual(int(revenge['default']), 1)
+        self.assertEqual(len(revenge['values']), 11)
+        self.assertEqual(int(revenge['values'][1]['key']), 0)
 
     def test_revenge_option_definition_survives_in_the_stock_list(self):
         f = Fixture()
@@ -258,6 +268,12 @@ class StockDedupeTests(unittest.TestCase):
         self.assertIn('registeredLabels[option.label] = true', SRC)
         self.assertIn("LOG('[CAIO_LOBBY] ' .. message)", SRC)
         self.assertIn("registeredCount .. '/' .. registeredCount", SRC)
+        # Foreign-row repair: canonical map, renderability shape check,
+        # and the extended audit line.
+        self.assertIn('local function rowValuesUsable(', SRC)
+        self.assertIn('canonicalByIdentity[identity]', SRC)
+        self.assertIn("', invalid_first_replaced='", SRC)
+        self.assertIn("', values_repaired='", SRC)
 
 
 class SourceNormalizationTests(unittest.TestCase):
@@ -360,6 +376,115 @@ class SourceNormalizationTests(unittest.TestCase):
         logs = [str(m) for m in polluted.logs().values()]
         self.assertTrue(any('[CAIO_LOBBY]' in m and 'dup_removed=4' in m for m in logs), logs)
         self.assertTrue(any('caio_keys=18/18' in m for m in logs), logs)
+
+
+class ForeignRowRepairTests(unittest.TestCase):
+    """Unusable foreign rows under CAIO keys: prefer usable, else repair.
+
+    The stock collector imports LobbyOptions.lua from EVERY mod on disk
+    (map order, selected or not). A foreign chunk can therefore leave a
+    row under a CAIO key in the stock list before this file runs: bare
+    key only, textless values, or an out-of-range default. v63/v64
+    dedupe kept such a row (first wins) and deleted the canonical copy
+    as a duplicate - the dialog then renders a blank row whose combo
+    opens on nothing. Now a later usable copy wins the slot, and a lone
+    unusable survivor is repaired from the canonical definition.
+    """
+
+    REVENGE = 'CoopAttackPressureRevenge'
+    CANONICAL_LABEL = 'CAIO:OPT Revenge batches per lost attack squad'
+
+    def revenge_row(self, f):
+        return f.lua.eval('''
+            function(t)
+                for _, o in ipairs(t) do
+                    if type(o) == 'table' and o.key == 'CoopAttackPressureRevenge' then
+                        return o
+                    end
+                end
+                return nil
+            end
+        ''')(f.stock_modules[0].AIOpts)
+
+    def usable_foreign_def(self, label='FOREIGN FULL'):
+        values = ', '.join("{key=%d, text='%d'}" % (i, i) for i in range(11))
+        return ("{key='CoopAttackPressureRevenge', label='" + label
+                + "', default=1, values={" + values + "}}")
+
+    def test_broken_first_row_loses_to_later_usable_copy(self):
+        f = Fixture()
+        f.stock_modules[0].AIOpts = f.lua.eval(
+            "{ {key='CheatMult'}, {key='CoopAttackPressureRevenge'}, "
+            + self.usable_foreign_def() + " }")
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        keys = f.stock_keys()
+        self.assertEqual(keys.count(self.REVENGE), 1)
+        self.assertEqual(len(keys), 19)  # 1 stock + 18 CAIO options
+        row = self.revenge_row(f)
+        self.assertEqual(str(row['label']), 'FOREIGN FULL')
+        self.assertEqual(len(row['values']), 11)
+        logs = [str(m) for m in f.logs().values()]
+        self.assertTrue(any('invalid_first_replaced=1' in m for m in logs), logs)
+
+    def test_broken_only_row_is_repaired_from_canonical(self):
+        f = Fixture()
+        f.stock_modules[0].AIOpts = f.lua.eval(
+            "{ {key='CheatMult'}, {key='CoopAttackPressureRevenge'} }")
+        env = f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        keys = f.stock_keys()
+        self.assertEqual(keys.count(self.REVENGE), 1)
+        self.assertEqual(len(keys), 19)
+        row = self.revenge_row(f)
+        self.assertEqual(str(row['label']), self.CANONICAL_LABEL)
+        self.assertEqual(int(row['default']), 1)
+        self.assertEqual(len(row['values']), 11)
+        self.assertEqual(int(row['values'][1]['key']), 0)
+        self.assertEqual(str(row['values'][1]['text']), '0')
+        self.assertEqual(f.contributed(env), 0)
+        logs = [str(m) for m in f.logs().values()]
+        self.assertTrue(any('values_repaired=1' in m for m in logs), logs)
+
+    def test_textless_values_are_repaired(self):
+        f = Fixture()
+        values = ', '.join('{key=%d}' % i for i in range(11))
+        f.stock_modules[0].AIOpts = f.lua.eval(
+            "{ {key='CoopAttackPressureRevenge', label='"
+            + self.CANONICAL_LABEL + "', default=1, values={"
+            + values + "}} }")
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        row = self.revenge_row(f)
+        self.assertEqual(len(row['values']), 11)
+        self.assertEqual(str(row['values'][2]['text']), '1')
+        logs = [str(m) for m in f.logs().values()]
+        self.assertTrue(any('values_repaired=1' in m for m in logs), logs)
+
+    def test_out_of_range_default_is_repaired(self):
+        f = Fixture()
+        values = ', '.join("{key=%d, text='%d'}" % (i, i) for i in range(11))
+        f.stock_modules[0].AIOpts = f.lua.eval(
+            "{ {key='CoopAttackPressureRevenge', default=99, values={"
+            + values + "}} }")
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        row = self.revenge_row(f)
+        self.assertEqual(int(row['default']), 1)
+        self.assertEqual(len(row['values']), 11)
+        logs = [str(m) for m in f.logs().values()]
+        self.assertTrue(any('values_repaired=1' in m for m in logs), logs)
+
+    def test_usable_foreign_row_is_never_rewritten(self):
+        # A shape-valid foreign definition (even a shorter one) is the
+        # owner's lobby to keep: repair must not clobber usable rows.
+        f = Fixture()
+        f.stock_modules[0].AIOpts = f.lua.eval(
+            "{ {key='CoopAttackPressureRevenge', label='FOREIGN SHORT', "
+            "default=2, values={ {key=0, text='0'}, {key=1, text='1'} }} }")
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        row = self.revenge_row(f)
+        self.assertEqual(str(row['label']), 'FOREIGN SHORT')
+        self.assertEqual(int(row['default']), 2)
+        self.assertEqual(len(row['values']), 2)
+        logs = [str(m) for m in f.logs().values()]
+        self.assertFalse(any('values_repaired' in m for m in logs), logs)
 
 
 if __name__ == '__main__':

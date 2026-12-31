@@ -412,6 +412,63 @@ local function optionIdentity(option)
     return type(option.key) .. ':' .. tostring(option.key)
 end
 
+-- Canonical definition per identity, for the rows this mod owns. The
+-- stock collector imports LobbyOptions.lua from EVERY mod on disk (in
+-- map order, selected or not), so a foreign row can sit in the stock
+-- list under one of our keys before this file ever runs. Such a row may
+-- lack `values` entirely, carry textless entries or a default the
+-- dialog cannot resolve; it renders as a blank row whose combo opens
+-- on nothing (the single black strip on the owner screenshot). v63/v64
+-- dedupe kept the first row per key blind and deleted the good copy as
+-- a "duplicate" - the repair below is the fix.
+local canonicalByIdentity = {}
+for _, option in ipairs(registeredOpts) do
+    local identity = optionIdentity(option)
+    if identity ~= nil then
+        canonicalByIdentity[identity] = option
+    end
+end
+
+local function valuesCount(values)
+    if type(values) ~= 'table' then return 0 end
+    local count = 0
+    for _ in ipairs(values) do count = count + 1 end
+    return count
+end
+
+-- Shape check only: a row the legacy dialog can actually render.
+-- `values` present and non-empty, every entry usable (text from the
+-- entry or the option-level value_text, plus a key for the table form),
+-- and a numeric default index inside the list (SetDefaults indexes
+-- values[default] directly and errors on a missing/out-of-range one).
+local function rowValuesUsable(option)
+    if type(option) ~= 'table' then return false end
+    local values = option.values
+    local count = valuesCount(values)
+    if count == 0 then return false end
+    local fallbackText = type(option.value_text) == 'string'
+        and option.value_text ~= ''
+    for _, entry in ipairs(values) do
+        local entryType = type(entry)
+        if entryType == 'table' then
+            if entry.key == nil then return false end
+            if not fallbackText
+                and (type(entry.text) ~= 'string' or entry.text == '') then
+                return false
+            end
+        elseif entryType == 'string' or entryType == 'number' then
+            if not fallbackText then return false end
+        else
+            return false
+        end
+    end
+    local default = option.default
+    if type(default) ~= 'number' or default < 1 or default > count then
+        return false
+    end
+    return true
+end
+
 local function dedupeStockOpts(stockOpts)
     -- ipairs-based length: Lua 5.0/LuaPlus has table.getn, but the
     -- test harness VM (Lua 5.1) does not. Keep one code path for both.
@@ -419,17 +476,34 @@ local function dedupeStockOpts(stockOpts)
     for _ in ipairs(stockOpts) do n = n + 1 end
     -- First pass forward marks duplicate positions (first entry wins),
     -- second pass removes them backwards so no index shift is skipped.
+    -- For our own keys an unusable first row (no values, textless
+    -- entries, bad default) loses its slot to a later usable copy
+    -- instead of deleting the good row as a "duplicate".
     local seen, remove, removeCount = {}, {}, 0
+    local keptAt = {}
     local keylessOurs = 0
+    local replacedInvalid = 0
     for i = 1, n do
         local option = stockOpts[i]
         local identity = optionIdentity(option)
         if identity ~= nil then
             if seen[identity] then
-                removeCount = removeCount + 1
-                remove[removeCount] = i
+                local keptIndex = keptAt[identity]
+                if canonicalByIdentity[identity] ~= nil
+                    and keptIndex ~= nil
+                    and not rowValuesUsable(stockOpts[keptIndex])
+                    and rowValuesUsable(option) then
+                    removeCount = removeCount + 1
+                    remove[removeCount] = keptIndex
+                    replacedInvalid = replacedInvalid + 1
+                    keptAt[identity] = i
+                else
+                    removeCount = removeCount + 1
+                    remove[removeCount] = i
+                end
             else
                 seen[identity] = true
+                keptAt[identity] = i
             end
         elseif type(option) == 'table' and option.key == nil
             and registeredLabels[option.label] then
@@ -438,10 +512,32 @@ local function dedupeStockOpts(stockOpts)
             remove[removeCount] = i
         end
     end
+    -- Replacement can record an earlier index after later ones; sort so
+    -- the backwards removal below visits every marked index exactly.
+    table.sort(remove)
     for j = removeCount, 1, -1 do
         table.remove(stockOpts, remove[j])
     end
-    return removeCount, keylessOurs
+    -- Repair pass: a surviving row under one of our keys that the dialog
+    -- cannot render gets the canonical values/default (and label/help
+    -- when missing). Foreign rows with a usable shape stay untouched.
+    local repaired = 0
+    for _, option in ipairs(stockOpts) do
+        local identity = optionIdentity(option)
+        local canonical = identity ~= nil and canonicalByIdentity[identity] or nil
+        if canonical ~= nil and not rowValuesUsable(option) then
+            option.values = canonical.values
+            option.default = canonical.default
+            if type(option.label) ~= 'string' or option.label == '' then
+                option.label = canonical.label
+            end
+            if type(option.help) ~= 'string' or option.help == '' then
+                option.help = canonical.help
+            end
+            repaired = repaired + 1
+        end
+    end
+    return removeCount, keylessOurs, replacedInvalid, repaired
 end
 
 local function noDuplicateKeys(stockOpts)
@@ -507,10 +603,14 @@ local function runGuard()
             -- Clean up stale duplicate rows before deciding anything.
             -- Failure here (frozen/metamethod-driven list) is not fatal:
             -- the read-back checks below decide whether we can trust it.
-            local dedupOk, dupRemoved, keylessRemoved = pcall(dedupeStockOpts, stockOpts)
-            if dedupOk and (dupRemoved > 0 or keylessRemoved > 0) then
+            local dedupOk, dupRemoved, keylessRemoved, replacedInvalid, repairedCount =
+                pcall(dedupeStockOpts, stockOpts)
+            if dedupOk and (dupRemoved > 0 or keylessRemoved > 0
+                or (replacedInvalid or 0) > 0 or (repairedCount or 0) > 0) then
                 auditLog('normalized stock list: dup_removed=' .. tostring(dupRemoved)
-                    .. ', keyless_removed=' .. tostring(keylessRemoved))
+                    .. ', keyless_removed=' .. tostring(keylessRemoved)
+                    .. ', invalid_first_replaced=' .. tostring(replacedInvalid or 0)
+                    .. ', values_repaired=' .. tostring(repairedCount or 0))
             end
             local already = allKeysPresent(stockOpts)
             local merged = pcall(function()
