@@ -497,7 +497,7 @@ local function FindModLocation()
 end
 
 
-local FACTION_TAGS = { [0] = 'UEF', [1] = 'AEON', [2] = 'CYBRAN', [3] = 'SERAPHIM' }
+local FACTION_TAGS = { 'UEF', 'AEON', 'CYBRAN', 'SERAPHIM' }
 
 local function BrainFactionTag(brain)
     local ok, index = pcall(function() return brain:GetFactionIndex() end)

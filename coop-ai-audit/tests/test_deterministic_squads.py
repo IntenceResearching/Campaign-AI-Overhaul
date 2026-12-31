@@ -231,8 +231,8 @@ class DeterministicSquadsTests(unittest.TestCase):
     def test_resolve_blueprint_by_faction(self):
         lua = runtime()
         lua.execute(BPS)
-        lua.execute("brainUEF = {GetFactionIndex = function() return 0 end}")
-        lua.execute("brainAEON = {GetFactionIndex = function() return 1 end}")
+        lua.execute("brainUEF = {GetFactionIndex = function() return 1 end}")
+        lua.execute("brainAEON = {GetFactionIndex = function() return 2 end}")
         # 'ual0202' sorts before 'uel0202'; faction filter must skip it for UEF.
         self.assertEqual(lua.eval("ResolveBlueprint(brainUEF, 'T2Tank')"), 'uel0202')
         self.assertEqual(lua.eval("ResolveBlueprint(brainAEON, 'T2Tank')"), 'ual0202')
@@ -244,7 +244,7 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua = runtime()
         lua.execute(BPS)
         lua.execute('ScenarioInfo = {}')
-        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 0 end}")
+        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 1 end}")
         self.assertTrue(lua.eval("VariantSelected(brain, 'Land', 't2_tanks')"))
         self.assertFalse(lua.eval("VariantSelected(brain, 'Land', 't2_bots')"))
         lua.execute(r'''
@@ -267,7 +267,7 @@ class DeterministicSquadsTests(unittest.TestCase):
                 uel0202 = { Categories = {'LAND','MOBILE','TECH2','TANK','UEF','BUILTBYTIER2FACTORY'}, Weapon = {{WeaponCategory = 'Direct Fire'}} },
                 uel0203 = { Categories = {'LAND','MOBILE','TECH2','TANK','UEF','BUILTBYTIER2FACTORY'}, Weapon = {{WeaponCategory = 'Direct Fire'}} },
             } }
-            brainUEF = {GetFactionIndex = function() return 0 end}
+            brainUEF = {GetFactionIndex = function() return 1 end}
         ''')
         # Known-good vanilla beats an earlier-sorting mod trap.
         self.assertEqual(lua.eval("ResolveBlueprint(brainUEF, 'T2Tank')"), 'uel0202')
@@ -289,7 +289,7 @@ class DeterministicSquadsTests(unittest.TestCase):
                 wrongrole_tank = { Categories = {'LAND','MOBILE','TECH2','TANK','UEF'}, Weapon = {{WeaponCategory = 'Anti Air'}} },
                 wrongrole_flak = { Categories = {'LAND','MOBILE','TECH2','ANTIAIR','UEF'}, Weapon = {{WeaponCategory = 'Direct Fire'}} },
             } }
-            brainUEF = {GetFactionIndex = function() return 0 end}
+            brainUEF = {GetFactionIndex = function() return 1 end}
         ''')
         self.assertIsNone(lua.eval("ResolveBlueprint(brainUEF, 'T2Tank')"))
         self.assertIsNone(lua.eval("ResolveBlueprint(brainUEF, 'T2Flak')"))
@@ -300,7 +300,7 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute("__blueprints.Unit.uel0203 = { Categories = {'LAND','MOBILE','TECH2','TANK','UEF'}, Weapon = {{WeaponCategory = 'Direct Fire'}} }")
         lua.execute('ScenarioInfo = {}')
         lua.execute('nowVal = 1000; GetGameTimeSeconds = function() return nowVal end')
-        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 0 end}")
+        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 1 end}")
         self.assertTrue(lua.eval("VariantSelected(brain, 'Land', 't2_tanks')"))
         cur = "ScenarioInfo.CoopDeterministicSquads[3].domains.Land.current"
         self.assertEqual(lua.eval(cur + '.blueprints[1]'), 'uel0202')
@@ -322,7 +322,7 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute("__blueprints.Unit.uel0203 = { Categories = {'LAND','MOBILE','TECH2','TANK','HOVER','UEF'}, Weapon = {{WeaponCategory = 'Direct Fire'}} }")
         lua.execute('ScenarioInfo = {}')
         lua.execute('nowVal = 1000; GetGameTimeSeconds = function() return nowVal end')
-        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 0 end}")
+        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 1 end}")
         self.assertTrue(lua.eval("VariantSelected(brain, 'Land', 't2_tanks')"))
         cur = "ScenarioInfo.CoopDeterministicSquads[3].domains.Land.current"
         self.assertEqual(lua.eval(cur + '.blueprints[1]'), 'uel0202')
@@ -349,7 +349,7 @@ class DeterministicSquadsTests(unittest.TestCase):
             factories = {factoryUnit}
             brain = {
                 GetArmyIndex = function() return 3 end,
-                GetFactionIndex = function() return 0 end,
+                GetFactionIndex = function() return 1 end,
                 GetListOfUnits = function() return factories end,
             }
         ''')
@@ -381,9 +381,9 @@ class DeterministicSquadsTests(unittest.TestCase):
                 xss0203 = { Categories = {'ANTINAVY','ANTITORPEDO','DIRECTFIRE','MOBILE','NAVAL','SERAPHIM','SUBMERSIBLE','T1SUBMARINE','TECH1'} },
                 xss0304 = { Categories = {'ANTINAVY','ANTITORPEDO','MOBILE','NAVAL','SERAPHIM','SUBMERSIBLE','TECH3'} },
             } }
-            brainUEF = {GetFactionIndex = function() return 0 end}
-            brainCYB = {GetFactionIndex = function() return 2 end}
-            brainSER = {GetFactionIndex = function() return 3 end}
+            brainUEF = {GetFactionIndex = function() return 1 end}
+            brainCYB = {GetFactionIndex = function() return 3 end}
+            brainSER = {GetFactionIndex = function() return 4 end}
         ''')
         # Round-robin over ranked candidates of the same class.
         got = [lua.eval("ResolveBlueprint(brainUEF, 'T2Tank', {altIndex = %d})" % i) for i in (0, 1, 2, 3)]
@@ -401,7 +401,7 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute("__blueprints.Unit.uel0203 = { Categories = {'LAND','MOBILE','TECH2','TANK','HOVER','UEF'} }")
         lua.execute('ScenarioInfo = {}')
         lua.execute('math.random = function(n) if n then return n end return 0.9 end')
-        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 0 end}")
+        lua.execute("brain = {GetArmyIndex = function() return 3 end, GetFactionIndex = function() return 1 end}")
         lua.execute(r'''
             tankBps = {}
             for i, vname in ipairs({'t2_tanks', 't2_bots', 't2_flak', 't2_missiles', 't2_tanks'}) do

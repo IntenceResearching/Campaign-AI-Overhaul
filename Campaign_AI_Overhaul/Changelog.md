@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.21 (v74)
+- Use one-based FAF faction indices when resolving deterministic squad blueprints. No changes to patrols, priorities, or factory dispatch. In-game validation pending.
+
 #RELEASE1.20 (v73)
 - Re-issue of the v72 clean base under a new UID/version, opening the reconstruction series. Content is byte-identical to v72: the attack pressure / revenge mechanic stays removed (no `CoopAttackPressure.lua`, 16 lobby options, four-field difficulty presets, stock AttackManager dispatch); since v72 only the version metadata moved. The mechanic will be reconstructed from this base; see `coop-ai-audit/PRESSURE-REVENGE-REVERSE-SCAN.md` (intent vs achieved logic, gaps R1-R9) and `coop-ai-audit/COOP-ATTACK-PRESSURE-REVENGE-MAP.md` (connection map of the removed v71 mechanic).
 - Changed entries against the v72 baseline are exactly `Changelog.md` and `mod_info.lua`; no entries removed. No in-game confirmation yet: after installing v73 the dialog must show the two pressure/revenge options gone (16 CAIO options, `caio_keys=16/16` in the log) and the lobby must open normally.
