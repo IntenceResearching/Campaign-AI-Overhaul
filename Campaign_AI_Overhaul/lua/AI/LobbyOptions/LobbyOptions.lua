@@ -567,10 +567,14 @@ end
 -- guarded - a frozen target must not stop the others (v59 regression).
 local function markSession(stockModules)
     pcall(function()
-        if _G then _G.CampaignAIOverhaulOptsImported = true end
+        if type(_G) == 'table' then _G.CampaignAIOverhaulOptsImported = true end
     end)
+    -- rawget on the globals table: a bare ScenarioInfo read raises on
+    -- strict-global builds when it is absent (and the engine dumps a
+    -- full thread trace for the swallowed error on every import); we
+    -- only need the table when it happens to exist.
     pcall(function()
-        local info = ScenarioInfo
+        local info = type(_G) == 'table' and rawget(_G, 'ScenarioInfo') or nil
         if type(info) == 'table' then
             info.CampaignAIOverhaulOptsImported = true
         end
@@ -581,13 +585,15 @@ local function markSession(stockModules)
 end
 
 local function sessionAlreadyRegistered(stockModules)
-    if CampaignAIOverhaulOptsImported then return true end
-    local okInfo, info = pcall(function() return ScenarioInfo end)
-    if okInfo and type(info) == 'table' and info.CampaignAIOverhaulOptsImported then
+    if type(_G) == 'table' and rawget(_G, 'CampaignAIOverhaulOptsImported') then
+        return true
+    end
+    local info = type(_G) == 'table' and rawget(_G, 'ScenarioInfo') or nil
+    if type(info) == 'table' and info.CampaignAIOverhaulOptsImported then
         return true
     end
     for _, module in ipairs(stockModules) do
-        local ok, value = pcall(function() return module.CampaignAIOverhaulOptsImported end)
+        local ok, value = pcall(function() return rawget(module, 'CampaignAIOverhaulOptsImported') end)
         if ok and value then return true end
     end
     return false
@@ -651,3 +657,50 @@ local guardOk, alreadyImported = pcall(runGuard)
 if guardOk and alreadyImported then
     AIOpts = {}
 end
+
+-- Dialog-time re-clean: the collector executes every mod's
+-- LobbyOptions chunk in AllMods map order, and a chunk that runs AFTER
+-- ours can append rows to the shared stock list directly (the
+-- collector's key dedup only covers rows it appends itself). The
+-- one-shot normalization above cannot see rows added afterwards - the
+-- v66 owner log (28349901) shows exactly that: clean 18/18
+-- registration, seven blank Revenge rows in the dialog anyway. The
+-- layer-B UI hooks cannot help here (they do not mount for a game
+-- mod), but this chunk always executes in the lobby UI VM, so install
+-- the same normalization on the map-select dialog's render entry:
+-- every RefreshOptions redraw first re-normalizes the stock lists
+-- (dedupe + repair), whatever appended the rows. Fully guarded: a
+-- missing/frozen mapselect module leaves the dialog untouched.
+local function installMapselectCleaner()
+    local okImport, mapselect = pcall(function()
+        return import('/lua/ui/dialogs/mapselect.lua')
+    end)
+    if not okImport or type(mapselect) ~= 'table' then return false end
+    if rawget(mapselect, 'CAIODedupeInstalled') then return true end
+    local stockRefreshOptions = rawget(mapselect, 'RefreshOptions')
+    if type(stockRefreshOptions) ~= 'function' then return false end
+    local function cleanStockLists()
+        for _, module in ipairs(stockLobbyOptions()) do
+            local okList, stockOpts = pcall(function() return module.AIOpts end)
+            if okList and type(stockOpts) == 'table' then
+                local okDedup, dupRemoved, keylessRemoved, replacedInvalid, repairedCount =
+                    pcall(dedupeStockOpts, stockOpts)
+                if okDedup and (dupRemoved > 0 or keylessRemoved > 0
+                    or (replacedInvalid or 0) > 0 or (repairedCount or 0) > 0) then
+                    auditLog('dialog-time normalized stock list: dup_removed='
+                        .. tostring(dupRemoved)
+                        .. ', keyless_removed=' .. tostring(keylessRemoved)
+                        .. ', invalid_first_replaced=' .. tostring(replacedInvalid or 0)
+                        .. ', values_repaired=' .. tostring(repairedCount or 0))
+                end
+            end
+        end
+    end
+    mapselect.RefreshOptions = function(...)
+        pcall(cleanStockLists)
+        return stockRefreshOptions(...)
+    end
+    mapselect.CAIODedupeInstalled = true
+    return true
+end
+pcall(installMapselectCleaner)

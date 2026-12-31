@@ -274,6 +274,11 @@ class StockDedupeTests(unittest.TestCase):
         self.assertIn('canonicalByIdentity[identity]', SRC)
         self.assertIn("', invalid_first_replaced='", SRC)
         self.assertIn("', values_repaired='", SRC)
+        # Dialog-time re-clean installed on the map-select render entry.
+        self.assertIn('local function installMapselectCleaner(', SRC)
+        self.assertIn("import('/lua/ui/dialogs/mapselect.lua')", SRC)
+        self.assertIn('CAIODedupeInstalled', SRC)
+        self.assertIn('dialog-time normalized stock list:', SRC)
 
 
 class SourceNormalizationTests(unittest.TestCase):
@@ -485,6 +490,98 @@ class ForeignRowRepairTests(unittest.TestCase):
         self.assertEqual(len(row['values']), 2)
         logs = [str(m) for m in f.logs().values()]
         self.assertFalse(any('values_repaired' in m for m in logs), logs)
+
+
+class MapselectCleanerTests(unittest.TestCase):
+    """v67: rows appended AFTER our chunk are cleaned at draw time.
+
+    Owner log 28349901 on v66: clean 18/18 registration (no
+    `normalized` line) yet seven blank Revenge rows in the dialog. A
+    LobbyOptions chunk executing after ours in the collector's map
+    order appends rows to the shared stock list directly; the one-shot
+    layer-A normalization cannot see them. The fix installs the same
+    normalization on mapselect.RefreshOptions from this chunk (layer-B
+    UI hooks do not mount for a game mod): every redraw re-normalizes
+    before the stock body builds its rows.
+    """
+
+    REVENGE = 'CoopAttackPressureRevenge'
+
+    def make_fixture_with_mapselect(self):
+        f = Fixture()
+        ms = f.lua.eval("import('/lua/ui/dialogs/mapselect.lua')")
+        # Structural model of the stock RefreshOptions: rebuild the
+        # Revenge rows from the shared stock list and report their count.
+        f.lua.eval('''
+            function(ms)
+                ms.Rows = {}
+                ms.RefreshOptions = function(skipRefresh)
+                    local src = import('/lua/ui/lobby/lobbyoptions.lua').AIOpts
+                    local rows = {}
+                    for _, o in ipairs(src) do
+                        if o.key == 'CoopAttackPressureRevenge' then
+                            table.insert(rows, o)
+                        end
+                    end
+                    ms.Rows = rows
+                    return #rows
+                end
+            end
+        ''')(ms)
+        return f, ms
+
+    def pollute_after_registration(self, f):
+        f.lua.eval('''
+            function(t)
+                for i = 1, 3 do
+                    table.insert(t, {key='CoopAttackPressureRevenge',
+                        label='CAIO:OPT Revenge batches per lost attack squad',
+                        default=1,
+                        values={{key=0}, {key=1}, {key=2}}})
+                end
+            end
+        ''')(f.stock_modules[0].AIOpts)
+
+    def test_post_registration_pollution_is_cleaned_at_draw_time(self):
+        f, ms = self.make_fixture_with_mapselect()
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        self.assertTrue(bool(f.lua.eval("import('/lua/ui/dialogs/mapselect.lua')"
+                                        ".CAIODedupeInstalled")))
+        self.pollute_after_registration(f)
+        self.assertEqual(f.stock_keys().count(self.REVENGE), 4)
+        drawn = f.lua.eval("import('/lua/ui/dialogs/mapselect.lua')"
+                           ".RefreshOptions(true)")
+        self.assertEqual(int(drawn), 1)
+        self.assertEqual(f.stock_keys().count(self.REVENGE), 1)
+        self.assertEqual(len(f.stock_keys()), 20)
+        row = f.lua.eval('''
+            function(t)
+                for _, o in ipairs(t) do
+                    if type(o) == 'table' and o.key == 'CoopAttackPressureRevenge' then
+                        return o
+                    end
+                end
+                return nil
+            end
+        ''')(f.stock_modules[0].AIOpts)
+        self.assertEqual(len(row['values']), 11)
+        logs = [str(m) for m in f.logs().values()]
+        self.assertTrue(any('dialog-time normalized stock list:' in m for m in logs), logs)
+        # a second draw stays clean and does not re-log a normalization
+        drawn = f.lua.eval("import('/lua/ui/dialogs/mapselect.lua')"
+                           ".RefreshOptions(false)")
+        self.assertEqual(int(drawn), 1)
+
+    def test_cleaner_installs_once_across_reimports(self):
+        f, ms = self.make_fixture_with_mapselect()
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        f.lua.execute("__wrapped = import('/lua/ui/dialogs/mapselect.lua')"
+                      ".RefreshOptions")
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        # identity compared inside Lua (lupa proxies differ per access)
+        same = f.lua.eval("import('/lua/ui/dialogs/mapselect.lua')"
+                          ".RefreshOptions == __wrapped")
+        self.assertTrue(bool(same))
 
 
 if __name__ == '__main__':
