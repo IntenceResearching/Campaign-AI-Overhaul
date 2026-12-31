@@ -5,6 +5,14 @@ reordering the array legitimately changes the picked element (the source
 array order is fixed separately, TZ Z6f); ``draws`` equals the number of
 Int/OfArray calls within one tick and resets on the next tick; OfArray of
 an empty array returns nil without touching the RNG (TZ section 5, T8).
+
+The module is loaded the way the engine loads it: the chunk runs in a
+fresh module environment (`__index = _G`) and its return value is
+discarded (PSG E-2). The previous harness executed the chunk in _G and
+used the returned table - which hid the shipped defect where the module
+exported only a local table (`local CoopRandom = {}` + `return`), invisible
+to engine `import()` callers (logs 28349583/28349901: OfArray missing,
+PBM threads dead, AI bases idle).
 """
 import unittest
 from pathlib import Path
@@ -37,11 +45,25 @@ class CoopRandomTests(unittest.TestCase):
                 return value
             end
         ''' % (', '.join(str(v) for v in rng_sequence), tick))
-        self.module = lua.execute(COOP_RANDOM)
+        # Engine-faithful load (E-2): fresh env, chunk return discarded.
+        # Lua 5.1 has no load-with-env, so loadstring + setfenv - which
+        # is also exactly what the engine's doscript step does.
+        self.module = lua.eval('setmetatable({}, {__index = _G})')
+        lua.eval('function(src, env) local fn = loadstring(src) '
+                 'setfenv(fn, env) return fn end')(COOP_RANDOM, self.module)()
         return self.module
 
     def pick(self, array):
         return self.module['OfArray'](array)
+
+    def test_engine_env_exports_visible_without_return_value(self):
+        # Regression pin for the v65 defect: the chunk returns nothing;
+        # Int/OfArray/Report/Debug must be reachable on the module
+        # environment alone, exactly what engine import() hands callers.
+        self.runtime()
+        for name in ('Int', 'OfArray', 'Report'):
+            self.assertIsNotNone(self.module[name], name)
+        self.assertFalse(bool(self.module['Debug']))
 
     def test_t8_same_sequence_over_same_array_picks_the_same_element(self):
         first = self.runtime()

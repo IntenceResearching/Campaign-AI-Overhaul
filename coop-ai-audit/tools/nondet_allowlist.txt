@@ -27,3 +27,10 @@ Campaign_AI_Overhaul/lua/CoopAttackPressure.lua:*:return math\.random\(n\)
 # файлов, исполняющихся в СИМ-потоке.
 Campaign_AI_Overhaul/hook/lua/UserSync.lua:*:import\s*\(\s*['"]/lua/ui/
 Campaign_AI_Overhaul/hook/lua/ui/*:*:import\s*\(\s*['"]/lua/ui/
+
+# [код] UI-контекст, не sim-bridge: LobbyOptions.lua исполняется ТОЛЬКО в
+# lobby UI VM (импорт коллектором стокового лобби); импорт mapselect оттуда -
+# UI->UI. Нужен для dialog-time пере-нормализации опций (v67: обёртка
+# RefreshOptions ставится из этого чанка, т.к. layer-B UI-хуки игрового мода
+# не монтируются). Строка импорта не исполняется в sim.
+Campaign_AI_Overhaul/lua/AI/LobbyOptions/LobbyOptions.lua:*:import\('/lua/ui/dialogs/mapselect\.lua'\)

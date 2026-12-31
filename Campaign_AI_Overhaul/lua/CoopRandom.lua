@@ -3,18 +3,34 @@
 -- rawget(getfenv(), ...) под pcall — тот же приём, что RosterWatch.ReadTick
 -- в SCD: чтение отсутствующего глобала в strict-окружении бросает ошибку,
 -- а `CurrentTick and ...` бросит ещё до любой проверки.
-local CoopRandom = {}
+--
+-- Экспорт — ТОЛЬКО глобалы окружения модуля (function Int/OfArray/Report).
+-- Движковый import() возвращает ОКРУЖЕНИЕ модуля, а return-значение чанка
+-- выбрасывает (PSG E-2): прежняя форма `local CoopRandom = {}` +
+-- `return CoopRandom` была движку невидима — вызовы CoopRandom.Int/OfArray
+-- уходили в отсутствующие глобалы и убивали PBM-потоки баз в первую секунду
+-- (логи 28349583/28349901: campaign-ai.lua(2445) "OfArray"). Все остальные
+-- модули мода экспортируются тем же приёмом (глобалы окружения).
 local Draws, DrawTick = 0, -1
 
 local function SafeTick()
-    local ok, fn = pcall(function() return rawget(getfenv(), "GetGameTick") end)
+    -- rawget обходит __index=_G, а GetGameTick живёт только в _G:
+    -- сначала окружение модуля, затем _G (иначе тик всегда -1 и счётчик
+    -- draw никогда не сбрасывается по тикам).
+    local ok, fn = pcall(function()
+        local fromEnv = rawget(getfenv(), "GetGameTick")
+        if fromEnv == nil and type(_G) == "table" then
+            fromEnv = rawget(_G, "GetGameTick")
+        end
+        return fromEnv
+    end)
     if not ok or type(fn) ~= "function" then return -1 end
     local ok2, tick = pcall(fn)
     if ok2 and type(tick) == "number" then return tick end
     return -1
 end
 
-function CoopRandom.Int(lo, hi)
+function Int(lo, hi)
     local tick = SafeTick()
     if tick ~= DrawTick then DrawTick, Draws = tick, 0 end
     Draws = Draws + 1
@@ -23,11 +39,14 @@ end
 
 -- Выбор из МАССИВА (никаких pairs). Пустой массив: вызывающие места
 -- гарантируют непустоту (см. Z6f/Z6g); nil вместо ошибки Random(1,0)
--- оставлен как страховка, а не штатный путь.
-function CoopRandom.OfArray(array)
-    local n = table.getn(array)
+-- оставлен как страховка, а не штатный путь. Длина считается
+-- ipairs-циклом, не table.getn (E-47: под LuaPlus getn помнит
+-- устаревшую длину после insert/remove).
+function OfArray(array)
+    local n = 0
+    for _ in ipairs(array) do n = n + 1 end
     if n < 1 then return nil end
-    return array[CoopRandom.Int(1, n)]
+    return array[Int(1, n)]
 end
 
 -- TODO(не установлено): Report ни к чему не подключён — в CAO нет
@@ -40,11 +59,10 @@ end
 -- см. DESYNC-ZONES-REPORT.md Z6. Контракт Report при вызове (одна строка
 -- tick/army/draws на вызов; вызывающий обязан вызывать ровно раз на тик на
 -- армию, иначе строк задвоится) покрыт T8.
-function CoopRandom.Report(army)
-    if CoopRandom.Debug then
+function Report(army)
+    if Debug then
         LOG(string.format("[COOP_RNG] tick=%s army=%s draws=%d", tostring(DrawTick), tostring(army), Draws))
     end
 end
 
-CoopRandom.Debug = false    -- включать только в тестовой сборке (лог 28320264 уже 74 МБ)
-return CoopRandom
+Debug = false    -- включать только в тестовой сборке (лог 28320264 уже 74 МБ)
