@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.25 (v78)
+- CAO air rotation skips T2 torpedo bombers and T3 anti-navy bomber candidates when no enemy naval unit is reported. Other bomber candidates remain eligible. Scenario builders, reactive AI and patrol orders are unchanged.
+
 #RELEASE1.24 (v77)
 - Ignore numeric registry keys when selecting squad blueprints. Isolate native CanBuildPlatoon errors during candidate selection and final recheck; report builder/stage without stopping production.
 

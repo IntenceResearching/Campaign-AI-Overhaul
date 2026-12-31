@@ -524,6 +524,7 @@ function ResolveBlueprint(brain, catKey, opts)
     for id, bp in pairs(units) do
         -- Registry aliases can be numeric; PBM requires a string blueprint ID.
         if type(id) == 'string' and id ~= '' and BpMatches(bp, catKey) and BpSanityOk(bp) and BpWeaponOk(bp, catKey)
+            and not (opts.excludeTorpedo and BpHasTag(bp, 'ANTINAVY'))
             and BpBuildableOk(bp, catKey, opts.factoryTiers)
             and not (opts.blacklist and opts.blacklist[id]) then
             local factionRank = 1
@@ -658,6 +659,15 @@ end
 -- class) are excluded from the pool entirely.
 -- Diagnostic cache only; never consulted by selection or RNG. Do not key on
 -- the requested variant: PBM polls several builders for the same domain.
+-- Same sim-side enemy census used by campaign build conditions. Only a
+-- capability gate for CAO recipes, never an order to attack a hidden unit.
+local function HasNavalTarget(brain)
+    local ok, count = pcall(function()
+        return brain:GetNumUnitsAroundPoint(categories.NAVAL, Vector(0, 0, 0), 100000, 'Enemy')
+    end)
+    return ok and type(count) == 'number' and count > 0
+end
+
 local lastReject = {}
 function VariantSelected(brain, domain, variantName)
     local army, reason, detail
@@ -668,6 +678,17 @@ function VariantSelected(brain, domain, variantName)
         local state = DomainState(brain, domain)
         if not state then reason = 'no_domain_state'; return false end
         local now = SimNow()
+        local navalTarget = nil
+        local function NavalTargetAvailable()
+            if navalTarget == nil then navalTarget = HasNavalTarget(brain) end
+            return navalTarget
+        end
+        -- PBM is evaluating this builder for a new order. Do not cancel
+        -- factories or touch the orders of already formed platoons.
+        if state.current and state.current.variant == variantName
+            and state.current.requiresNavalTarget and not NavalTargetAvailable() then
+            state.current = nil
+        end
         local tierCache = {}
         local variantTier = 1
         local domainTier = nil
@@ -727,6 +748,10 @@ function VariantSelected(brain, domain, variantName)
         end
         local lastCat, lastTier
         local plan = EnsurePick(state, domain, engineRng, function(cat)
+            -- Returning nil makes EnsurePick try the next variant now,
+            -- not after a stall timeout. Keep registration unconditional.
+            if cat == 'T2Bomber' and not NavalTargetAvailable() then return nil end
+            local excludeTorpedo = cat == 'T3Bomber' and not NavalTargetAvailable()
             local catDomain = CatDomain(cat)
             if catDomain and tierCache[catDomain] == nil then
                 tierCache[catDomain] = MaxFactoryTier(brain, catDomain) or -1
@@ -743,12 +768,25 @@ function VariantSelected(brain, domain, variantName)
                 factoryTiers = tiers,
                 blacklist = perArmy.blacklist and perArmy.blacklist[cat] or nil,
                 altIndex = altIndex,
+                excludeTorpedo = excludeTorpedo,
             })
         end)
         if not plan then
             reason = 'no_plan'
             detail = 'last_category=' .. tostring(lastCat) .. ' max_factory_tier=' .. tostring(lastTier)
             return false
+        end
+        if plan.requiresNavalTarget == nil then
+            plan.requiresNavalTarget = false
+            for i, squad in ipairs(plan.squads) do
+                if squad.cat == 'T2Bomber' then plan.requiresNavalTarget = true end
+                if squad.cat == 'T3Bomber' then
+                    local registry = rawget(_G, '__blueprints')
+                    local units = registry and (registry.Unit or registry)
+                    local bp = units and units[plan.blueprints[i]]
+                    if bp and BpHasTag(bp, 'ANTINAVY') then plan.requiresNavalTarget = true end
+                end
+            end
         end
         if plan.variant ~= variantName then
             reason, detail = 'other_variant', 'selected=' .. tostring(plan.variant)

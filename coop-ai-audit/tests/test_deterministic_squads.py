@@ -228,6 +228,27 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute("function resNone(cat) return nil end")
         self.assertIsNone(lua.eval("EnsurePick(st2, 'Land', rng, resNone)"))
 
+    def test_air_rotation_skips_torpedoes_without_enemy_navy(self):
+        lua = runtime()
+        lua.execute("""
+            ScenarioInfo = {}; categories = {NAVAL='naval'}; Vector=function() return {} end
+            count=1; brain={GetArmyIndex=function() return 2 end, GetFactionIndex=function() return 2 end,
+              GetNumUnitsAroundPoint=function(_,cat,pos,r,alliance)
+                assert(cat=='naval' and alliance=='Enemy'); return count end}
+            __blueprints={Unit={uaa0204={Categories={'AIR','MOBILE','TECH2','BOMBER','ANTINAVY','AEON'}},
+              uaa0304={Categories={'AIR','MOBILE','TECH3','BOMBER','AEON'}},
+              xaa0306={Categories={'AIR','MOBILE','TECH3','BOMBER','ANTINAVY','AEON'}}}}
+        """)
+        check = lua.eval("function(v) return VariantSelected(brain,'Air',v) end")
+        self.assertTrue(check('t2_bombers'))
+        lua.execute('count=0')
+        self.assertFalse(check('t2_bombers'))
+        self.assertTrue(check('t3_bombers'))
+        self.assertEqual(lua.eval('ScenarioInfo.CoopDeterministicSquads[2].domains.Air.current.blueprints[1]'), 'uaa0304')
+        lua.execute('ScenarioInfo={}; brain.GetNumUnitsAroundPoint=nil; __blueprints.Unit.uaa0304=nil')
+        self.assertFalse(check('t3_bombers'))
+        self.assertIsNone(lua.eval('ScenarioInfo.CoopDeterministicSquads[2].domains.Air.current'))
+
     def test_numeric_registry_alias_never_enters_template(self):
         lua = runtime()
         lua.execute(BPS)
