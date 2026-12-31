@@ -572,6 +572,40 @@ class MapselectCleanerTests(unittest.TestCase):
                            ".RefreshOptions(false)")
         self.assertEqual(int(drawn), 1)
 
+    def test_foreign_key_textless_pollution_is_cleaned_by_label(self):
+        # Owner log 28349970 (v69): clean 18/18 registration, dialog
+        # still drew seven Revenge rows and mapselect SetTextLine
+        # failed 70x on LOCF(nil) - the polluter copies carry our
+        # label under FOREIGN keys with textless values, so key dedupe
+        # cannot see them. The label pass must remove the unusable
+        # ones; a usable foreign-key row stays untouched.
+        f, ms = self.make_fixture_with_mapselect()
+        f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
+        f.lua.eval('''
+            function(t)
+                for i = 1, 3 do
+                    table.insert(t, {key='ForeignRevenge' .. i,
+                        label='CAIO:OPT Revenge batches per lost attack squad',
+                        default=1,
+                        values={{key=0}, {key=1}}})
+                end
+                table.insert(t, {key='ForeignUsableRevenge',
+                    label='CAIO:OPT Revenge batches per lost attack squad',
+                    default=1,
+                    values={{key=0, text='0'}, {key=1, text='1'}}})
+            end
+        ''')(f.stock_modules[0].AIOpts)
+        f.lua.eval("import('/lua/ui/dialogs/mapselect.lua').RefreshOptions(true)")
+        keys = f.stock_keys()
+        self.assertEqual(keys.count(self.REVENGE), 1)
+        for i in (1, 2, 3):
+            self.assertNotIn('ForeignRevenge%d' % i, keys)
+        self.assertIn('ForeignUsableRevenge', keys)
+        logs = [str(m) for m in f.logs().values()]
+        self.assertTrue(any('mapselect cleaner installed' in m for m in logs), logs)
+        self.assertTrue(any('dialog-time first pass:' in m for m in logs), logs)
+        self.assertTrue(any('label_dup_removed=3' in m for m in logs), logs)
+
     def test_cleaner_installs_once_across_reimports(self):
         f, ms = self.make_fixture_with_mapselect()
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')

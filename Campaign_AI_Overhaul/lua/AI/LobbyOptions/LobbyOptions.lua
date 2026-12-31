@@ -429,6 +429,16 @@ for _, option in ipairs(registeredOpts) do
     end
 end
 
+-- Identity per canonical label, for the label pass in dedupeStockOpts:
+-- a row that carries our label under a foreign key is not ours by key,
+-- but if it also cannot render it is a blank duplicate in the dialog.
+local canonicalIdentityByLabel = {}
+for _, option in ipairs(registeredOpts) do
+    if type(option) == 'table' and type(option.label) == 'string' then
+        canonicalIdentityByLabel[option.label] = optionIdentity(option)
+    end
+end
+
 local function valuesCount(values)
     if type(values) ~= 'table' then return 0 end
     local count = 0
@@ -518,6 +528,34 @@ local function dedupeStockOpts(stockOpts)
     for j = removeCount, 1, -1 do
         table.remove(stockOpts, remove[j])
     end
+    -- Label pass: a row carrying one of our labels under a FOREIGN key
+    -- escapes key dedupe completely. The v69 owner log shows the
+    -- result: seven rendered Revenge rows, six of them blank
+    -- (SetTextLine LOCF nil on textless values). Such a row can never
+    -- be driven through our key; if it also cannot render
+    -- (rowValuesUsable == false) it is pure dialog garbage and is
+    -- removed. A usable foreign row stays untouched.
+    local labelDupRemoved = 0
+    local labelRemove = {}
+    local labelRemoveCount = 0
+    local afterCount = 0
+    for _ in ipairs(stockOpts) do afterCount = afterCount + 1 end
+    for i = 1, afterCount do
+        local option = stockOpts[i]
+        if type(option) == 'table' and type(option.label) == 'string' then
+            local wantedIdentity = canonicalIdentityByLabel[option.label]
+            if wantedIdentity ~= nil
+                and optionIdentity(option) ~= wantedIdentity
+                and not rowValuesUsable(option) then
+                labelRemoveCount = labelRemoveCount + 1
+                labelRemove[labelRemoveCount] = i
+            end
+        end
+    end
+    for j = labelRemoveCount, 1, -1 do
+        table.remove(stockOpts, labelRemove[j])
+        labelDupRemoved = labelDupRemoved + 1
+    end
     -- Repair pass: a surviving row under one of our keys that the dialog
     -- cannot render gets the canonical values/default (and label/help
     -- when missing). Foreign rows with a usable shape stay untouched.
@@ -537,7 +575,7 @@ local function dedupeStockOpts(stockOpts)
             repaired = repaired + 1
         end
     end
-    return removeCount, keylessOurs, replacedInvalid, repaired
+    return removeCount, keylessOurs, replacedInvalid, repaired, labelDupRemoved
 end
 
 local function noDuplicateKeys(stockOpts)
@@ -609,14 +647,19 @@ local function runGuard()
             -- Clean up stale duplicate rows before deciding anything.
             -- Failure here (frozen/metamethod-driven list) is not fatal:
             -- the read-back checks below decide whether we can trust it.
-            local dedupOk, dupRemoved, keylessRemoved, replacedInvalid, repairedCount =
+            local dedupOk, dupRemoved, keylessRemoved, replacedInvalid, repairedCount, labelDupRemoved =
                 pcall(dedupeStockOpts, stockOpts)
             if dedupOk and (dupRemoved > 0 or keylessRemoved > 0
-                or (replacedInvalid or 0) > 0 or (repairedCount or 0) > 0) then
-                auditLog('normalized stock list: dup_removed=' .. tostring(dupRemoved)
+                or (replacedInvalid or 0) > 0 or (repairedCount or 0) > 0
+                or (labelDupRemoved or 0) > 0) then
+                local msg = 'normalized stock list: dup_removed=' .. tostring(dupRemoved)
                     .. ', keyless_removed=' .. tostring(keylessRemoved)
                     .. ', invalid_first_replaced=' .. tostring(replacedInvalid or 0)
-                    .. ', values_repaired=' .. tostring(repairedCount or 0))
+                    .. ', values_repaired=' .. tostring(repairedCount or 0)
+                if (labelDupRemoved or 0) > 0 then
+                    msg = msg .. ', label_dup_removed=' .. tostring(labelDupRemoved)
+                end
+                auditLog(msg)
             end
             local already = allKeysPresent(stockOpts)
             local merged = pcall(function()
@@ -675,23 +718,62 @@ local function installMapselectCleaner()
     local okImport, mapselect = pcall(function()
         return import('/lua/ui/dialogs/mapselect.lua')
     end)
-    if not okImport or type(mapselect) ~= 'table' then return false end
+    if not okImport or type(mapselect) ~= 'table' then
+        auditLog('mapselect cleaner NOT installed: import failed: ' .. tostring(mapselect))
+        return false
+    end
     if rawget(mapselect, 'CAIODedupeInstalled') then return true end
     local stockRefreshOptions = rawget(mapselect, 'RefreshOptions')
-    if type(stockRefreshOptions) ~= 'function' then return false end
+    if type(stockRefreshOptions) ~= 'function' then
+        auditLog('mapselect cleaner NOT installed: RefreshOptions missing')
+        return false
+    end
+    local diagnosticDone = false
+    local dedupeErrorLogged = false
     local function cleanStockLists()
         for _, module in ipairs(stockLobbyOptions()) do
             local okList, stockOpts = pcall(function() return module.AIOpts end)
             if okList and type(stockOpts) == 'table' then
-                local okDedup, dupRemoved, keylessRemoved, replacedInvalid, repairedCount =
+                if not diagnosticDone then
+                    -- One bounded snapshot of what the dialog is about
+                    -- to draw: total rows and the keys (foreign ones
+                    -- included) under our Revenge label. This is what
+                    -- identifies a polluter that appends textless
+                    -- copies under made-up keys after we registered.
+                    diagnosticDone = true
+                    local rowCount = 0
+                    local labelKeyCount = 0
+                    local labelKeys = {}
+                    for _, option in ipairs(stockOpts) do
+                        rowCount = rowCount + 1
+                        if type(option) == 'table'
+                            and option.label == 'CAIO:OPT Revenge batches per lost attack squad'
+                            and labelKeyCount < 8 then
+                            labelKeyCount = labelKeyCount + 1
+                            labelKeys[labelKeyCount] = tostring(option.key)
+                        end
+                    end
+                    auditLog('dialog-time first pass: rows=' .. tostring(rowCount)
+                        .. ', revenge_label_keys=' .. table.concat(labelKeys, ','))
+                end
+                local okDedup, dupRemoved, keylessRemoved, replacedInvalid, repairedCount, labelDupRemoved =
                     pcall(dedupeStockOpts, stockOpts)
+                if not okDedup and not dedupeErrorLogged then
+                    dedupeErrorLogged = true
+                    auditLog('dialog-time dedupe error: ' .. tostring(dupRemoved))
+                end
                 if okDedup and (dupRemoved > 0 or keylessRemoved > 0
-                    or (replacedInvalid or 0) > 0 or (repairedCount or 0) > 0) then
-                    auditLog('dialog-time normalized stock list: dup_removed='
+                    or (replacedInvalid or 0) > 0 or (repairedCount or 0) > 0
+                    or (labelDupRemoved or 0) > 0) then
+                    local msg = 'dialog-time normalized stock list: dup_removed='
                         .. tostring(dupRemoved)
                         .. ', keyless_removed=' .. tostring(keylessRemoved)
                         .. ', invalid_first_replaced=' .. tostring(replacedInvalid or 0)
-                        .. ', values_repaired=' .. tostring(repairedCount or 0))
+                        .. ', values_repaired=' .. tostring(repairedCount or 0)
+                    if (labelDupRemoved or 0) > 0 then
+                        msg = msg .. ', label_dup_removed=' .. tostring(labelDupRemoved)
+                    end
+                    auditLog(msg)
                 end
             end
         end
@@ -707,6 +789,7 @@ local function installMapselectCleaner()
         return stockRefreshOptions(skipRefresh)
     end
     mapselect.CAIODedupeInstalled = true
+    auditLog('mapselect cleaner installed')
     return true
 end
 pcall(installMapselectCleaner)
