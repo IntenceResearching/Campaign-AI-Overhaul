@@ -33,6 +33,32 @@ def runtime():
 
 
 class DeterministicSquadsTests(unittest.TestCase):
+    def test_registered_land_t2_builder_accepts_upgraded_factory(self):
+        lua = runtime()
+        lua.execute(BPS)
+        lua.execute("""
+            ScenarioInfo={BuilderTable={plan={}}}; captured={}
+            __active_mods={{uid='campaign_ai_overhaul_80', location='/mods/cao'}}
+            local mt={__add=function(a,b) return {matches=function(tags)
+                return a.matches(tags) or b.matches(tags) end} end}
+            function ParseEntityCategory(expr)
+                return setmetatable({matches=function(tags)
+                    for tag in string.gmatch(expr,'%w+') do if not tags[tag] then return false end end
+                    return true end},mt)
+            end
+            brain={PBM={}, CurrentPlan='plan', GetArmyIndex=function() return 3 end,
+                GetFactionIndex=function() return 1 end, ForkThread=function(self,fn) fn(self) end,
+                PBMAddPlatoon=function(self,b) captured[b.BuilderName]=b end}
+            StartBrain(brain)
+            gate=captured.CoopDeterministic_Land_t2_tanks_3.BuildConditions[2][3][2]
+        """)
+        for tags, expected in [('FACTORY=true, LAND=true, TECH3=true', True),
+                               ('FACTORY=true, LAND=true, TECH2=true', True),
+                               ('FACTORY=true, LAND=true, TECH1=true', False),
+                               ('FACTORY=true, AIR=true, TECH3=true', False),
+                               ('LAND=true, TECH3=true', False)]:
+            self.assertEqual(lua.eval('gate.matches({' + tags + '})'), expected)
+
     def test_category_exprs(self):
         lua = runtime()
         self.assertEqual(lua.eval("CategoryExpr('T2Tank')"), 'LAND * MOBILE * TECH2 * TANK')

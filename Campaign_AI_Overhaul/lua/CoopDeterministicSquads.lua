@@ -1097,7 +1097,12 @@ local function TryRegister(brain)
             end
             if okAll then
                 local tier = VariantFactoryTier(variant)
-                local factoryCat = 'FACTORY * ' .. (DOMAIN_CATEGORY[domain] or 'LAND') .. ' * TECH' .. tostring(tier)
+                local factoryCat = ParseEntityCategory('FACTORY * ' .. (DOMAIN_CATEGORY[domain] or 'LAND') .. ' * TECH' .. tostring(tier))
+                -- An upgraded land base must not lose access to our T2 squads.
+                -- PBM still checks the actual template against the primary factory.
+                if domain == 'Land' and tier == 2 then
+                    factoryCat = factoryCat + ParseEntityCategory('FACTORY * LAND * TECH3')
+                end
                 -- No LocationType on the builder: campaign PBM locations
                 -- are named per base (M1_Order_MainBase etc.), so a fixed
                 -- location type matches no location and PBM silently
@@ -1116,7 +1121,7 @@ local function TryRegister(brain)
                     BuildConditions = {
                         { file, 'VariantSelected', { domain, variant.name } },
                         { '/lua/editor/UnitCountBuildConditions.lua', 'HaveGreaterThanUnitsWithCategory',
-                            { 0, ParseEntityCategory(factoryCat) } },
+                            { 0, factoryCat } },
                     },
                     PlatoonData = {
                         DeterministicDomain = domain,

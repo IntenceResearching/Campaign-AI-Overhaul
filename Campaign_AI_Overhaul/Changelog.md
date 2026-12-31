@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.27 (v80)
+- CAO T2 land squad builders accept a T2 or T3 land factory. The primary factory must still pass PBM CanBuildPlatoon; scenario builders, air/naval conditions and campaign cheats are unchanged.
+
 #RELEASE1.26 (v79)
 - Keep the mod option export populated so FAF can attribute inherited cheat options to enabled CAO during launch filtering. Keep stock-list and dialog deduplication. No buff or scenario changes.
 
