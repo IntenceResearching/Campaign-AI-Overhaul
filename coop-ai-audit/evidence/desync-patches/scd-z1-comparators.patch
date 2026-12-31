@@ -1,0 +1,421 @@
+From 4ccda9c4f46dc5293b4de5c6887ffdb911404dac Mon Sep 17 00:00:00 2001
+From: IntenceResearching
+ <199213344+IntenceResearching@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 00:30:53 +0000
+Subject: [PATCH] Z1 (SCD): process-independent tie-breaks in all five
+ comparators
+
+tostring(<entity>) as a sort tie-break is process-dependent: one entity
+printed different values on three clients. The five table.sort comparators
+(AutoRecruitForDomain :2154, Park.Shields :3080, Park.Ranks :3126,
+CollectJobCandidates :5498, ScanStructuresForDomain :8282) now tie-break
+by EntityId, then position / BlueprintId, and return false for fully equal
+keys -- such records are interchangeable for processing (R1).
+
+Four comparators live in one file-scope table Z1Comparators (the module
+sits at the Lua 5.0 200-locals chunk limit, so one local only); the
+vanished-records comparator is a local inside ScanStructuresForDomain,
+because a file-scope reference would push the function over the Lua 5.0
+32-upvalue limit (caught by test_lua50_upvalues). AutoRecruitForDomain
+adds the position comparison per the TZ sample; Park.Shields/Ranks and
+CollectJobCandidates return false at equal EntityId; the vanished-records
+comparator breaks ties by BlueprintId, so duplicates of one key stay one
+rebuild task, not two.
+
+REPORT section 8 step 7: each comparator counts and warns (once per site,
+tag [DESYNC-FIX Z1]) when the equal-EntityId branch is reached -- by
+construction it requires two distinct units with nil/0 EntityId.
+
+Tests: tests/test_z1_comparators.py - T3: same records in both input
+orders sort identically; antisymmetry (cmp(a,b) == not cmp(b,a)) for
+differing keys and false for equal ones; nil position is symmetric and
+does not raise; vanished duplicates of one key prefer neither direction;
+the tie counter warns once per site. Full suite: 304 passed, and the Z12
+gate is now green on SCD HEAD (0 non-allowlisted findings). Not run in
+game (TZ SS9): check domain job assignment with 3+ free engineers.
+---
+ lua/sim/domain_visual_prototype.lua | 174 ++++++++++++++++++----------
+ tests/test_z1_comparators.py        | 143 +++++++++++++++++++++++
+ 2 files changed, 256 insertions(+), 61 deletions(-)
+ create mode 100644 tests/test_z1_comparators.py
+
+diff --git a/lua/sim/domain_visual_prototype.lua b/lua/sim/domain_visual_prototype.lua
+index 7a6055f..3642cbc 100644
+--- a/lua/sim/domain_visual_prototype.lua
++++ b/lua/sim/domain_visual_prototype.lua
+@@ -2073,6 +2073,103 @@ local function CheckAutoRecruitCandidate(unit, owner, domain, target)
+     return true, false, distSq, currentPosition
+ end
+ 
++-- [DESYNC-FIX Z1 comparators] begin
++-- [DESYNC-FIX Z1] tostring(<entity>) as a sort tie-break is process-dependent:
++-- one entity printed different values on three clients. The five comparators
++-- below replace the tostring tie-break with EntityId, then position /
++-- BlueprintId, and return false for fully equal keys: such records are
++-- interchangeable for processing (R1). Four of them live in one file-scope
++-- table (the module is at the 200-locals chunk limit) so the offline tests
++-- exercise them directly (T3); the vanished-records comparator is a local
++-- inside its function to respect the Lua 5.0 upvalue limit.
++-- REPORT §8 step 7: reaching the equal-EntityId branch requires two distinct
++-- units with nil/0 EntityId (impossible while candidate lists are built once
++-- per unit); each hit is counted and warned once per comparator site.
++local Z1Comparators = {}
++
++function Z1Comparators.Tie(site)
++    local hits = (Z1Comparators.TieHits[site] or 0) + 1
++    Z1Comparators.TieHits[site] = hits
++    if hits == 1 then
++        WARN('[DESYNC-FIX Z1] equal-EntityId tie branch reached in ' .. site
++            .. ' - two units with nil/0 EntityId; inspect unit construction')
++    end
++    return hits
++end
++Z1Comparators.TieHits = {}
++
++function Z1Comparators.RecruitCandidates(a, b)      -- AutoRecruitForDomain
++    if a.FitClass ~= b.FitClass then
++        return a.FitClass > b.FitClass
++    end
++    if a.RebuildCount ~= b.RebuildCount then
++        return a.RebuildCount > b.RebuildCount
++    end
++    if a.TechTier ~= b.TechTier then
++        return a.TechTier > b.TechTier
++    end
++    if a.Inside ~= b.Inside then
++        return a.Inside == true
++    end
++    if a.DistSq ~= b.DistSq then
++        return a.DistSq < b.DistSq
++    end
++    local idA = (a.Unit and a.Unit.EntityId) or 0
++    local idB = (b.Unit and b.Unit.EntityId) or 0
++    if idA ~= idB then
++        return idA < idB
++    end
++    Z1Comparators.Tie('AutoRecruitForDomain')
++    local pa, pb = a.Position, b.Position           -- [DESYNC-FIX Z1] вместо tostring
++    if pa and pb then
++        if pa[1] ~= pb[1] then return pa[1] < pb[1] end
++        if pa[3] ~= pb[3] then return pa[3] < pb[3] end
++    elseif pa or pb then
++        return pa ~= nil                            -- заданная позиция раньше отсутствующей, симметрично
++    end
++    return false                                    -- эквивалентны: элементы взаимозаменяемы (см. R1)
++end
++
++function Z1Comparators.ParkedShields(a, b)          -- Park.Shields
++    local idA = (a.Unit and a.Unit.EntityId) or 0
++    local idB = (b.Unit and b.Unit.EntityId) or 0
++    if idA ~= idB then
++        return idA < idB
++    end
++    Z1Comparators.Tie('Park.Shields')
++    return false                                    -- равный EntityId: записи взаимозаменяемы (R1)
++end
++
++function Z1Comparators.DomainMembers(a, b)          -- Park.Ranks
++    local idA = (a and a.EntityId) or 0
++    local idB = (b and b.EntityId) or 0
++    if idA ~= idB then
++        return idA < idB
++    end
++    Z1Comparators.Tie('Park.Ranks')
++    return false                                    -- равный EntityId: элементы взаимозаменяемы (R1)
++end
++
++function Z1Comparators.JobCandidates(a, b)          -- CollectJobCandidates
++    if a.UpgradeHops ~= b.UpgradeHops then
++        return a.UpgradeHops < b.UpgradeHops
++    end
++    if a.MemberTier ~= b.MemberTier then
++        return a.MemberTier > b.MemberTier
++    end
++    if a.Dist ~= b.Dist then
++        return a.Dist < b.Dist
++    end
++    local idA = (a.Unit and a.Unit.EntityId) or 0
++    local idB = (b.Unit and b.Unit.EntityId) or 0
++    if idA ~= idB then
++        return idA < idB
++    end
++    Z1Comparators.Tie('CollectJobCandidates')
++    return false                                    -- позиции в записи нет; равный EntityId = взаимозаменяемы (R1)
++end
++-- [DESYNC-FIX Z1 comparators] end
++
+ local function AutoRecruitForDomain(domain)
+     if not IsAutoRecruitAllowed(domain) then
+         return 0
+@@ -2128,31 +2225,7 @@ local function AutoRecruitForDomain(domain)
+         return 0
+     end
+ 
+-    table.sort(eligible, function(a, b)
+-        if a.FitClass ~= b.FitClass then
+-            return a.FitClass > b.FitClass
+-        end
+-        if a.RebuildCount ~= b.RebuildCount then
+-            return a.RebuildCount > b.RebuildCount
+-        end
+-        if a.TechTier ~= b.TechTier then
+-            return a.TechTier > b.TechTier
+-        end
+-        if a.Inside ~= b.Inside then
+-            return a.Inside == true
+-        end
+-        if a.DistSq ~= b.DistSq then
+-            return a.DistSq < b.DistSq
+-        end
+-
+-        local idA = a.Unit.EntityId or 0
+-        local idB = b.Unit.EntityId or 0
+-        if idA ~= idB then
+-            return idA < idB
+-        end
+-
+-        return tostring(a.Unit) < tostring(b.Unit)
+-    end)
++    table.sort(eligible, Z1Comparators.RecruitCandidates)  -- [DESYNC-FIX Z1] см. блок comparators выше
+ 
+     local recruited = 0
+     local moved = 0
+@@ -3071,14 +3144,7 @@ function Park.Shields(domain)
+                 })
+             end
+         end
+-        table.sort(list, function(a, b)
+-            local idA = a.Unit.EntityId or 0
+-            local idB = b.Unit.EntityId or 0
+-            if idA ~= idB then
+-                return idA < idB
+-            end
+-            return tostring(a.Unit) < tostring(b.Unit)
+-        end)
++        table.sort(list, Z1Comparators.ParkedShields)      -- [DESYNC-FIX Z1] см. блок comparators выше
+     end
+ 
+     if cache then
+@@ -3117,14 +3183,7 @@ function Park.Ranks(domain)
+             table.insert(order, unit)
+         end
+     end
+-    table.sort(order, function(a, b)
+-        local idA = a.EntityId or 0
+-        local idB = b.EntityId or 0
+-        if idA ~= idB then
+-            return idA < idB
+-        end
+-        return tostring(a) < tostring(b)
+-    end)
++    table.sort(order, Z1Comparators.DomainMembers)         -- [DESYNC-FIX Z1] см. блок comparators выше
+ 
+     local ranks = { Order = order, Count = table.getn(order), Raw = raw }
+     for index = 1, ranks.Count do
+@@ -5478,25 +5537,7 @@ local function CollectJobCandidates(domain, job)
+         end
+     end
+ 
+-    table.sort(eligible, function(a, b)
+-        if a.UpgradeHops ~= b.UpgradeHops then
+-            return a.UpgradeHops < b.UpgradeHops
+-        end
+-        if a.MemberTier ~= b.MemberTier then
+-            return a.MemberTier > b.MemberTier
+-        end
+-        if a.Dist ~= b.Dist then
+-            return a.Dist < b.Dist
+-        end
+-
+-        local idA = a.Unit.EntityId or 0
+-        local idB = b.Unit.EntityId or 0
+-        if idA ~= idB then
+-            return idA < idB
+-        end
+-
+-        return tostring(a.Unit) < tostring(b.Unit)
+-    end)
++    table.sort(eligible, Z1Comparators.JobCandidates)      -- [DESYNC-FIX Z1] см. блок comparators выше
+ 
+     return eligible
+ end
+@@ -8272,6 +8313,11 @@ local function ScanStructuresForDomain(domain, candidates, builderFocus)
+             end
+         end
+     end
++    -- [DESYNC-FIX Z1 VanishedRecords] begin: tie-break by BlueprintId (a
++    -- process-independent string) instead of tostring(a.Bp); duplicates of
++    -- one key are interchangeable: one rebuild task, not two (R1). Kept as a
++    -- local comparator: a file-scope table entry would push this function
++    -- over the Lua 5.0 upvalue limit.
+     table.sort(vanishedList, function(a, b)
+         if a.Pos[1] ~= b.Pos[1] then
+             return a.Pos[1] < b.Pos[1]
+@@ -8279,8 +8325,14 @@ local function ScanStructuresForDomain(domain, candidates, builderFocus)
+         if a.Pos[3] ~= b.Pos[3] then
+             return a.Pos[3] < b.Pos[3]
+         end
+-        return tostring(a.Bp) < tostring(b.Bp)
++        local ba = (a.Bp and a.Bp.BlueprintId) or ""
++        local bb = (b.Bp and b.Bp.BlueprintId) or ""
++        if ba ~= bb then
++            return ba < bb
++        end
++        return false
+     end)
++    -- [DESYNC-FIX Z1 VanishedRecords] end
+ 
+     local claims = ScanMemory.RebuildClaims(domain.Owner)
+     for index = 1, table.getn(vanishedList) do
+diff --git a/tests/test_z1_comparators.py b/tests/test_z1_comparators.py
+new file mode 100644
+index 0000000..da12e88
+--- /dev/null
++++ b/tests/test_z1_comparators.py
+@@ -0,0 +1,143 @@
++"""T3: the Z1 comparators are deterministic, antisymmetric and nil-safe.
++
++The five comparators live in the [DESYNC-FIX Z1 comparators] block of the
++sim module. The tests extract that block, run it under Lupa with a WARN
++stub, and exercise it directly: two input orders of the same records sort
++identically; the comparator is antisymmetric (cmp(a,b) == not cmp(b,a))
++whenever the keys differ and returns false for fully equal keys; a nil
++position does not raise and keeps a symmetric "positioned first" rule; the
++equal-EntityId reachability counter warns exactly once per site (REPORT
++section 8, step 7).
++"""
++from pathlib import Path
++import unittest
++
++from lupa.lua51 import LuaRuntime
++
++ROOT = Path(__file__).resolve().parents[1]
++SIM_MODULE = ROOT / "lua" / "sim" / "domain_visual_prototype.lua"
++
++BLOCK_BEGIN = "-- [DESYNC-FIX Z1 comparators] begin"
++BLOCK_END = "-- [DESYNC-FIX Z1 comparators] end"
++VANISHED_BEGIN = "-- [DESYNC-FIX Z1 VanishedRecords] begin"
++VANISHED_END = "-- [DESYNC-FIX Z1 VanishedRecords] end"
++
++
++def comparator_block():
++    source = SIM_MODULE.read_text(encoding="utf-8")
++    start = source.index(BLOCK_BEGIN)
++    stop = source.index(BLOCK_END, start)
++    return source[start:stop]
++
++
++def vanished_comparator_block():
++    """The vanished-records comparator is a local inside its function (Lua 5.0
++    upvalue limit); lift it into Z1Comparators for the tests."""
++    source = SIM_MODULE.read_text(encoding="utf-8")
++    start = source.index(VANISHED_BEGIN)
++    stop = source.index(VANISHED_END, start)
++    chunk = source[start:stop]
++    assert chunk.count("table.sort(vanishedList, function(a, b)") == 1
++    chunk = chunk.replace("table.sort(vanishedList, ",
++                          "Z1Comparators.VanishedRecords = ", 1)
++    # Drop the table.sort closing paren: the chunk's last code line is "    end)".
++    tail = chunk.rfind("end)")
++    chunk = chunk[:tail] + "end" + chunk[tail + 4:]
++    return chunk
++
++
++class Z1ComparatorTests(unittest.TestCase):
++    def setUp(self):
++        self.lua = LuaRuntime()
++        self.lua.execute(comparator_block() + vanished_comparator_block() + r"""
++            __warns = {}
++            function WARN(msg) table.insert(__warns, tostring(msg)) end
++            function sortWith(list, name) table.sort(list, Z1Comparators[name]); return list end
++            function compare(a, b, name) return Z1Comparators[name](a, b) end
++            function warnCount() return #__warns end
++            function lastWarn() return __warns[#__warns] end
++        """)
++
++    def recruit(self, entity_id, fit=0, rebuild=0, tier=0, inside=False, dist=0, pos=None):
++        return self.lua.eval(
++            '{Unit = {EntityId = %s}, FitClass = %d, RebuildCount = %d, TechTier = %d, '
++            'Inside = %s, DistSq = %d, Position = %s}'
++            % (entity_id, fit, rebuild, tier, 'true' if inside else 'false', dist,
++               pos or 'nil'))
++
++    def test_t3_same_records_in_both_input_orders_sort_identically(self):
++        records = [self.recruit(3, fit=2, dist=10), self.recruit(1, fit=2, dist=5),
++                   self.recruit(2, fit=1), self.recruit(5, fit=0), self.recruit(4, fit=2, dist=10)]
++        orders = []
++        for order in (records, list(reversed(records))):
++            ordered = self.lua.eval('sortWith')(self.lua.table(*order), 'RecruitCandidates')
++            orders.append([int(rec['Unit']['EntityId']) for rec in ordered.values()])
++        self.assertEqual(orders[0], orders[1])
++        self.assertEqual(orders[0], [1, 3, 4, 2, 5])
++
++    def test_t3_comparator_is_antisymmetric_and_false_for_equal_keys(self):
++        pairs = [
++            (self.recruit(1, fit=1), self.recruit(2, fit=0)),
++            (self.recruit(1, fit=0, dist=3), self.recruit(2, fit=0, dist=4)),
++            (self.recruit(1, pos='{749.5, 0, 128.25}'), self.recruit(2, pos='{749.5, 0, 129.0}')),
++        ]
++        compare = self.lua.eval('compare')
++        for a, b in pairs:
++            self.assertNotEqual(bool(compare(a, b, 'RecruitCandidates')),
++                                bool(compare(b, a, 'RecruitCandidates')))
++        equal_a = self.recruit(7, fit=3, dist=1, pos='{1, 2, 3}')
++        equal_b = self.recruit(7, fit=3, dist=1, pos='{1, 2, 3}')
++        self.assertFalse(bool(compare(equal_a, equal_b, 'RecruitCandidates')))
++        self.assertFalse(bool(compare(equal_b, equal_a, 'RecruitCandidates')))
++
++    def test_t3_nil_position_is_symmetric_and_does_not_raise(self):
++        compare = self.lua.eval('compare')
++        positioned = self.recruit(9, pos='{10, 0, 20}')
++        missing = self.recruit(9)  # equal EntityId: the nil/0 tie branch, no position
++        # "positioned first": the record with a position sorts before the
++        # one without it, symmetrically.
++        self.assertTrue(bool(compare(positioned, missing, 'RecruitCandidates')))
++        self.assertFalse(bool(compare(missing, positioned, 'RecruitCandidates')))
++        both_missing = self.recruit(9)
++        self.assertFalse(bool(compare(both_missing, self.recruit(9), 'RecruitCandidates')))
++
++    def test_t3_vanished_records_break_ties_by_blueprint_id(self):
++        compare = self.lua.eval('compare')
++        uef = self.lua.eval('{Pos = {100, 0, 200}, Bp = {BlueprintId = "UEB0101"}}')
++        aeon = self.lua.eval('{Pos = {100, 0, 200}, Bp = {BlueprintId = "UAB0101"}}')
++        self.assertTrue(bool(compare(aeon, uef, 'VanishedRecords')))
++        self.assertFalse(bool(compare(uef, aeon, 'VanishedRecords')))
++        duplicate_a = self.lua.eval('{Pos = {100, 0, 200}, Bp = {BlueprintId = "UEB0101"}}')
++        duplicate_b = self.lua.eval('{Pos = {100, 0, 200}, Bp = {BlueprintId = "UEB0101"}}')
++        # Duplicates of one key are interchangeable: no direction prefers either.
++        self.assertFalse(bool(compare(duplicate_a, duplicate_b, 'VanishedRecords')))
++        self.assertFalse(bool(compare(duplicate_b, duplicate_a, 'VanishedRecords')))
++
++    def test_t3_equal_entity_id_counter_warns_once_per_site(self):
++        compare = self.lua.eval('compare')
++        warn_count = self.lua.eval('warnCount')
++        a = self.recruit(0)  # nil/0 EntityId on both sides: the tie branch
++        b = self.recruit(0)
++        for _ in range(10):
++            compare(a, b, 'RecruitCandidates')
++        self.assertEqual(int(warn_count()), 1)
++        self.assertIn('AutoRecruitForDomain', str(self.lua.eval('lastWarn')()))
++        for _ in range(10):
++            compare(a, b, 'ParkedShields')
++        self.assertEqual(int(warn_count()), 2)
++        self.assertIn('Park.Shields', str(self.lua.eval('lastWarn')()))
++
++    def test_the_block_stays_self_contained(self):
++        source = SIM_MODULE.read_text(encoding="utf-8")
++        self.assertEqual(source.count(BLOCK_BEGIN), 1)
++        self.assertEqual(source.count(BLOCK_END), 1)
++        self.assertEqual(source.count(VANISHED_BEGIN), 1)
++        self.assertEqual(source.count(VANISHED_END), 1)
++        # No tostring comparator survives anywhere in the sim module.
++        self.assertNotIn('tostring(a.Unit) <', source)
++        self.assertNotIn('tostring(a.Bp) <', source)
++        self.assertNotIn('tostring(a) <', source)
++
++
++if __name__ == '__main__':
++    unittest.main()
+-- 
+2.39.5
+

@@ -1,0 +1,15 @@
+ M Campaign_AI_Overhaul/hook/lua/AI/OpAI/aiarchetype-balanced.lua
+ M Campaign_AI_Overhaul/hook/lua/aibrains/campaign-ai.lua
+ M Campaign_AI_Overhaul/hook/lua/editor/MiscBuildConditions.lua
+ M Campaign_AI_Overhaul/lua/CoopBonusFactoryEngineers.lua
+?? Campaign_AI_Overhaul/lua/CoopRandom.lua
+?? coop-ai-audit/evidence/desync-patches/cao-z6-wip-41e103a-files.txt
+?? coop-ai-audit/evidence/desync-patches/cao-z6-wip-41e103a.patch
+?? coop-ai-audit/evidence/desync-patches/scd-z1-comparators.patch
+?? coop-ai-audit/evidence/desync-patches/scd-z2-recruitwork.patch
+?? coop-ai-audit/evidence/desync-patches/scd-z3-position-key.patch
+?? coop-ai-audit/evidence/desync-patches/scd-z4-roster-tick.patch
+?? coop-ai-audit/tests/test_z5_deterministic_limits.py
+?? coop-ai-audit/tools/apply_z6_cao.py
+--- sha256 of cao-z6-wip-41e103a.patch:
+9dbd8a6ca6a3346ca9ff7b000ac73626cadf4b42e0d6854952f349d7ab14f174  coop-ai-audit/evidence/desync-patches/cao-z6-wip-41e103a.patch

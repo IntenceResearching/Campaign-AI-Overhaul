@@ -1,0 +1,202 @@
+From ea35b4ecb56459c31ce46639cdeca5f03b1fc716 Mon Sep 17 00:00:00 2001
+From: IntenceResearching
+ <199213344+IntenceResearching@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 00:41:05 +0000
+Subject: [PATCH] Z4 (SCD): tick in the slice-failure WARN context + R7 address
+ sanitization
+
+Diagnostics only, scan behavior unchanged (REPORT v19 semantics kept: the
+failed slice is contained, not retried). The MonitorRoster failure branch
+now carries the current scan tick in the ReportScanError context
+(RosterWatch.ReadTick is teardown-safe: rawget + pcall, false -> given as
+'unavailable'), and ReportScanError sanitizes the error text through
+string.gsub(s, '0x%x+', '0xADDR'): inner tostring()s can embed
+process-dependent object addresses, which make client logs incomparable.
+No new counters: JobsMetrics.Errors/ErrorLogs as before.
+
+Tests: tests/test_z4_roster_tick_context.py - T6: a failure injected only
+on slice 3 lets the pass complete (10 slice calls, slice 3 invoked exactly
+once), grows Errors by one, produces exactly one bounded WARN carrying
+'tick=777' and '0xADDR' with no raw '0xdeadbeef'; an unreadable tick is
+reported as 'tick=unavailable'; source guards pin both changes. Full
+suite: 314 passed; the Z12 gate stays green. Not run in game (TZ SS9).
+---
+ lua/sim/domain_visual_prototype.lua  |  13 ++-
+ tests/test_z4_roster_tick_context.py | 130 +++++++++++++++++++++++++++
+ 2 files changed, 141 insertions(+), 2 deletions(-)
+ create mode 100644 tests/test_z4_roster_tick_context.py
+
+diff --git a/lua/sim/domain_visual_prototype.lua b/lua/sim/domain_visual_prototype.lua
+index a4182a3..c19166d 100644
+--- a/lua/sim/domain_visual_prototype.lua
++++ b/lua/sim/domain_visual_prototype.lua
+@@ -841,11 +841,17 @@ local function MonitorRoster()
+             if not ok then
+                 -- Contain the failure: drop the broken pass memo and start a
+                 -- fresh pass, but keep the monitor thread alive.
++                -- [DESYNC-FIX Z4] тик в контексте ошибки (ReadTick безопасен
++                -- при teardown: rawget + pcall, false при недоступности):
++                -- без него по логу не восстановить, в какой момент бита
++                -- произошёл сбой среза. Повторного исполнения среза нет и не
++                -- добавляется: срез мог уже выдать часть приказов.
+                 RosterCycle = false
+                 Memo = false
+                 MemoDepth = 0
+                 if ReportScanError then
+-                    ReportScanError("roster slice " .. tostring(sliceIndex), err)
++                    ReportScanError("roster slice " .. tostring(sliceIndex)
++                        .. " tick=" .. tostring(RosterWatch.ReadTick() or "unavailable"), err)
+                 end
+             end
+ 
+@@ -2961,7 +2967,10 @@ ReportScanError = function(context, err)
+         WARN(string.format(
+             "Supreme Commander Domain E4: %s failed (contained): %s",
+             tostring(context),
+-            tostring(err)
++            -- [DESYNC-FIX Z4] R7: адреса объектов в тексте ошибки
++            -- процессо-зависимы (tostring сущности из внутренних вызовов);
++            -- в логе они бессмысленны и свинчивают сравнение логов.
++            string.gsub(tostring(err), "0x%x+", function() return "0xADDR" end)
+         ))
+     end
+ end
+diff --git a/tests/test_z4_roster_tick_context.py b/tests/test_z4_roster_tick_context.py
+new file mode 100644
+index 0000000..ee858f4
+--- /dev/null
++++ b/tests/test_z4_roster_tick_context.py
+@@ -0,0 +1,130 @@
++"""T6: a slice failure logs its tick, sanitizes addresses, never retries.
++
++A RosterTickSlice failure must not stop the pass or retry the broken slice
++(REPORT v19 semantics); the Z4 additions are diagnostics only: the WARN
++context carries the current scan tick (RosterWatch.ReadTick), and object
++addresses inside the error text are sanitized to 0xADDR (R7) so client logs
++stay comparable (TZ section 5, T6).
++"""
++from pathlib import Path
++import unittest
++
++from lupa.lua51 import LuaRuntime
++
++from test_domain_jobs import JOB_MOCKS, MOCKS, SIM_SOURCE
++
++ROOT = Path(__file__).resolve().parents[1]
++SIM_PATH = ROOT / "lua/sim/domain_visual_prototype.lua"
++
++
++class RosterTickFailureTests(unittest.TestCase):
++    def runtime(self):
++        lua = LuaRuntime(unpack_returned_tuples=True)
++        lua.execute(MOCKS)
++        lua.execute(JOB_MOCKS)
++        lua.execute(SIM_SOURCE)
++        return lua
++
++    def test_t6_slice_three_failure_logs_tick_once_without_retry(self):
++        lua = self.runtime()
++        lua.execute(r"""
++            GameTick = function() return 777 end
++            Create({ Active = true, Polygon = { { 10, 0, 10 }, { 30, 0, 10 }, { 30, 0, 30 }, { 10, 0, 30 } } })
++            assert(table.getn(threads) == 1, "Create must fork the roster monitor")
++
++            -- Failure injected only on slice 3, with a process-dependent
++            -- address inside the error text.
++            sliceCalls = {}
++            RosterTickSlice = function(sliceIndex)
++                table.insert(sliceCalls, sliceIndex)
++                if sliceIndex == 3 then
++                    error("roster boom at 0xdeadbeef")
++                end
++            end
++
++            local before = GetJobsMetrics().Errors
++
++            -- One full pass (10 slices) then stop at the start of the next.
++            local waits = 0
++            WaitTicks = function()
++                waits = waits + 1
++                if waits >= 10 then
++                    -- The first pass made all ten WaitTicks calls: unwind now,
++                    -- before the monitor starts the next pass.
++                    error("stop-monitor-loop")
++                end
++            end
++
++            local ok, err = pcall(threads[1])
++            assert(not ok, "the sentinel unwinds the loop")
++            assert(string.find(tostring(err), "stop-monitor-loop", 1, true) ~= nil)
++
++            -- The pass completes and the broken slice is NOT retried: one
++            -- call per slice index inside the pass.
++            assert(table.getn(sliceCalls) == 10, "one pass = 10 slice calls")
++            local sliceThree = 0
++            for _, index in pairs(sliceCalls) do
++                if index == 3 then
++                    sliceThree = sliceThree + 1
++                end
++            end
++            assert(sliceThree == 1, "no retry of the failed slice")
++
++            -- Diagnostics: Errors +1, exactly one bounded WARN, with the tick
++            -- and the sanitized address.
++            assert(GetJobsMetrics().Errors == before + 1, "Errors grew by one")
++            local hits = 0
++            local sanitized = false
++            for _, message in pairs(logs) do
++                if string.find(message, "roster slice 3", 1, true) then
++                    hits = hits + 1
++                    assert(string.find(message, "tick=777", 1, true) ~= nil,
++                        "the WARN context carries the tick, got: " .. message)
++                    assert(string.find(message, "0xADDR", 1, true) ~= nil)
++                    sanitized = string.find(message, "0xdeadbeef", 1, true) == nil
++                end
++            end
++            assert(hits == 1, "exactly one WARN for the failed slice, got " .. tostring(hits))
++            assert(sanitized, "the raw address must not reach the log")
++        """)
++
++    def test_t6_read_tick_unavailable_is_reported_verbatim(self):
++        lua = self.runtime()
++        lua.execute(r"""
++            -- No GameTick at all: ReadTick returns false -> "unavailable".
++            Create({ Active = true, Polygon = { { 10, 0, 10 }, { 30, 0, 10 }, { 30, 0, 30 }, { 10, 0, 30 } } })
++            RosterTickSlice = function(sliceIndex)
++                if sliceIndex == 3 then
++                    error("plain boom")
++                end
++            end
++            local waits = 0
++            WaitTicks = function()
++                waits = waits + 1
++                if waits >= 11 then
++                    error("stop-monitor-loop")
++                end
++            end
++            pcall(threads[1])
++            local hit = false
++            for _, message in pairs(logs) do
++                if string.find(message, "roster slice 3 tick=unavailable", 1, true) then
++                    hit = true
++                end
++            end
++            assert(hit, "an unreadable tick is reported as unavailable")
++        """)
++
++    def test_t6_source_guards(self):
++        source = SIM_PATH.read_text()
++        self.assertIn('.. " tick=" .. tostring(RosterWatch.ReadTick() or "unavailable")', source)
++        self.assertIn('string.gsub(tostring(err), "0x%x+", function() return "0xADDR" end)', source)
++        # The failure branch still only reports and resets the pass memo: the
++        # original containment sequence is intact (no retry, no re-run).
++        self.assertIn("                RosterCycle = false\n"
++                      "                Memo = false\n"
++                      "                MemoDepth = 0", source)
++
++
++if __name__ == '__main__':
++    unittest.main()
+-- 
+2.39.5
+

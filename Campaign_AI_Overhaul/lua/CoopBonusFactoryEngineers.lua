@@ -891,4 +891,8 @@ return {
     CountForFactory = CountForFactory,
     BorrowSeedHelper = BorrowSeedHelper,
     ReleaseSeedHelper = ReleaseSeedHelper,
+    -- [DESYNC-FIX Z5] test visibility only: T7/T11 pin the deterministic
+    -- fail-closed semantics of these two; the logic itself must not change.
+    ProjectRoom = ProjectRoom,
+    AvailableAtHome = AvailableAtHome,
 }

@@ -2,7 +2,6 @@ do
 
 -- upvalue scope for performance
 local TableInsert = table.insert
-local TableRandom = table.random
 local TableEmpty = table.empty
 local TableRemove = table.remove
 
@@ -54,6 +53,7 @@ local CoopAirTrace
 local CoopProd
 local CoopDeterministic
 local CoopBaseReclaim
+local CoopRandom
 local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
 if selfMod then
     CoopLife = import(selfMod.location .. '/lua/CoopAttackLifecycle.lua')
@@ -62,6 +62,7 @@ if selfMod then
     CoopDiag = import(selfMod.location .. '/lua/CoopAIDiagnostics.lua')
     CoopAirTrace = import(selfMod.location .. '/lua/CoopAirUnitTrace.lua')
     CoopProd = import(selfMod.location .. '/lua/CoopProductionTrace.lua')
+    CoopRandom = import(selfMod.location .. '/lua/CoopRandom.lua')
     -- Optional module: isolate its import so a load failure there
     -- cannot take down the whole campaign brain (PSG ENGINE-RULES E-30).
     local detOk, detModule = pcall(import, selfMod.location .. '/lua/CoopDeterministicSquads.lua')
@@ -582,7 +583,7 @@ AIBrain = Class(CampaignAIBrain) {
                                     end
                                 end
                                 if priorityLevel then
-                                    local BuilderData = TableRandom(PossibleBuilders)
+                                    local BuilderData = CoopRandom.OfArray(PossibleBuilders)
                                     local Builder = BuilderData.Builder
                                     local Index = BuilderData.Index
                                     local suggestedFactories = {v.PrimaryFactories[typev]}

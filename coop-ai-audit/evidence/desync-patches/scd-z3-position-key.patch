@@ -1,0 +1,206 @@
+From 0854a7f0f312a4a08949bca1e35cc1fbc355d318 Mon Sep 17 00:00:00 2001
+From: IntenceResearching
+ <199213344+IntenceResearching@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 00:38:03 +0000
+Subject: [PATCH] Z3 (SCD): PositionKey as integer half-metres (format change)
+ + raw-position probe
+
+The old key format ("749" / "749.5") had a shifted signature for negative
+coordinates and the same equivalence classes as the new one: the rounding
+boundary of floor(v*2+0.5) lies at x.25/x.75, so 749.4999999 and
+749.5000001 map to the SAME half-metre (1499). The key is now
+math.floor(v*2+0.5) .. ":" .. math.floor(v*2+0.5) -- no "." branch; all
+36 consumers compare keys as opaque strings, none parses it.
+
+Mandatory pre-change probe (REPORT section 8): keys built from
+engine-unsnapned coordinates are the only desync candidates of this
+format. PositionKey counts them in JobsMetrics.RawPositionKeys and logs
+the raw %.12f values bounded by ScanNoticeLogLimit (tag [DESYNC-FIX Z3]),
+so a live session can count how many land within +/-1e-6 of the boundary;
+if the counter stays 0 in play, Z3 is a format change, not a fix.
+
+Tests: tests/test_z3_position_key.py - T5: 749.4999999 / 749.5000001 /
+749.5 -> one key; the boundary sits at 749.25/749.75 (1499 vs 1500); the
+key never contains a dot; snapped positions never trigger the probe;
+unsnapned ones are counted beyond the log limit and the 12th logged value
+is exact. Literal job keys in test_domain_jobs updated to the new format
+(rebuild:25:25 -> rebuild:50:50). Full suite: 312 passed; the Z12 gate
+stays green. Not run in game (TZ SS9).
+---
+ lua/sim/domain_visual_prototype.lua | 39 ++++++++++-----
+ tests/test_domain_jobs.py           |  5 +-
+ tests/test_z3_position_key.py       | 77 +++++++++++++++++++++++++++++
+ 3 files changed, 108 insertions(+), 13 deletions(-)
+ create mode 100644 tests/test_z3_position_key.py
+
+diff --git a/lua/sim/domain_visual_prototype.lua b/lua/sim/domain_visual_prototype.lua
+index f86a026..a4182a3 100644
+--- a/lua/sim/domain_visual_prototype.lua
++++ b/lua/sim/domain_visual_prototype.lua
+@@ -2919,6 +2919,7 @@ local JobsMetrics = {
+     HomeMoves = 0,
+     RejectNotIdle = 0,
+     ParkingPickups = 0,        -- v46: engineers taken while walking to their spot
++    RawPositionKeys = 0,       -- [DESYNC-FIX Z3] keys built from engine-unsnapned coordinates
+     TierWaiting = 0,           -- v47: rebuilds waiting for a higher-tier engineer
+     CascadeBuilds = 0,         -- v47: rebuilds started one tier lower
+     CascadeUpgrades = 0,       -- v47: upgrade orders issued on a cascade build
+@@ -2987,22 +2988,38 @@ local function IsInsideBounds(domain, position, margin)
+         and position[3] >= bounds.MinZ - margin and position[3] <= bounds.MaxZ + margin
+ end
+ 
++-- [DESYNC-FIX Z3 keys] begin
+ -- Forged Alliance snaps structure centres to half-integers (0.5 m grid: odd
+ -- skirts such as 1x1 walls land on x.5, even skirts such as 2x2 turrets land
+--- on x.0). Preserving 0.5 m resolution keeps integer coordinates formatted as
+--- "%d" while preventing 1x1 walls at 749.5 from colliding with 750.0.
+-local function HalfGridCoordString(value)
+-    local twice = math.floor(value * 2 + 0.5)
+-    local half = math.floor(twice / 2)
+-    if half * 2 == twice then
+-        return string.format("%d", half)
+-    end
+-    return string.format("%d.5", half)
++-- on x.0).
++-- [DESYNC-FIX Z3] формат ключа: целые полуметры вместо строки с ".5". Классы
++-- эквивалентности не меняются (граница округления у x.25/x.75; проверено в
++-- V3 перебором сетки, REPORT.md §4.6); старый формат давал сдвинутую подпись
++-- для отрицательных координат (-0.5 → "-1.5"). Это смена формата, не фикс:
++-- о достижимости границы — проб ниже и в игре (SS9).
++local function HalfGridKey(v)
++    return math.floor(v * 2 + 0.5)
+ end
+ 
+ local function PositionKey(position)
+-    return HalfGridCoordString(position[1]) .. ":" .. HalfGridCoordString(position[3])
+-end
++    local kx = HalfGridKey(position[1])
++    local kz = HalfGridKey(position[3])
++    -- Reachability probe (REPORT §8): ключ из неснапнутой движком координаты
++    -- — единственный кандидат в десинк для этого формата. Логируем исходные
++    -- значения под лимитом (как ScanNoticeLogLimit), чтобы живая партия
++    -- позволила посчитать, сколько попадает в полосу ±1e-6 от x.25/x.75.
++    -- Если счётчик в партии остался нулевым — Z3 не фикс, только формат.
++    local twiceX, twiceZ = position[1] * 2, position[3] * 2
++    if twiceX ~= math.floor(twiceX) or twiceZ ~= math.floor(twiceZ) then
++        JobsMetrics.RawPositionKeys = JobsMetrics.RawPositionKeys + 1
++        if JobsMetrics.RawPositionKeys <= ScanNoticeLogLimit then
++            WARN('[DESYNC-FIX Z3] unsnapned position for key "' .. kx .. ':' .. kz .. '": '
++                .. string.format('%.12f,%.12f', position[1], position[3]))
++        end
++    end
++    return kx .. ":" .. kz
++end
++-- [DESYNC-FIX Z3 keys] end
+ 
+ -- A building that once stood finished at a cell must be rebuilt there even if
+ -- the last snapshot caught it mid-construction when it was destroyed
+diff --git a/tests/test_domain_jobs.py b/tests/test_domain_jobs.py
+index f8800ec..282966d 100644
+--- a/tests/test_domain_jobs.py
++++ b/tests/test_domain_jobs.py
+@@ -906,7 +906,8 @@ class DomainJobsTests(unittest.TestCase):
+ 
+             local hasVitalRebuild = false
+             for _, job in pairs(jobSnapshot().Domains["2"].Jobs) do
+-                if job.Kind == "rebuild" and job.Key == "rebuild:25:25" then
++                -- [DESYNC-FIX Z3] keys are integer half-metres now: (25,25) -> 50:50.
++                if job.Kind == "rebuild" and job.Key == "rebuild:50:50" then
+                     hasVitalRebuild = true
+                 end
+             end
+@@ -1162,7 +1163,7 @@ class DomainJobsTests(unittest.TestCase):
+                 "walking engineers keep their IssueBuildMobile orders")
+ 
+             -- Wall w2 finishes first as a new entity at (15.5, 14.5); it must
+-            -- complete ONLY rebuild:15.5:14.5 and NOT steal rebuild:16.5:14.5!
++            -- complete ONLY rebuild:31:29 (= 15.5:14.5) and NOT steal rebuild:33:29 (= 16.5:14.5)!  [DESYNC-FIX Z3]
+             local newW2 = makeStructure({ 15.5, 0, 14.5 }, { Bp = "urb5101" })
+             ArmyBrains[1].Structures = { w1, newW2, w4, turret }
+             RosterTick()
+diff --git a/tests/test_z3_position_key.py b/tests/test_z3_position_key.py
+new file mode 100644
+index 0000000..e5b4eda
+--- /dev/null
++++ b/tests/test_z3_position_key.py
+@@ -0,0 +1,77 @@
++"""T5: the Z3 position key is integer half-metres and boundary-stable.
++
++The rounding boundary of ``floor(v*2+0.5)`` lies at x.25 / x.75, so
++749.4999999 and 749.5000001 must produce the SAME key (both round to
++half-metre 1499); the key never contains a "."; the unsnapned-position
++probe counts raw coordinates bounded (TZ section 5, T5).
++"""
++from pathlib import Path
++import unittest
++
++from lupa.lua51 import LuaRuntime
++
++ROOT = Path(__file__).resolve().parents[1]
++SIM_MODULE = ROOT / "lua" / "sim" / "domain_visual_prototype.lua"
++
++BLOCK_BEGIN = "-- [DESYNC-FIX Z3 keys] begin"
++BLOCK_END = "-- [DESYNC-FIX Z3 keys] end"
++
++
++class PositionKeyTests(unittest.TestCase):
++    def setUp(self):
++        source = SIM_MODULE.read_text(encoding="utf-8")
++        self.assertEqual(source.count(BLOCK_BEGIN), 1)
++        self.assertEqual(source.count(BLOCK_END), 1)
++        block = source[source.index(BLOCK_BEGIN):source.index(BLOCK_END)]
++        self.lua = LuaRuntime()
++        self.lua.execute(r"""
++            __warns = {}
++            function WARN(msg) table.insert(__warns, tostring(msg)) end
++            ScanNoticeLogLimit = 12
++            JobsMetrics = { RawPositionKeys = 0 }
++        """ + block + r"""
++            function key(x, z) return PositionKey({ x, 0, z }) end
++            function rawCount() return JobsMetrics.RawPositionKeys end
++            function warnCount() return #__warns end
++            function lastWarn() return __warns[#__warns] end
++        """)
++
++    def test_t5_749_5_neighbourhood_maps_to_one_key(self):
++        key = self.lua.eval('key')
++        self.assertEqual(str(key(749.4999999, 128.0)), str(key(749.5000001, 128.0)))
++        self.assertEqual(str(key(749.4999999, 128.0)), str(key(749.5, 128.0)))
++
++    def test_t5_boundary_lies_at_quarter_points(self):
++        key = self.lua.eval('key')
++        # The rounding boundary lies exactly at x.25 (and x.75): values below
++        # and above it land in different half-metre classes.
++        self.assertEqual(str(key(749.2499999, 0)), '1498:0')
++        self.assertEqual(str(key(749.25, 0)), '1499:0')
++        self.assertEqual(str(key(749.75, 0)), '1500:0')
++
++    def test_t5_key_contains_no_dot_and_is_half_metres(self):
++        key = self.lua.eval('key')
++        value = str(key(749.5, 128.25))
++        self.assertNotIn('.', value)
++        self.assertEqual(value, '1499:257')
++
++    def test_t5_snapned_positions_do_not_trigger_the_probe(self):
++        key = self.lua.eval('key')
++        key(750.0, 128.5)      # engine-snapped: x.0 and x.5
++        key(749.5, 129.0)
++        self.assertEqual(int(self.lua.eval('rawCount')()), 0)
++        self.assertEqual(int(self.lua.eval('warnCount')()), 0)
++
++    def test_t5_unsnapned_positions_are_counted_and_logged_bounded(self):
++        key = self.lua.eval('key')
++        for index in range(20):
++            key(749.3333 + index * 0.0001, 128.0)  # unsnapned: 749.3333*2 is fractional
++        self.assertEqual(int(self.lua.eval('rawCount')()), 20)
++        self.assertEqual(int(self.lua.eval('warnCount')()), 12)  # ScanNoticeLogLimit
++        warning = str(self.lua.eval('lastWarn')())
++        self.assertIn('[DESYNC-FIX Z3] unsnapned position', warning)
++        self.assertIn('749.334400000000', warning)  # the 12th raw value, %.12f
++
++
++if __name__ == '__main__':
++    unittest.main()
+-- 
+2.39.5
+

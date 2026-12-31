@@ -1,0 +1,172 @@
+From ab0e9044bbaf023730ea2614b94bff1423d0fde0 Mon Sep 17 00:00:00 2001
+From: IntenceResearching
+ <199213344+IntenceResearching@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 00:34:51 +0000
+Subject: [PATCH] Z2 (SCD): full order in RecruitWork.Open before the JobCap
+ truncation
+
+RecruitWork.Open built its list from pairs(domain.Jobs) and sorted by
+LegSq alone; with equal LegSq (symmetric jobs around a square base) the
+while table.getn(list) > JobCap truncation therefore depended on the hash
+order of the jobs table, which differs between clients.
+
+The comparator now orders by LegSq, then the job position (Pos[1], Pos[3]),
+then the job's key in domain.Jobs (present by construction; (Key or "")
+is a guard), returning false for fully equal keys; truncation stays
+strictly after the sort (comment added).
+
+Tests: tests/test_z2_recruitwork.py - T4: the same 14 jobs (12 equidistant
+around the centre, one nearer, one farther) presented in two different
+pairs() orders via reversed sequence keys open the identical capped set of
+12; the truncation deterministically drops the maximum by (Pos[1], Pos[3],
+Key) among the LegSq ties, not an arbitrary member. Full suite: 307
+passed; the Z12 gate stays green. Not run in game (TZ SS9).
+---
+ lua/sim/domain_visual_prototype.lua | 26 +++++++-
+ tests/test_z2_recruitwork.py        | 96 +++++++++++++++++++++++++++++
+ 2 files changed, 121 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_z2_recruitwork.py
+
+diff --git a/lua/sim/domain_visual_prototype.lua b/lua/sim/domain_visual_prototype.lua
+index 3642cbc..f86a026 100644
+--- a/lua/sim/domain_visual_prototype.lua
++++ b/lua/sim/domain_visual_prototype.lua
+@@ -1949,8 +1949,32 @@ function RecruitWork.Open(domain)
+             end
+         end
+         if table.getn(list) > 1 then
+-            table.sort(list, function(a, b) return a.LegSq < b.LegSq end)
++            -- [DESYNC-FIX Z2] полный порядок вместо одного LegSq: при равных
++            -- LegSq (симметричные задания квадратной базы) вход из pairs(jobs)
++            -- идёт в хеш-порядке, и усечение ниже зависело от него. Вторичные
++            -- ключи: позиция задания, затем его ключ в domain.Jobs (есть по
++            -- построению; (… or "") — страховка).
++            table.sort(list, function(a, b)
++                if a.LegSq ~= b.LegSq then
++                    return a.LegSq < b.LegSq
++                end
++                local pa, pb = a.Job.Pos, b.Job.Pos
++                if pa[1] ~= pb[1] then
++                    return pa[1] < pb[1]
++                end
++                if pa[3] ~= pb[3] then
++                    return pa[3] < pb[3]
++                end
++                local ka = (a.Job.Key or "")
++                local kb = (b.Job.Key or "")
++                if ka ~= kb then
++                    return ka < kb
++                end
++                return false
++            end)
+         end
++        -- Усечение строго после сортировки [DESYNC-FIX Z2]: срезает худший
++        -- хвост по полному порядку, а не произвольные элементы среди равных LegSq.
+         while table.getn(list) > JobCap do
+             table.remove(list)
+         end
+diff --git a/tests/test_z2_recruitwork.py b/tests/test_z2_recruitwork.py
+new file mode 100644
+index 0000000..a1e714f
+--- /dev/null
++++ b/tests/test_z2_recruitwork.py
+@@ -0,0 +1,96 @@
++"""T4: RecruitWork.Open truncation no longer depends on the pairs() order.
++
++The input is built from ``for _, job in pairs(jobs)``: with equal LegSq
++(symmetric jobs around a square base) and the JobCap truncation, the job
++set used to depend on the hash order of the jobs table. The Z2 comparator
++sorts by LegSq, then job position, then the job's key in domain.Jobs, so
++two domains holding the same 14 jobs in different table orders must open
++the same capped set (TZ section 5, T4).
++"""
++from pathlib import Path
++import unittest
++
++from lupa.lua51 import LuaRuntime
++
++from test_domain_jobs import MOCKS, SIM_SOURCE
++
++EQUIDISTANT = [
++    (130, 140), (70, 140), (130, 60), (70, 60),
++    (140, 130), (140, 70), (60, 130), (60, 70),
++    (150, 100), (50, 100), (100, 150), (100, 50),
++]  # all (dx^2 + dz^2) == 2500 around the centre (100, 100)
++
++
++class RecruitWorkOpenTests(unittest.TestCase):
++    def setUp(self):
++        self.lua = LuaRuntime(unpack_returned_tuples=True)
++        self.lua.execute(MOCKS)
++        # The file keeps RecruitWork as a file-scope local; the main chunk can
++        # hand it to the test with a plain return tail.
++        self.exports = self.lua.execute(SIM_SOURCE + "\nreturn { RecruitWork = RecruitWork }")
++
++    def jobs(self, ordering):
++        """14 jobs: 12 equidistant (LegSq == 2500), one nearer, one farther.
++
++        ``ordering`` maps the array keys 1..14 (pairs() walks a sequence in
++        order) to the jobs, so two orderings present the same job set in
++        different input orders.
++        """
++        # A real Lua table with sequential numeric keys 1..14: pairs() walks a
++        # sequence in order, so the mapping decides the input order.
++        jobs = self.lua.table()
++        rows = [("near", 110, 100)]
++        for x, z in EQUIDISTANT:
++            rows.append(("sym", x, z))
++        rows.append(("far", 170, 100))
++        for key in range(1, 15):
++            kind, x, z = rows[ordering[key - 1]]
++            jobs[key] = self.lua.eval(
++                '{Key = "job_%02d_%s", Kind = "repair", Pos = { %d, 0, %d }}'
++                % (ordering[key - 1] + 1, kind, x, z))
++        return jobs
++
++    def domain(self, jobs):
++        # Polygon centroid: (100, 100).
++        return self.lua.eval('{ Id = 1, Owner = 1, Polygon = { { 90, 0, 90 }, { 110, 0, 90 }, { 110, 0, 110 }, { 90, 0, 110 } } }'), jobs
++
++    def open_keys(self, ordering):
++        domain, jobs = self.domain(self.jobs(ordering))
++        domain['Jobs'] = jobs
++        opened = self.exports['RecruitWork']['Open'](domain)
++        keys = []
++        for _, entry in opened.items():
++            keys.append(str(entry['Job']['Key']))
++        return keys
++
++    def test_t4_same_set_in_different_input_orders_gives_the_same_capped_set(self):
++        forward = list(range(14))
++        backward = list(reversed(forward))
++        keys_a = self.open_keys(forward)
++        keys_b = self.open_keys(backward)
++        self.assertEqual(keys_a, keys_b)
++        self.assertEqual(len(keys_a), 12)
++
++    def test_t4_truncation_drops_the_far_tail_deterministically(self):
++        keys = self.open_keys(list(range(14)))
++        self.assertIn('job_01_near', keys)
++        self.assertNotIn('job_14_far', keys)
++        # Only 11 of the 12 equidistant jobs survive the cap; the dropped one
++        # is the largest by (Pos[1], Pos[3], Key) among LegSq == 2500, not an
++        # arbitrary member of the tie.
++        sym_keys = [key for key in keys if '_sym' in key]
++        self.assertEqual(len(sym_keys), 11)
++        # The dropped equidistant job is the maximum by (Pos[1], Pos[3], Key):
++        # (150, 100) has the largest Pos[1] of the ring, so job_10_sym goes.
++        self.assertEqual(sorted(sym_keys),
++                         sorted('job_%02d_sym' % index for index in (2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13)))
++
++    def test_t4_memo_cache_is_bypassed_without_a_tick(self):
++        # Memo starts as false: two consecutive opens recompute the same result.
++        first = self.open_keys(list(range(14)))
++        second = self.open_keys(list(range(14)))
++        self.assertEqual(first, second)
++
++
++if __name__ == '__main__':
++    unittest.main()
+-- 
+2.39.5
+
