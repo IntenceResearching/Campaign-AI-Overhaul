@@ -1,0 +1,29 @@
+# Z12 allowlist (CAO) — каждое гашение с обоснованием (ТЗ §6 / [код] сверка дерева v64).
+# Формат: <file>:<line-or-*>:<regex>; см. docstring tools/nondet_scan.py.
+
+# [код] SORT-TOSTRING, CoopEngineerCensus Nearest(): name/bestName — ключи
+# brain.BaseManagers; по всему дереву CAO BaseManagers индексируются строками
+# (unit.BaseName, ep.baseName, имя базы). tostring от строки идемпотентен —
+# это ДЕТЕРМИНИРОВАННЫЙ тай-брейк pairs-обхода (устраняет зависимость от
+# хеш-порядка), а не дефект.
+Campaign_AI_Overhaul/lua/CoopEngineerCensus.lua:*:tostring\(name\) < tostring\(bestName\)
+
+# [код] ложное срабатывание шаблона: `>` — сравнение ВНУТРИ аргумента
+# tostring (булево значение в диагностической лог-конкатенации), а не
+# операнд компаратора: … ' upgrading=' .. tostring((scan.upgrading or 0) > 0).
+Campaign_AI_Overhaul/lua/CoopStructureAutoUpgrade.lua:*:tostring\(\(scan\.upgrading or 0\) > 0\)
+
+# [код] RNG-MATH, CoopDeterministicSquads SimRandomInt() и CoopAttackPressure
+# SimRandomInt(): math.random(n) — только fallback при ОТСУТСТВИИ движкового
+# Random (rawget(_G,'Random') не function). В сим-потоке движка Random
+# существует всегда (C-function), ветка недостижима в игре и жива только в
+# мок-окружении офлайн-тестов; рабочие вызовы идут через движковый Random.
+Campaign_AI_Overhaul/lua/CoopDeterministicSquads.lua:*:return math\.random\(n\)
+Campaign_AI_Overhaul/lua/CoopAttackPressure.lua:*:return math\.random\(n\)
+
+# [код] модель мира ТЗ: UI-поток ≠ сим. Перечисленные файлы исполняются в
+# UI-потоке (OnSync-хук и hook/lua/ui/**), импорт /lua/ui/ модулей оттуда
+# легален и в сим не входит; правило BRIDGE-UI-IMPORT адресует импорт UI из
+# файлов, исполняющихся в СИМ-потоке.
+Campaign_AI_Overhaul/hook/lua/UserSync.lua:*:import\s*\(\s*['"]/lua/ui/
+Campaign_AI_Overhaul/hook/lua/ui/*:*:import\s*\(\s*['"]/lua/ui/
