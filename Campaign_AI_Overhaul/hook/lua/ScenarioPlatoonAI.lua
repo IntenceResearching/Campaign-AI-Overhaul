@@ -17,7 +17,7 @@ local TableEmpty = table.empty
 local TableInsert = table.insert
 local TableRemove = table.remove
 local TableGetn = table.getn
-local TableRandom = table.random
+-- [DESYNC-FIX Z6] alias TableRandom удалён: вызовов в файле нет (ядро Z6h; REPORT §Z6)
 
 --- Transfers the platoon's units to the 'TransportPool' platoon, or the specified one if BaseName platoon data is given
 --- NOTE: Transports are assigned to the land platoon we want to transport, once their commands have been executed, they are reassigned to their original transport pool

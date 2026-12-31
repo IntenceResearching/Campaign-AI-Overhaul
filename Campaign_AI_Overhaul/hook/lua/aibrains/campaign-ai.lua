@@ -62,7 +62,7 @@ if selfMod then
     CoopDiag = import(selfMod.location .. '/lua/CoopAIDiagnostics.lua')
     CoopAirTrace = import(selfMod.location .. '/lua/CoopAirUnitTrace.lua')
     CoopProd = import(selfMod.location .. '/lua/CoopProductionTrace.lua')
-    CoopRandom = import(selfMod.location .. '/lua/CoopRandom.lua')
+    CoopRandom = import(selfMod.location .. '/lua/CoopRandom.lua') -- [DESYNC-FIX Z6] единственная точка RNG
     -- Optional module: isolate its import so a load failure there
     -- cannot take down the whole campaign brain (PSG ENGINE-RULES E-30).
     local detOk, detModule = pcall(import, selfMod.location .. '/lua/CoopDeterministicSquads.lua')
@@ -583,7 +583,7 @@ AIBrain = Class(CampaignAIBrain) {
                                     end
                                 end
                                 if priorityLevel then
-                                    local BuilderData = CoopRandom.OfArray(PossibleBuilders)
+                                    local BuilderData = CoopRandom.OfArray(PossibleBuilders) -- [DESYNC-FIX Z6] вместо TableRandom
                                     local Builder = BuilderData.Builder
                                     local Index = BuilderData.Index
                                     local suggestedFactories = {v.PrimaryFactories[typev]}

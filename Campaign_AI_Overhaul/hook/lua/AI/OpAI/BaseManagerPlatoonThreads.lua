@@ -41,11 +41,13 @@ end
 local CoopDiag
 local CoopAssist
 local CoopBonusFactoryEngineers
+local CoopRandom
 local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
 if selfMod then
     CoopAssist = import(selfMod.location .. '/lua/CoopAssistDiagnostics.lua')
     CoopDiag = import(selfMod.location .. '/lua/CoopAIDiagnostics.lua')
     CoopBonusFactoryEngineers = import(selfMod.location .. '/lua/CoopBonusFactoryEngineers.lua')
+    CoopRandom = import(selfMod.location .. '/lua/CoopRandom.lua') -- [DESYNC-FIX Z6] единственная точка RNG
 end
 assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul not found')
 assert(CoopBonusFactoryEngineers, 'Coop bonus factory engineers module not found')
@@ -75,7 +77,6 @@ local TableEmpty = table.empty
 local TableInsert = table.insert
 local TableRemove = table.remove
 local TableGetn = table.getn
-local TableRandom = table.random
 
 --- Automatically enables the auto-overcharge option for ACUs
 ---@param self Platoon
@@ -777,7 +778,7 @@ function DoConditionalBuild(singleEngineerPlatoon)
     -- Get unit plans from the scenario
     local unitToBuild, unitName
     if type(selectedBuild.name) == 'table' then
-		unitName = TableRandom(selectedBuild.name)
+		unitName = CoopRandom.OfArray(selectedBuild.name) -- [DESYNC-FIX Z6] вместо TableRandom
         unitToBuild = ScenarioUtils.FindUnit(unitName, Scenario.Armies[aiBrain.Name].Units)
         if not unitToBuild then error('Unit with name "' .. unitName .. '" could not be found for conditional building.') return end
     else

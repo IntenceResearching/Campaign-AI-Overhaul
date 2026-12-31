@@ -84,8 +84,8 @@ edit('hook/lua/AI/OpAI/BaseManagerPlatoonThreads.lua',
       ("    CoopBonusFactoryEngineers = import(selfMod.location .. '/lua/CoopBonusFactoryEngineers.lua')\n",
        "    CoopBonusFactoryEngineers = import(selfMod.location .. '/lua/CoopBonusFactoryEngineers.lua')\n"
        "    CoopRandom = import(selfMod.location .. '/lua/CoopRandom.lua')\n", 1),
-      ('\t\t\t\t\t\tunitName = TableRandom(selectedBuild.name)\n',
-       '\t\t\t\t\t\tunitName = CoopRandom.OfArray(selectedBuild.name)\n', 1)])
+      ('\t\tunitName = TableRandom(selectedBuild.name)\n',
+       '\t\tunitName = CoopRandom.OfArray(selectedBuild.name)\n', 1)])
 
 # --- Z6h: ScenarioPlatoonAI ------------------------------------------------------
 edit('hook/lua/ScenarioPlatoonAI.lua',
