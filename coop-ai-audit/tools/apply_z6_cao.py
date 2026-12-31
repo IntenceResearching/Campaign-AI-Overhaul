@@ -37,18 +37,33 @@ def edit(rel, inserts, replaces):
         print(f'skip (already applied): {rel}')
         return
     block = SELFMOD_BLOCK.encode('utf-8')
+    changed = False
     for anchor, count in inserts:
         anchor_b = anchor.encode('utf-8')
         found = src.count(anchor_b)
         assert found == count, f'{rel}: anchor {anchor[:60]!r} found {found}, want {count}'
         src = src.replace(anchor_b, block + anchor_b, count)
+        changed = True
     for old, new, count in replaces:
         old_b, new_b = old.encode('utf-8'), new.encode('utf-8')
         found = src.count(old_b)
+        if found == 0:
+            # Already in the final state: a removal whose old text is gone,
+            # or a replacement whose new text is present (verbatim, possibly
+            # extended by in-place marker comments elsewhere). Nothing to do.
+            if not new_b or new_b in src:
+                print(f'  already applied: {rel}: {old[:50]!r}')
+                continue
+            raise AssertionError(
+                f'{rel}: pattern {old[:70]!r} found 0 and its result is absent')
         assert found == count, f'{rel}: pattern {old[:70]!r} found {found}, want {count}'
         src = src.replace(old_b, new_b, count)
-    p.write_bytes(src)
-    print(f'ok: {rel}')
+        changed = True
+    if changed:
+        p.write_bytes(src)
+        print(f'ok: {rel}')
+    else:
+        print(f'skip (already applied, no change): {rel}')
 
 
 # --- Z6c/Z6d: aiarchetype-balanced -------------------------------------------
