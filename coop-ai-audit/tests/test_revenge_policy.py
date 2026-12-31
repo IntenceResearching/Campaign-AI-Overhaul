@@ -7,7 +7,7 @@ from pathlib import Path
 from lupa import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT.parent / 'Campaign_AI_Overhaul' / 'lua' / 'CoopRevengePolicy.lua'
+SRC = ROOT / 'prototypes' / 'CoopRevengePolicy.lua'
 
 
 def runtime():
@@ -159,7 +159,7 @@ class RevengePolicyTests(unittest.TestCase):
         from lupa import LuaRuntime as _LR
         lua = _LR(unpack_returned_tuples=True)
         lua.execute("function ParseEntityCategory(s) return 'CAT:' .. s end")
-        lua.execute((ROOT.parent / 'Campaign_AI_Overhaul/lua/CoopRevengeBuilder.lua').read_text(encoding='utf-8'))
+        lua.execute((ROOT / 'prototypes' / 'CoopRevengeBuilder.lua').read_text(encoding='utf-8'))
         lua.execute('''
             plan = {formation='AttackFormation', order='AttackMove', target={1,0,2},
                     mix = {counts = {uel0201=4, uel0103=4}}}

@@ -100,9 +100,9 @@ class RegistrationTests(unittest.TestCase):
                 self.assertEqual(f.contributed(f.import_mod(path)), 0)
             keys = f.stock_keys()
             self.assertEqual(len(keys), len(set(keys)))
-            self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1, refresh)
+            self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1, refresh)
             self.assertIn('CAIOLogLevel', keys)
-            self.assertEqual(len(keys), 20)  # 2 stock + 18 CAIO options
+            self.assertEqual(len(keys), 18)  # 2 stock + 16 CAIO options
 
     def test_fresh_environments_per_collector_call_still_dedup(self):
         # Models a collector that runs doscript into a new environment each
@@ -113,8 +113,8 @@ class RegistrationTests(unittest.TestCase):
                                fresh_env=True)
             self.assertEqual(f.contributed(env), 0)
         keys = f.stock_keys()
-        self.assertEqual(len(keys), 20)
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(len(keys), 18)
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
 
     def test_both_lobbyoptions_path_spellings_get_one_copy_each(self):
         f = Fixture(case_sensitive_cache=True)
@@ -122,38 +122,38 @@ class RegistrationTests(unittest.TestCase):
         for index in range(2):
             keys = f.stock_keys(index)
             self.assertEqual(len(keys), len(set(keys)), index)
-            self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1, index)
+            self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1, index)
 
     def test_existing_keys_are_not_replaced_or_duplicated(self):
-        f = Fixture(stock_keys=['CheatMult', 'CoopAttackPressureRevenge'])
+        f = Fixture(stock_keys=['CheatMult', 'CoopFactoryEngineerAssist'])
         before_other = dict(f.stock_modules[0].AIOpts[1])
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         keys = f.stock_keys()
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
         # Foreign keys stay untouched...
         self.assertEqual(dict(f.stock_modules[0].AIOpts[1]), before_other)
         # ...but a bare-key row under OUR key (no values/label/default)
         # cannot render in the dialog; v61 kept it untouched (the blank
         # row bug), the repair now restores the canonical definition in
         # place - same slot, still exactly one row.
-        revenge = f.stock_modules[0].AIOpts[2]
-        self.assertEqual(str(revenge['label']),
-                         'CAIO:OPT Revenge batches per lost attack squad')
-        self.assertEqual(int(revenge['default']), 1)
-        self.assertEqual(len(revenge['values']), 11)
-        self.assertEqual(int(revenge['values'][1]['key']), 0)
+        assist = f.stock_modules[0].AIOpts[2]
+        self.assertEqual(str(assist['label']),
+                         'CAIO:OPT Bonus factory engineers per factory')
+        self.assertEqual(int(assist['default']), 3)
+        self.assertEqual(len(assist['values']), 9)
+        self.assertEqual(int(assist['values'][1]['key']), 0)
 
-    def test_revenge_option_definition_survives_in_the_stock_list(self):
+    def test_assist_option_definition_survives_in_the_stock_list(self):
         f = Fixture()
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         opts = {str(o['key']): o for o in f.stock_modules[0].AIOpts.values()}
-        revenge = opts['CoopAttackPressureRevenge']
-        self.assertEqual(str(revenge['label']),
-                         'CAIO:OPT Revenge batches per lost attack squad')
-        self.assertEqual(int(revenge['default']), 1)
-        self.assertEqual(int(revenge['values'][1]['key']), 0)
-        self.assertEqual(len(revenge['values']), 11)
+        assist = opts['CoopFactoryEngineerAssist']
+        self.assertEqual(str(assist['label']),
+                         'CAIO:OPT Bonus factory engineers per factory')
+        self.assertEqual(int(assist['default']), 3)
+        self.assertEqual(int(assist['values'][1]['key']), 0)
+        self.assertEqual(len(assist['values']), 9)
 
     def test_frozen_stock_module_keeps_the_full_fail_safe_list(self):
         # v59 black-screen regression: foreign frozen tables may never abort
@@ -169,7 +169,7 @@ class RegistrationTests(unittest.TestCase):
         lua.execute(SRC)
         self.assertGreater(lua.eval('#AIOpts'), 0)
         keys = [str(o['key']) for o in lua.globals().AIOpts.values()]
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
         self.assertEqual(len(keys), len(set(keys)))
 
     def test_no_stock_list_at_all_still_yields_a_valid_list(self):
@@ -179,7 +179,7 @@ class RegistrationTests(unittest.TestCase):
         lua.execute(SRC)
         self.assertGreater(lua.eval('#AIOpts'), 0)
         keys = [str(o['key']) for o in lua.globals().AIOpts.values()]
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
 
 
 class StockDedupeTests(unittest.TestCase):
@@ -193,19 +193,19 @@ class StockDedupeTests(unittest.TestCase):
 
     def pollute(self, fixture, index=0, rows=5):
         parts = ["{key='CheatMult'}",
-                 "{key='CoopAttackPressureRevenge', label='EXISTING'}"]
-        parts += ["{key='CoopAttackPressureRevenge'}"] * (rows - 1)
+                 "{key='CoopFactoryEngineerAssist', label='EXISTING'}"]
+        parts += ["{key='CoopFactoryEngineerAssist'}"] * (rows - 1)
         fixture.stock_modules[index].AIOpts = fixture.lua.eval('{' + ','.join(parts) + '}')
 
     def test_screenshot_pattern_is_cleaned_first_entry_wins(self):
         f = Fixture()
         self.pollute(f)
-        self.assertEqual(f.stock_keys().count('CoopAttackPressureRevenge'), 5)
+        self.assertEqual(f.stock_keys().count('CoopFactoryEngineerAssist'), 5)
         env = f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         keys = f.stock_keys()
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
-        self.assertEqual(len(keys), 19)  # 1 stock + 18 CAIO options
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
+        self.assertEqual(len(keys), 17)  # 1 stock + 16 CAIO options
         self.assertIn('CAIOTraceMode', keys)
         self.assertEqual(f.contributed(env), 0)
         self.assertEqual(str(f.stock_modules[0].AIOpts[2]['label']), 'EXISTING')
@@ -218,7 +218,7 @@ class StockDedupeTests(unittest.TestCase):
         for index in range(2):
             keys = f.stock_keys(index)
             self.assertEqual(len(keys), len(set(keys)), index)
-            self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1, index)
+            self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1, index)
 
     def test_repeated_copies_and_refreshes_stay_clean(self):
         f = Fixture()
@@ -229,15 +229,15 @@ class StockDedupeTests(unittest.TestCase):
                 self.assertEqual(f.contributed(f.import_mod(path)), 0)
             keys = f.stock_keys()
             self.assertEqual(len(keys), len(set(keys)), refresh)
-            self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1, refresh)
-            self.assertEqual(len(keys), 19, refresh)
+            self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1, refresh)
+            self.assertEqual(len(keys), 17, refresh)
 
     def test_frozen_module_never_breaks_or_repeats_rows(self):
         lua = LuaRuntime()
         lua.execute(r"""
             __frozen = setmetatable({}, {__newindex = function() error('frozen') end})
-            __opts = {{key='CheatMult'}, {key='CoopAttackPressureRevenge'},
-                      {key='CoopAttackPressureRevenge'}, {key='CoopAttackPressureRevenge'}}
+            __opts = {{key='CheatMult'}, {key='CoopFactoryEngineerAssist'},
+                      {key='CoopFactoryEngineerAssist'}, {key='CoopFactoryEngineerAssist'}}
             __locked = setmetatable({},
                 {__index = function(t, k) if k == 'AIOpts' then return __opts end end,
                  __newindex = function() error('frozen module') end})
@@ -249,13 +249,13 @@ class StockDedupeTests(unittest.TestCase):
             lua.execute(SRC)
             keys = [str(o['key']) for o in lua.globals().AIOpts.values()]
             self.assertEqual(len(keys), len(set(keys)))
-            self.assertLessEqual(keys.count('CoopAttackPressureRevenge'), 1)
+            self.assertLessEqual(keys.count('CoopFactoryEngineerAssist'), 1)
             if previous is None:
                 self.assertGreater(len(keys), 0)  # fail-safe full list
             previous = keys
         stock = [str(o['key']) for o in lua.eval('__opts').values()]
         self.assertEqual(len(stock), len(set(stock)))
-        self.assertEqual(stock.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(stock.count('CoopFactoryEngineerAssist'), 1)
 
     def test_shipped_file_normalizes_before_deciding(self):
         self.assertIn('local function dedupeStockOpts(', SRC)
@@ -318,19 +318,19 @@ class SourceNormalizationTests(unittest.TestCase):
     def test_keyless_stray_copies_of_our_labels_are_removed_foreign_kept(self):
         f = Fixture()
         parts = ["{key='CheatMult'}",
-                 "{label='CAIO:OPT Revenge batches per lost attack squad'}",
+                 "{label='CAIO:OPT Bonus factory engineers per factory'}",
                  "{label='Foreign mod option'}"]
         f.stock_modules[0].AIOpts = f.lua.eval('{' + ','.join(parts) + '}')
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         keys = f.stock_keys()
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
         n, keylessOurs = f.lua.eval('''
             function(t)
                 local n, keylessOurs = 0, 0
                 for _, o in ipairs(t) do
                     n = n + 1
                     if type(o) == 'table' and o.key == nil
-                        and o.label == 'CAIO:OPT Revenge batches per lost attack squad' then
+                        and o.label == 'CAIO:OPT Bonus factory engineers per factory' then
                         keylessOurs = keylessOurs + 1
                     end
                 end
@@ -338,22 +338,22 @@ class SourceNormalizationTests(unittest.TestCase):
             end
         ''')(f.stock_modules[0].AIOpts)
         self.assertEqual(int(keylessOurs), 0)   # stray label-only copy removed
-        self.assertEqual(int(n), 20)            # CheatMult + foreign keyless + 18 CAIO
+        self.assertEqual(int(n), 18)            # CheatMult + foreign keyless + 16 CAIO
 
-    def test_first_wins_keeps_the_full_revenge_definition(self):
+    def test_first_wins_keeps_the_full_assist_definition(self):
         f = Fixture()
-        parts = ["{key='CoopAttackPressureRevenge', "
-                 "label='CAIO:OPT Revenge batches per lost attack squad', default=1, "
+        parts = ["{key='CoopFactoryEngineerAssist', "
+                 "label='CAIO:OPT Bonus factory engineers per factory', default=1, "
                  "values={ {key=0, text='0'}, {key=1, text='1'}, {key=2, text='2'} }}"]
-        parts += ["{key='CoopAttackPressureRevenge'}"] * 2
+        parts += ["{key='CoopFactoryEngineerAssist'}"] * 2
         f.stock_modules[0].AIOpts = f.lua.eval('{' + ','.join(parts) + '}')
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         keys = f.stock_keys()
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
-        revenge = f.lua.eval('''
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
+        assist = f.lua.eval('''
             function(t)
                 for _, o in ipairs(t) do
-                    if type(o) == 'table' and o.key == 'CoopAttackPressureRevenge' then
+                    if type(o) == 'table' and o.key == 'CoopFactoryEngineerAssist' then
                         return o
                     end
                 end
@@ -361,26 +361,26 @@ class SourceNormalizationTests(unittest.TestCase):
             end
         ''')(f.stock_modules[0].AIOpts)
         # the degraded later copies never overwrite the first definition
-        self.assertEqual(str(revenge['label']),
-                         'CAIO:OPT Revenge batches per lost attack squad')
-        self.assertEqual(int(revenge['default']), 1)
-        self.assertEqual(len(revenge['values']), 3)
+        self.assertEqual(str(assist['label']),
+                         'CAIO:OPT Bonus factory engineers per factory')
+        self.assertEqual(int(assist['default']), 1)
+        self.assertEqual(len(assist['values']), 3)
 
     def test_audit_log_reports_registration_and_removals(self):
         f = Fixture()
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         logs = [str(m) for m in f.logs().values()]
-        self.assertTrue(any('registered: caio_keys=18/18' in m for m in logs), logs)
+        self.assertTrue(any('registered: caio_keys=16/16' in m for m in logs), logs)
 
         polluted = Fixture()
         # 5 Revenge rows: 4 duplicates of the first (screenshot pattern)
         polluted.stock_modules[0].AIOpts = polluted.lua.eval('{'
-            + "{key='CheatMult'}, {key='CoopAttackPressureRevenge', label='EXISTING'},"
-            + "{key='CoopAttackPressureRevenge'}," * 4 + '}')
+            + "{key='CheatMult'}, {key='CoopFactoryEngineerAssist', label='EXISTING'},"
+            + "{key='CoopFactoryEngineerAssist'}," * 4 + '}')
         polluted.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         logs = [str(m) for m in polluted.logs().values()]
         self.assertTrue(any('[CAIO_LOBBY]' in m and 'dup_removed=4' in m for m in logs), logs)
-        self.assertTrue(any('caio_keys=18/18' in m for m in logs), logs)
+        self.assertTrue(any('caio_keys=16/16' in m for m in logs), logs)
 
 
 class ForeignRowRepairTests(unittest.TestCase):
@@ -396,14 +396,14 @@ class ForeignRowRepairTests(unittest.TestCase):
     unusable survivor is repaired from the canonical definition.
     """
 
-    REVENGE = 'CoopAttackPressureRevenge'
-    CANONICAL_LABEL = 'CAIO:OPT Revenge batches per lost attack squad'
+    ASSIST = 'CoopFactoryEngineerAssist'
+    CANONICAL_LABEL = 'CAIO:OPT Bonus factory engineers per factory'
 
-    def revenge_row(self, f):
+    def assist_row(self, f):
         return f.lua.eval('''
             function(t)
                 for _, o in ipairs(t) do
-                    if type(o) == 'table' and o.key == 'CoopAttackPressureRevenge' then
+                    if type(o) == 'table' and o.key == 'CoopFactoryEngineerAssist' then
                         return o
                     end
                 end
@@ -412,67 +412,67 @@ class ForeignRowRepairTests(unittest.TestCase):
         ''')(f.stock_modules[0].AIOpts)
 
     def usable_foreign_def(self, label='FOREIGN FULL'):
-        values = ', '.join("{key=%d, text='%d'}" % (i, i) for i in range(11))
-        return ("{key='CoopAttackPressureRevenge', label='" + label
+        values = ', '.join("{key=%d, text='%d'}" % (i, i) for i in range(9))
+        return ("{key='CoopFactoryEngineerAssist', label='" + label
                 + "', default=1, values={" + values + "}}")
 
     def test_broken_first_row_loses_to_later_usable_copy(self):
         f = Fixture()
         f.stock_modules[0].AIOpts = f.lua.eval(
-            "{ {key='CheatMult'}, {key='CoopAttackPressureRevenge'}, "
+            "{ {key='CheatMult'}, {key='CoopFactoryEngineerAssist'}, "
             + self.usable_foreign_def() + " }")
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         keys = f.stock_keys()
-        self.assertEqual(keys.count(self.REVENGE), 1)
-        self.assertEqual(len(keys), 19)  # 1 stock + 18 CAIO options
-        row = self.revenge_row(f)
+        self.assertEqual(keys.count(self.ASSIST), 1)
+        self.assertEqual(len(keys), 17)  # 1 stock + 16 CAIO options
+        row = self.assist_row(f)
         self.assertEqual(str(row['label']), 'FOREIGN FULL')
-        self.assertEqual(len(row['values']), 11)
+        self.assertEqual(len(row['values']), 9)
         logs = [str(m) for m in f.logs().values()]
         self.assertTrue(any('invalid_first_replaced=1' in m for m in logs), logs)
 
     def test_broken_only_row_is_repaired_from_canonical(self):
         f = Fixture()
         f.stock_modules[0].AIOpts = f.lua.eval(
-            "{ {key='CheatMult'}, {key='CoopAttackPressureRevenge'} }")
+            "{ {key='CheatMult'}, {key='CoopFactoryEngineerAssist'} }")
         env = f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
         keys = f.stock_keys()
-        self.assertEqual(keys.count(self.REVENGE), 1)
-        self.assertEqual(len(keys), 19)
-        row = self.revenge_row(f)
+        self.assertEqual(keys.count(self.ASSIST), 1)
+        self.assertEqual(len(keys), 17)
+        row = self.assist_row(f)
         self.assertEqual(str(row['label']), self.CANONICAL_LABEL)
-        self.assertEqual(int(row['default']), 1)
-        self.assertEqual(len(row['values']), 11)
+        self.assertEqual(int(row['default']), 3)
+        self.assertEqual(len(row['values']), 9)
         self.assertEqual(int(row['values'][1]['key']), 0)
-        self.assertEqual(str(row['values'][1]['text']), '0')
+        self.assertEqual(str(row['values'][1]['text']), 'Disabled (0)')
         self.assertEqual(f.contributed(env), 0)
         logs = [str(m) for m in f.logs().values()]
         self.assertTrue(any('values_repaired=1' in m for m in logs), logs)
 
     def test_textless_values_are_repaired(self):
         f = Fixture()
-        values = ', '.join('{key=%d}' % i for i in range(11))
+        values = ', '.join('{key=%d}' % i for i in range(9))
         f.stock_modules[0].AIOpts = f.lua.eval(
-            "{ {key='CoopAttackPressureRevenge', label='"
+            "{ {key='CoopFactoryEngineerAssist', label='"
             + self.CANONICAL_LABEL + "', default=1, values={"
             + values + "}} }")
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
-        row = self.revenge_row(f)
-        self.assertEqual(len(row['values']), 11)
-        self.assertEqual(str(row['values'][2]['text']), '1')
+        row = self.assist_row(f)
+        self.assertEqual(len(row['values']), 9)
+        self.assertEqual(str(row['values'][2]['text']), '1 per factory')
         logs = [str(m) for m in f.logs().values()]
         self.assertTrue(any('values_repaired=1' in m for m in logs), logs)
 
     def test_out_of_range_default_is_repaired(self):
         f = Fixture()
-        values = ', '.join("{key=%d, text='%d'}" % (i, i) for i in range(11))
+        values = ', '.join("{key=%d, text='%d'}" % (i, i) for i in range(9))
         f.stock_modules[0].AIOpts = f.lua.eval(
-            "{ {key='CoopAttackPressureRevenge', default=99, values={"
+            "{ {key='CoopFactoryEngineerAssist', default=99, values={"
             + values + "}} }")
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
-        row = self.revenge_row(f)
-        self.assertEqual(int(row['default']), 1)
-        self.assertEqual(len(row['values']), 11)
+        row = self.assist_row(f)
+        self.assertEqual(int(row['default']), 3)
+        self.assertEqual(len(row['values']), 9)
         logs = [str(m) for m in f.logs().values()]
         self.assertTrue(any('values_repaired=1' in m for m in logs), logs)
 
@@ -481,10 +481,10 @@ class ForeignRowRepairTests(unittest.TestCase):
         # owner's lobby to keep: repair must not clobber usable rows.
         f = Fixture()
         f.stock_modules[0].AIOpts = f.lua.eval(
-            "{ {key='CoopAttackPressureRevenge', label='FOREIGN SHORT', "
+            "{ {key='CoopFactoryEngineerAssist', label='FOREIGN SHORT', "
             "default=2, values={ {key=0, text='0'}, {key=1, text='1'} }} }")
         f.import_mod('/mods/campaign_ai_overhaul/lua/AI/LobbyOptions/lobbyoptions.lua')
-        row = self.revenge_row(f)
+        row = self.assist_row(f)
         self.assertEqual(str(row['label']), 'FOREIGN SHORT')
         self.assertEqual(int(row['default']), 2)
         self.assertEqual(len(row['values']), 2)
@@ -495,7 +495,7 @@ class ForeignRowRepairTests(unittest.TestCase):
 class MapselectCleanerTests(unittest.TestCase):
     """v67: rows appended AFTER our chunk are cleaned at draw time.
 
-    Owner log 28349901 on v66: clean 18/18 registration (no
+    Owner log 28349901 on v66: clean 16/16 registration (no
     `normalized` line) yet seven blank Revenge rows in the dialog. A
     LobbyOptions chunk executing after ours in the collector's map
     order appends rows to the shared stock list directly; the one-shot
@@ -505,7 +505,7 @@ class MapselectCleanerTests(unittest.TestCase):
     before the stock body builds its rows.
     """
 
-    REVENGE = 'CoopAttackPressureRevenge'
+    ASSIST = 'CoopFactoryEngineerAssist'
 
     def make_fixture_with_mapselect(self):
         f = Fixture()
@@ -519,7 +519,7 @@ class MapselectCleanerTests(unittest.TestCase):
                     local src = import('/lua/ui/lobby/lobbyoptions.lua').AIOpts
                     local rows = {}
                     for _, o in ipairs(src) do
-                        if o.key == 'CoopAttackPressureRevenge' then
+                        if o.key == 'CoopFactoryEngineerAssist' then
                             table.insert(rows, o)
                         end
                     end
@@ -534,8 +534,8 @@ class MapselectCleanerTests(unittest.TestCase):
         f.lua.eval('''
             function(t)
                 for i = 1, 3 do
-                    table.insert(t, {key='CoopAttackPressureRevenge',
-                        label='CAIO:OPT Revenge batches per lost attack squad',
+                    table.insert(t, {key='CoopFactoryEngineerAssist',
+                        label='CAIO:OPT Bonus factory engineers per factory',
                         default=1,
                         values={{key=0}, {key=1}, {key=2}}})
                 end
@@ -548,23 +548,23 @@ class MapselectCleanerTests(unittest.TestCase):
         self.assertTrue(bool(f.lua.eval("import('/lua/ui/dialogs/mapselect.lua')"
                                         ".CAIODedupeInstalled")))
         self.pollute_after_registration(f)
-        self.assertEqual(f.stock_keys().count(self.REVENGE), 4)
+        self.assertEqual(f.stock_keys().count(self.ASSIST), 4)
         drawn = f.lua.eval("import('/lua/ui/dialogs/mapselect.lua')"
                            ".RefreshOptions(true)")
         self.assertEqual(int(drawn), 1)
-        self.assertEqual(f.stock_keys().count(self.REVENGE), 1)
-        self.assertEqual(len(f.stock_keys()), 20)
+        self.assertEqual(f.stock_keys().count(self.ASSIST), 1)
+        self.assertEqual(len(f.stock_keys()), 18)
         row = f.lua.eval('''
             function(t)
                 for _, o in ipairs(t) do
-                    if type(o) == 'table' and o.key == 'CoopAttackPressureRevenge' then
+                    if type(o) == 'table' and o.key == 'CoopFactoryEngineerAssist' then
                         return o
                     end
                 end
                 return nil
             end
         ''')(f.stock_modules[0].AIOpts)
-        self.assertEqual(len(row['values']), 11)
+        self.assertEqual(len(row['values']), 9)
         logs = [str(m) for m in f.logs().values()]
         self.assertTrue(any('dialog-time normalized stock list:' in m for m in logs), logs)
         # a second draw stays clean and does not re-log a normalization
@@ -573,7 +573,7 @@ class MapselectCleanerTests(unittest.TestCase):
         self.assertEqual(int(drawn), 1)
 
     def test_foreign_key_textless_pollution_is_cleaned_by_label(self):
-        # Owner log 28349970 (v69): clean 18/18 registration, dialog
+        # Owner log 28349970 (v69): clean 16/16 registration, dialog
         # still drew seven Revenge rows and mapselect SetTextLine
         # failed 70x on LOCF(nil) - the polluter copies carry our
         # label under FOREIGN keys with textless values, so key dedupe
@@ -584,26 +584,25 @@ class MapselectCleanerTests(unittest.TestCase):
         f.lua.eval('''
             function(t)
                 for i = 1, 3 do
-                    table.insert(t, {key='ForeignRevenge' .. i,
-                        label='CAIO:OPT Revenge batches per lost attack squad',
+                    table.insert(t, {key='ForeignAssist' .. i,
+                        label='CAIO:OPT Bonus factory engineers per factory',
                         default=1,
                         values={{key=0}, {key=1}}})
                 end
-                table.insert(t, {key='ForeignUsableRevenge',
-                    label='CAIO:OPT Revenge batches per lost attack squad',
+                table.insert(t, {key='ForeignUsableAssist',
+                    label='CAIO:OPT Bonus factory engineers per factory',
                     default=1,
                     values={{key=0, text='0'}, {key=1, text='1'}}})
             end
         ''')(f.stock_modules[0].AIOpts)
         f.lua.eval("import('/lua/ui/dialogs/mapselect.lua').RefreshOptions(true)")
         keys = f.stock_keys()
-        self.assertEqual(keys.count(self.REVENGE), 1)
+        self.assertEqual(keys.count(self.ASSIST), 1)
         for i in (1, 2, 3):
-            self.assertNotIn('ForeignRevenge%d' % i, keys)
-        self.assertIn('ForeignUsableRevenge', keys)
+            self.assertNotIn('ForeignAssist%d' % i, keys)
+        self.assertIn('ForeignUsableAssist', keys)
         logs = [str(m) for m in f.logs().values()]
         self.assertTrue(any('mapselect cleaner installed' in m for m in logs), logs)
-        self.assertTrue(any('dialog-time first pass:' in m for m in logs), logs)
         self.assertTrue(any('label_dup_removed=3' in m for m in logs), logs)
 
     def test_cleaner_installs_once_across_reimports(self):

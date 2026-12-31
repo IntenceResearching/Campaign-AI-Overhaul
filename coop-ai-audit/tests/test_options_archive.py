@@ -75,14 +75,6 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(opts['CAIOTraceMode'].default, 1)  # traces off by default
         self.assertEqual([int(v.key) for v in opts['CAIOTraceMode']['values'].values()], [1, 2, 3])
 
-    def test_revenge_batches_option_range(self):
-        opts = menu()
-        opt = opts['CoopAttackPressureRevenge']
-        keys = [int(v.key) for v in opt['values'].values()]
-        self.assertEqual(keys, list(range(0, 11)))
-        # default is a 1-based index into values; index 1 -> key 0.
-        self.assertEqual(int(opt['values'][opt.default].key), 0)
-
     def test_options_register_once_per_session(self):
         # FAF imports LobbyOptions.lua once per installed mod copy; with
         # several copies in the mods folder a collector without key-dedup
@@ -108,7 +100,7 @@ class MenuTests(unittest.TestCase):
         # and contribute nothing, even with no marker anywhere.
         lua = LuaRuntime()
         lua.execute('''
-            __env = {AIOpts = {{key = 'CoopAttackPressureRevenge'}}}
+            __env = {AIOpts = {{key = 'CoopFactoryEngineerAssist'}}}
             import = function(path) return __env end
         ''')
         src = (MOD / 'lua/AI/LobbyOptions/LobbyOptions.lua').read_text()
@@ -173,7 +165,7 @@ class RegistrationContractTests(unittest.TestCase):
         self.assertEqual(lua.eval('#AIOpts'), 0)
         keys = [str(o['key']) for o in lua.eval('__stock.AIOpts').values()]
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
         self.assertGreater(len(keys), 10)
 
     def test_options_reimport_does_not_grow_stock_list(self):
@@ -207,7 +199,7 @@ class RegistrationContractTests(unittest.TestCase):
         self.assertGreater(lua.eval('#AIOpts'), 0)
         keys = [str(o['key']) for o in lua.globals().AIOpts.values()]
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(keys.count('CoopAttackPressureRevenge'), 1)
+        self.assertEqual(keys.count('CoopFactoryEngineerAssist'), 1)
 
 
 class ResolveTests(unittest.TestCase):
@@ -217,33 +209,25 @@ class ResolveTests(unittest.TestCase):
         lua.execute('resolve.Apply()')
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopEngineerMinimum'), 4)
         self.assertEqual(lua.eval('ScenarioInfo.Options.CoopFactoryEngineerAssist'), 7)
-        self.assertEqual(lua.eval('resolve.Boost()'), 0)
-        # Custom revenge count comes from the lobby option (default 0 above).
-        lua.execute('ScenarioInfo.Options.CoopAttackPressureRevenge=10')
-        self.assertEqual(lua.eval('resolve.Boost()'), 10)
-        lua.execute('ScenarioInfo.Options.CoopAttackPressureRevenge=0')
-        self.assertEqual(lua.eval('resolve.Boost()'), 0)
+        # v72: the removed revenge options are not invented by the preset layer.
+        self.assertIsNone(lua.eval('ScenarioInfo.Options.CoopAttackPressureRevenge'))
 
     def test_preset_override_table(self):
         expectations = {
             2: dict(CoopEngineerMinimum=2, CoopFactoryEngineerAssist=0,
-                    CoopStructureAutoUpgrade=1, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=1, CoopAttackPressureRevenge=0),
+                    CoopStructureAutoUpgrade=1, CoopFactoryAutoUpgrade=1),
             3: dict(CoopEngineerMinimum=4, CoopFactoryEngineerAssist=1,
-                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=1,
-                    CoopAttackPressure=3, CoopAttackPressureRevenge=1),
+                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=1),
             4: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=3,
-                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, CoopAttackPressureRevenge=2),
+                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2),
             5: dict(CoopEngineerMinimum=6, CoopFactoryEngineerAssist=8,
-                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2,
-                    CoopAttackPressure=3, CoopAttackPressureRevenge=3),
+                    CoopStructureAutoUpgrade=2, CoopFactoryAutoUpgrade=2),
         }
         for preset, want in expectations.items():
             lua, resolve = resolve_module()
             lua.execute(
                 'ScenarioInfo.Options={CAIODifficulty=%d,CoopEngineerMinimum=0,CoopFactoryEngineerAssist=0,'
-                'CoopStructureAutoUpgrade=2,CoopFactoryAutoUpgrade=2,CoopAttackPressure=4}' % preset)
+                'CoopStructureAutoUpgrade=2,CoopFactoryAutoUpgrade=2}' % preset)
             lua.execute('resolve.Apply()')
             for key, value in want.items():
                 self.assertEqual(lua.eval('ScenarioInfo.Options.' + key), value, (preset, key))
@@ -251,16 +235,10 @@ class ResolveTests(unittest.TestCase):
             self.assertIsNone(lua.eval('ScenarioInfo.CoopAttackPressureBoost'))
             # idempotent
             lua.execute('resolve.Apply()')
-            self.assertEqual(lua.eval('resolve.Boost()'), want['CoopAttackPressureRevenge'])
-
-    def test_preset_arms_enemy_aggression(self):
-        # Medium/Hard/Ultrahard arm the scope (mode 3) so their revenge
-        # counts (1/2/3) can trigger; Easy stays disabled with count 0.
-        for preset, boost in ((3, 1), (4, 2), (5, 3)):
-            lua, resolve = resolve_module()
-            lua.execute('ScenarioInfo.Options={CAIODifficulty=%d}' % preset)
-            self.assertEqual(lua.eval('resolve.Boost()'), boost)
-            self.assertEqual(lua.eval('ScenarioInfo.Options.CoopAttackPressure'), 3)
+            self.assertEqual(lua.eval('ScenarioInfo.Options.CoopEngineerMinimum'), want['CoopEngineerMinimum'])
+            # v72: presets never write the removed pressure/revenge options.
+            self.assertIsNone(lua.eval('ScenarioInfo.Options.CoopAttackPressure'))
+            self.assertIsNone(lua.eval('ScenarioInfo.Options.CoopAttackPressureRevenge'))
 
 
 class LogLevelTests(unittest.TestCase):

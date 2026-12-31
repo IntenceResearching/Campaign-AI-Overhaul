@@ -35,9 +35,11 @@ def helper_files():
 class HelperIdentityTests(unittest.TestCase):
     def test_one_identical_helper_in_every_resolving_file(self):
         found = helper_files()
-        # 18 sites per the Z0 zone list (v64 tree: the 20 v50 sites plus
-        # CoopDeterministicSquads.lua introduced later) across 18 files.
-        self.assertEqual(len(found), 18, sorted(found))
+        # 11 sites per the Z0 zone list across 11 files. v72 cut the
+        # attack pressure / revenge mechanic: its module and the six
+        # OpAI child-count hooks (plus GenerateNaval) no longer resolve
+        # the mod location, so their dead helper copies went with them.
+        self.assertEqual(len(found), 11, sorted(found))
         self.assertEqual(len(set(found.values())), 1,
                          'ResolveSelfMod copies must stay byte-identical')
 

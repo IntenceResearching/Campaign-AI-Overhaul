@@ -40,12 +40,10 @@ end
 -- New modules live under the active mod, not in the base game's hook namespace.
 local CoopLife
 local CoopDiag
-local CoopPressure
 local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
 if selfMod then
     CoopLife = import(selfMod.location .. '/lua/CoopAttackLifecycle.lua')
     CoopDiag = import(selfMod.location .. '/lua/CoopAIDiagnostics.lua')
-    CoopPressure = import(selfMod.location .. '/lua/CoopAttackPressure.lua')
 end
 assert(CoopDiag, 'Coop AI diagnostics: active mod campaign_ai_overhaul not found')
 local Utilities = import("/lua/utilities.lua")
@@ -357,16 +355,6 @@ AttackManager = ClassSimple {
 				-- If UsePool is true, it can cause some wonky behaviour, it can additionally grab units from the ArmyPool, but will mess up the actual unit counts defined in the platoon templates
 				-- This can result in platoons not forming properly, thus units sitting at their bases cluttering up
 				-- By default it's practically not used at all
-                local pressureBatchToken
-                if CoopPressure then
-                    local baseCount = CoopPressure.BaseCount and CoopPressure.BaseCount(v.PlatoonName)
-                    local selected, token, handled = CoopPressure.PrepareBatch(
-                        self.brain, v.PlatoonName, combineList, baseCount)
-                    if handled then
-                        combineList = selected
-                        pressureBatchToken = token
-                    end
-                end
                 if CoopDiag.Enabled() then
                     CoopDiag.Event(self.brain, 'combine:' .. tostring(v.PlatoonName),
                         'children=' .. table.getn(combineList) .. ' use_pool=' .. tostring(v.UsePool), 30)
@@ -378,9 +366,6 @@ AttackManager = ClassSimple {
                         tempPlatoon = self.brain:CombinePlatoons(combineList, v.AIName)
                     else
                         tempPlatoon = self.brain:CombinePlatoons(combineList)
-                    end
-                    if pressureBatchToken and tempPlatoon and CoopPressure then
-                        CoopPressure.BatchFormed(self.brain, pressureBatchToken, tempPlatoon)
                     end
                     local formation = 'GrowthFormation'
 					
@@ -453,9 +438,6 @@ AttackManager = ClassSimple {
                     tempPlatoon.PlatoonData.PlatoonName = v.PlatoonName
 
 					-- Set the platoon AI function
-                    if CoopPressure then
-                        CoopPressure.Start(self.brain, tempPlatoon, v.PlatoonName)
-                    end
                     if CoopDiag.Enabled() then
                         CoopDiag.Event(self.brain, 'dispatch:' .. tostring(v.PlatoonName),
                             'id=' .. tostring(tempPlatoon) .. ' units=' .. table.getn(tempPlatoon:GetPlatoonUnits())
@@ -465,10 +447,7 @@ AttackManager = ClassSimple {
                         CoopDiag.StartEngineerAttackTrace(self.brain, tempPlatoon, v.PlatoonName, v.AIThread)
                         CoopLife.Start(self.brain, tempPlatoon, v.PlatoonName)
                     end
-                    if pressureBatchToken and pressureBatchToken.kind == 'revenge' and pressureBatchToken.target and CoopPressure then
-                        tempPlatoon:SetPlatoonFormationOverride('AttackFormation')
-                        tempPlatoon:ForkAIThread(CoopPressure.RevengeThread(pressureBatchToken.target))
-                    elseif v.AIThread then
+                    if v.AIThread then
                         tempPlatoon:ForkAIThread(import(v.AIThread[1])[v.AIThread[2]])
 					end
 					

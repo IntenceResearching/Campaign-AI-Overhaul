@@ -7,8 +7,8 @@
 -- filters, trap blacklist, round-robin alternator between similar units),
 -- so the template handed to PBM is a stock-shaped one. Squads are ordered through ordinary
 -- PlatoonFormBuilder entries (brain:PBMAddPlatoon) whose BuildConditions
--- gate on: attack-pressure scope enabled for the army (same gate as revenge),
--- a factory of the required tier/domain existing, and the rotation below.
+-- gate on a factory of the required tier/domain existing, and on the
+-- rotation below.
 --
 -- Rotation per army+domain: variants are picked in listed order. For Land
 -- and Air a size ladder caps the squad size (10 -> 16 -> 20 -> 24 -> reset);
@@ -447,8 +447,6 @@ local function LogLine(army, msg)
 end
 
 local modLocation
-local pressureModule
-local pressureTried = false
 
 -- [DESYNC-FIX Z0] Детерминированный поиск собственной копии мода по префиксу uid.
 -- Почему: __active_mods — массив в порядке загрузки модов, а этот порядок у
@@ -498,16 +496,6 @@ local function FindModLocation()
     return modLocation
 end
 
-local function ResolvePressure()
-    if pressureTried then return pressureModule end
-    pressureTried = true
-    local loc = FindModLocation()
-    if loc then
-        local ok, module = pcall(import, loc .. '/lua/CoopAttackPressure.lua')
-        if ok and type(module) == 'table' then pressureModule = module end
-    end
-    return pressureModule
-end
 
 local FACTION_TAGS = { [0] = 'UEF', [1] = 'AEON', [2] = 'CYBRAN', [3] = 'SERAPHIM' }
 
@@ -667,10 +655,6 @@ end
 -- class) are excluded from the pool entirely.
 function VariantSelected(brain, domain, variantName)
     local ok, result = pcall(function()
-        local pressure = ResolvePressure()
-        if pressure and pressure.PressureEnabledFor then
-            if not pressure.PressureEnabledFor(brain) then return false end
-        end
         local perArmy = ArmyState(brain)
         if not perArmy then return false end
         local state = DomainState(brain, domain)
@@ -769,35 +753,7 @@ function VariantSelected(brain, domain, variantName)
     return ok and result == true
 end
 
-local MASTER_TOKENS = {
-    Land = { 'BasicLandAttack', 'LandAssault' },
-    Air = { 'AirAttacks_AirAttack', 'LightAirAttack', 'AirAttacks' },
-    Sea = { 'NavalAttacks', 'NavalFleet' },
-}
 
--- A real AttackManager master name of this domain present in the scenario,
--- so the revenge observer state lines up with the AM queue for the master.
-local function ResolveMasterName(brain, domain)
-    local pressure = ResolvePressure()
-    local candidates = {}
-    local counters = ScenarioInfo and ScenarioInfo.OSPlatoonCounter
-    if type(counters) == 'table' then
-        for key in pairs(counters) do
-            local _, _, base = string.find(tostring(key), '^(.*)_D%d+$')
-            if base and (not pressure or not pressure.IsTarget or pressure.IsTarget(base)) then
-                table.insert(candidates, base)
-            end
-        end
-    end
-    table.sort(candidates)
-    local tokens = MASTER_TOKENS[domain] or {}
-    for _, token in ipairs(tokens) do
-        for _, name in ipairs(candidates) do
-            if string.find(name, token, 1, true) then return name end
-        end
-    end
-    return tokens[1]
-end
 
 local function FindTargetPoint(platoon)
     local units = platoon:GetPlatoonUnits()
@@ -858,11 +814,6 @@ function OnPlatoonFormed(platoon)
             end
         end
         platoon:SetPlatoonFormationOverride('AttackFormation')
-        local pressure = ResolvePressure()
-        if pressure and pressure.Start and domain then
-            local master = ResolveMasterName(brain, domain)
-            if master then pcall(function() pressure.Start(brain, platoon, master) end) end
-        end
     end)
 end
 

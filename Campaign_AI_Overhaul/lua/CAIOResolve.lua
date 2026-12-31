@@ -5,12 +5,7 @@
 -- them. Custom (key 1) is a no-op: the configured CAIO:OPT values are used.
 -- Easy/Medium/Hard/Ultrahard write fixed values into ScenarioInfo.Options for:
 --   CoopEngineerMinimum, CoopFactoryEngineerAssist,
---   CoopStructureAutoUpgrade, CoopFactoryAutoUpgrade, CoopAttackPressure.
--- Difficulty presets also fix the revenge batch count per fully lost attack
--- squad (Easy 0, Medium 1, Hard 2, Ultrahard 3). Custom uses the lobby option
--- CoopAttackPressureRevenge instead (0-10, default 0). Medium/Hard/Ultrahard
--- arm the attack-pressure scope for enemy AI armies (mode 3) so their revenge
--- counts can actually trigger; Easy leaves the scope disabled (mode 1).
+--   CoopStructureAutoUpgrade, CoopFactoryAutoUpgrade.
 --
 -- Apply() is idempotent and never yields, so every read site can call it.
 
@@ -21,8 +16,6 @@ local PRESETS = {
         CoopFactoryEngineerAssist = 0,
         CoopStructureAutoUpgrade = 1,
         CoopFactoryAutoUpgrade = 1,
-        CoopAttackPressure = 1,
-        CoopAttackPressureRevenge = 0,
     },
     -- key 3: Medium
     [3] = {
@@ -30,8 +23,6 @@ local PRESETS = {
         CoopFactoryEngineerAssist = 1,
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 1,
-        CoopAttackPressure = 3,
-        CoopAttackPressureRevenge = 1,
     },
     -- key 4: Hard
     [4] = {
@@ -39,8 +30,6 @@ local PRESETS = {
         CoopFactoryEngineerAssist = 3,
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 2,
-        CoopAttackPressure = 3,
-        CoopAttackPressureRevenge = 2,
     },
     -- key 5: Ultrahard
     [5] = {
@@ -48,8 +37,6 @@ local PRESETS = {
         CoopFactoryEngineerAssist = 8,
         CoopStructureAutoUpgrade = 2,
         CoopFactoryAutoUpgrade = 2,
-        CoopAttackPressure = 3,
-        CoopAttackPressureRevenge = 3,
     },
 }
 
@@ -77,17 +64,6 @@ function DebugEnabled(toggle)
     return toggle == 2 and LogLevel() == 3
 end
 
--- Returns the revenge batch count queued per fully lost attack squad.
--- A difficulty preset wins (Easy 0, Medium 1, Hard 2, Ultrahard 3); under
--- Custom the lobby option CoopAttackPressureRevenge applies (default 0).
-function Boost()
-    Apply()
-    local configured = tonumber(ScenarioInfo and ScenarioInfo.Options
-        and ScenarioInfo.Options.CoopAttackPressureRevenge)
-    if configured ~= nil then return math.floor(math.min(math.max(configured, 0), 10)) end
-    return 0
-end
-
 function Apply()
     if not ScenarioInfo or not ScenarioInfo.Options then return end
     if ScenarioInfo.CAIODifficultyApplied then return end
@@ -100,8 +76,6 @@ function Apply()
     options.CoopFactoryEngineerAssist = values.CoopFactoryEngineerAssist
     options.CoopStructureAutoUpgrade = values.CoopStructureAutoUpgrade
     options.CoopFactoryAutoUpgrade = values.CoopFactoryAutoUpgrade
-    options.CoopAttackPressure = values.CoopAttackPressure
-    options.CoopAttackPressureRevenge = values.CoopAttackPressureRevenge
 end
 
 return {
@@ -109,6 +83,5 @@ return {
     EventsEnabled = EventsEnabled,
     FullEnabled = FullEnabled,
     DebugEnabled = DebugEnabled,
-    Boost = Boost,
     Apply = Apply,
 }
