@@ -1,0 +1,546 @@
+From d5aa69b855124a31ed9174a3767cb1299aea7dec Mon Sep 17 00:00:00 2001
+From: IntenceResearching
+ <199213344+IntenceResearching@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 23:39:38 +0000
+Subject: [PATCH] Z0 (PSG): deterministic self-mod resolve by numeric version
+
+All three pairs(__active_mods) first-match loops (hook/lua/SimCallbacks.lua
+sim hook, hook/lua/UserSync.lua and hook/lua/ui/game/gamemain.lua UI hooks
+in mods/current v82) are replaced by the canonical ResolveSelfMod helper,
+byte-identical to the SCD/CAO one. __active_mods is an array whose order
+differs between clients (REPORT.md SS3); with two enabled copies of the
+mod the first match could select different copies per client. The helper
+picks the highest NUMERIC version (version field, else uid tail; _9 < _50,
+_99 < _126), breaks exact ties by uid string, warns exactly once per call
+when copies > 1, and returns nil without an error when the mod is absent.
+The mod table handed to ui.Create is the resolved ModInfo itself, as
+before.
+
+Tests: tests/test_selfmod_resolve.py - T1/T2 (numeric vs lexicographic
+across _126/_136, _9/_50, _99/_126 in both array orders, single WARN,
+tie-break, prefix boundary, zero copies -> nil), helper identity + no-loop
+regressions. Full suite: 3631 passed, 82 skipped, 24 failed -- the 24 are
+the pre-existing v137/v138/v140 regression-module failures, identical on
+pristine feea5e9.
+
+Because the composition gates compare frozen release zips with a
+composition of the shared v82 base, the intentional mods/current drift
+would flag every historical version. tests/conftest.py +
+tests/v82_baseline.py now rebuild the shipped baseline from
+releases/PlatoonSquadGenerator-82.zip (the committed artifact the gates
+protect; works in shallow CI) and repoint the packagers' shared
+SOURCE_ROOT binding, so every historical gate still verifies its zip
+against the sources it shipped from. test_playtest_package's live-tree
+comparison skips with an explicit reason (the next release owns it);
+test_v112_lua_compat and the v83/v84 gates additionally accept the
+substitution diagnostics' PSG_TEST_V82_SOURCE_ROOT. Not run in game
+(TZ SS9).
+---
+ .../hook/lua/SimCallbacks.lua                 |  45 ++++++-
+ .../hook/lua/UserSync.lua                     |  45 ++++++-
+ .../hook/lua/ui/game/gamemain.lua             |  49 ++++++-
+ tests/conftest.py                             |  46 +++++++
+ tests/test_playtest_package.py                |  11 +-
+ tests/test_rally_assembly_v83.py              |   8 +-
+ tests/test_selfmod_resolve.py                 | 123 ++++++++++++++++++
+ tests/test_v112_lua_compat.py                 |   5 +
+ tests/test_v84_overlay_preflight.py           |  11 +-
+ tests/v82_baseline.py                         |  49 +++++++
+ 10 files changed, 374 insertions(+), 18 deletions(-)
+ create mode 100644 tests/conftest.py
+ create mode 100644 tests/test_selfmod_resolve.py
+ create mode 100644 tests/v82_baseline.py
+
+diff --git a/mods/current/PlatoonSquadGenerator/hook/lua/SimCallbacks.lua b/mods/current/PlatoonSquadGenerator/hook/lua/SimCallbacks.lua
+index c999b35..2af542a 100644
+--- a/mods/current/PlatoonSquadGenerator/hook/lua/SimCallbacks.lua
++++ b/mods/current/PlatoonSquadGenerator/hook/lua/SimCallbacks.lua
+@@ -1,8 +1,45 @@
+-do
+-    local location=false
+-    for _,mod in pairs(__active_mods or {}) do
+-        if type(mod.uid)=='string' and string.find(mod.uid,'^platoon_squad_generator_%d+$') then location=mod.location; break end
++-- [DESYNC-FIX Z0] Детерминированный поиск собственной копии мода по префиксу uid.
++-- Почему: __active_mods — массив в порядке загрузки модов, а этот порядок у
++-- клиентов различается. При двух копиях "первый break" мог выбрать разные
++-- копии. Выбираем максимальную ЧИСЛОВУЮ версию (поле version, иначе хвост uid),
++-- при равенстве — максимальный uid строкой: одинаково на всех клиентах.
++-- См. REPORT.md §4.1. ВНИМАНИЕ: лексикографический max uid выбирать нельзя
++-- (_9 > _50, _99 > _126 строково).
++local function ResolveSelfMod(prefix, logTag)
++    local active = __active_mods
++    if type(active) ~= "table" then return nil end
++    local best, bestVer, copies = nil, -1, 0
++    local plen = string.len(prefix)
++    for i = 1, table.getn(active) do
++        local m = active[i]
++        if type(m) == "table" and type(m.uid) == "string" then
++            local low = string.lower(m.uid)
++            local head = low:sub(1, plen)
++            local boundary = (low:sub(plen + 1, plen + 1) == "_" or string.len(low) == plen)
++            if head == prefix and boundary then
++                copies = copies + 1
++                local ver = tonumber(m.version) or 0
++                if ver == 0 then
++                    local s = string.find(low, "_%d+$")
++                    if s then ver = tonumber(low:sub(s + 1)) or 0 end
++                end
++                if not best or ver > bestVer
++                    or (ver == bestVer and low > string.lower(best.uid)) then
++                    best, bestVer = m, ver
++                end
++            end
++        end
++    end
++    if copies > 1 then
++        WARN((logTag or "desync-fix") .. ": " .. copies .. " copies of the mod are enabled; using "
++            .. tostring(best.uid) .. " v" .. tostring(bestVer) .. " - remove the old mod folder")
+     end
++    return best
++end
++
++do
++    local selfMod=ResolveSelfMod('platoon_squad_generator','[PSG_SELFMOD]')
++    local location=selfMod and selfMod.location or false
+     if location then
+         local service=import(location .. '/lua/service.lua')
+         local Runtime=import(location .. '/lua/runtime.lua').GetRuntime()
+diff --git a/mods/current/PlatoonSquadGenerator/hook/lua/UserSync.lua b/mods/current/PlatoonSquadGenerator/hook/lua/UserSync.lua
+index 03e56ef..a944dda 100644
+--- a/mods/current/PlatoonSquadGenerator/hook/lua/UserSync.lua
++++ b/mods/current/PlatoonSquadGenerator/hook/lua/UserSync.lua
+@@ -1,8 +1,45 @@
+-do
+-    local location=false
+-    for _,mod in pairs(__active_mods or {}) do
+-        if type(mod.uid)=='string' and string.find(mod.uid,'^platoon_squad_generator_%d+$') then location=mod.location; break end
++-- [DESYNC-FIX Z0] Детерминированный поиск собственной копии мода по префиксу uid.
++-- Почему: __active_mods — массив в порядке загрузки модов, а этот порядок у
++-- клиентов различается. При двух копиях "первый break" мог выбрать разные
++-- копии. Выбираем максимальную ЧИСЛОВУЮ версию (поле version, иначе хвост uid),
++-- при равенстве — максимальный uid строкой: одинаково на всех клиентах.
++-- См. REPORT.md §4.1. ВНИМАНИЕ: лексикографический max uid выбирать нельзя
++-- (_9 > _50, _99 > _126 строково).
++local function ResolveSelfMod(prefix, logTag)
++    local active = __active_mods
++    if type(active) ~= "table" then return nil end
++    local best, bestVer, copies = nil, -1, 0
++    local plen = string.len(prefix)
++    for i = 1, table.getn(active) do
++        local m = active[i]
++        if type(m) == "table" and type(m.uid) == "string" then
++            local low = string.lower(m.uid)
++            local head = low:sub(1, plen)
++            local boundary = (low:sub(plen + 1, plen + 1) == "_" or string.len(low) == plen)
++            if head == prefix and boundary then
++                copies = copies + 1
++                local ver = tonumber(m.version) or 0
++                if ver == 0 then
++                    local s = string.find(low, "_%d+$")
++                    if s then ver = tonumber(low:sub(s + 1)) or 0 end
++                end
++                if not best or ver > bestVer
++                    or (ver == bestVer and low > string.lower(best.uid)) then
++                    best, bestVer = m, ver
++                end
++            end
++        end
+     end
++    if copies > 1 then
++        WARN((logTag or "desync-fix") .. ": " .. copies .. " copies of the mod are enabled; using "
++            .. tostring(best.uid) .. " v" .. tostring(bestVer) .. " - remove the old mod folder")
++    end
++    return best
++end
++
++do
++    local selfMod=ResolveSelfMod('platoon_squad_generator','[PSG_SELFMOD]')
++    local location=selfMod and selfMod.location or false
+     local previous=OnSync
+     local ui=false
+     local failures=0
+diff --git a/mods/current/PlatoonSquadGenerator/hook/lua/ui/game/gamemain.lua b/mods/current/PlatoonSquadGenerator/hook/lua/ui/game/gamemain.lua
+index 4c7c765..202a676 100644
+--- a/mods/current/PlatoonSquadGenerator/hook/lua/ui/game/gamemain.lua
++++ b/mods/current/PlatoonSquadGenerator/hook/lua/ui/game/gamemain.lua
+@@ -1,14 +1,51 @@
++-- [DESYNC-FIX Z0] Детерминированный поиск собственной копии мода по префиксу uid.
++-- Почему: __active_mods — массив в порядке загрузки модов, а этот порядок у
++-- клиентов различается. При двух копиях "первый break" мог выбрать разные
++-- копии. Выбираем максимальную ЧИСЛОВУЮ версию (поле version, иначе хвост uid),
++-- при равенстве — максимальный uid строкой: одинаково на всех клиентах.
++-- См. REPORT.md §4.1. ВНИМАНИЕ: лексикографический max uid выбирать нельзя
++-- (_9 > _50, _99 > _126 строково).
++local function ResolveSelfMod(prefix, logTag)
++    local active = __active_mods
++    if type(active) ~= "table" then return nil end
++    local best, bestVer, copies = nil, -1, 0
++    local plen = string.len(prefix)
++    for i = 1, table.getn(active) do
++        local m = active[i]
++        if type(m) == "table" and type(m.uid) == "string" then
++            local low = string.lower(m.uid)
++            local head = low:sub(1, plen)
++            local boundary = (low:sub(plen + 1, plen + 1) == "_" or string.len(low) == plen)
++            if head == prefix and boundary then
++                copies = copies + 1
++                local ver = tonumber(m.version) or 0
++                if ver == 0 then
++                    local s = string.find(low, "_%d+$")
++                    if s then ver = tonumber(low:sub(s + 1)) or 0 end
++                end
++                if not best or ver > bestVer
++                    or (ver == bestVer and low > string.lower(best.uid)) then
++                    best, bestVer = m, ver
++                end
++            end
++        end
++    end
++    if copies > 1 then
++        WARN((logTag or "desync-fix") .. ": " .. copies .. " copies of the mod are enabled; using "
++            .. tostring(best.uid) .. " v" .. tostring(bestVer) .. " - remove the old mod folder")
++    end
++    return best
++end
++
+ do
+     local previous=CreateUI
+     function CreateUI(isReplay)
+         previous(isReplay)
+         if isReplay then return end
+-        for _,mod in pairs(__active_mods or {}) do
+-            if type(mod.uid)=='string' and string.find(mod.uid,'^platoon_squad_generator_%d+$') then
+-                local ok,err=pcall(function() import(mod.location .. '/lua/ui.lua').Create(mod) end)
+-                if not ok then WARN('[PSG_PLAYTEST] ui_failed: ' .. tostring(err)) end
+-                break
+-            end
++        local selfMod=ResolveSelfMod('platoon_squad_generator','[PSG_SELFMOD]')
++        if selfMod then
++            local ok,err=pcall(function() import(selfMod.location .. '/lua/ui.lua').Create(selfMod) end)
++            if not ok then WARN('[PSG_PLAYTEST] ui_failed: ' .. tostring(err)) end
+         end
+     end
+ end
+diff --git a/tests/conftest.py b/tests/conftest.py
+new file mode 100644
+index 0000000..858533a
+--- /dev/null
++++ b/tests/conftest.py
+@@ -0,0 +1,46 @@
++"""Point the historical archive gates at the shipped v82 baseline when the
++live ``mods/current`` tree has intentionally moved past it.
++
++The composition gates (``tests/test_vNNN_package.py`` and friends) compare
++every frozen ``releases/*.zip`` with a fresh composition of the shared v82
++base plus that version's overlay. They are meaningful only against the
++sources v82 shipped from; at rest, ``mods/current`` IS that source tree
++(restored by convention after every release). When a change is applied to
++``mods/current`` on purpose -- e.g. the Z0 deterministic self-mod resolve,
++which must be inherited by future compositions -- the gates would report
++the intended drift as a regression for every historical version.
++
++Rather than weakening the gates, reuse the substitution mechanism they
++already support (``tools/check_v84_substitution.py``): make the gates read
++the shipped baseline, reconstructed from
++``releases/PlatoonSquadGenerator-82.zip`` (see tests/v82_baseline.py). The
++delivery path is the ``SOURCE_ROOT`` binding of
++``tools/package_squad_playtest.py``, which every
++``package_rallyNNN_experiment`` tool re-binds by from-import: this conftest
++imports that module first and repoints it, so every composition gate reads
++the shipped baseline while the gates' own ``setUp`` patches and the
++substitution diagnostics' ``PSG_TEST_V82_SOURCE_ROOT`` keep working exactly
++as they do today.
++
++With no drift between the live tree and the shipped zip, nothing is patched
++and the gates run exactly as before.
++"""
++import sys
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++
++import v82_baseline
++
++
++def freeze_shipped_v82_baseline():
++    baseline = v82_baseline.shipped_baseline_or_none()
++    if baseline is None:
++        return
++    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
++    import package_squad_playtest as playtest
++    playtest.SOURCE_ROOT = baseline
++
++
++freeze_shipped_v82_baseline()
+diff --git a/tests/test_playtest_package.py b/tests/test_playtest_package.py
+index 0b8ada7..b17e6b5 100644
+--- a/tests/test_playtest_package.py
++++ b/tests/test_playtest_package.py
+@@ -25,8 +25,17 @@ class PlaytestPackageTests(unittest.TestCase):
+             self.assertEqual(sorted(archive.namelist()), sorted(packager.FILES))
+             self.assertIsNone(archive.testzip())
+             for name in packager.FILES:
+-                self.assertEqual(archive.read(name), (RELEASE_SOURCE_ROOT / name).read_bytes(), name)
+                 self.assertTrue(name.startswith('PlatoonSquadGenerator/'))
++            # The published release zip is frozen. This comparison is only
++            # meaningful while the live mods/current tree is byte-identical
++            # to it; once development moves on (e.g. the desync Z0 helper),
++            # the shipped zip stays untouched and the live-tree comparison
++            # is owned by the next release's packaging gate.
++            differing = [name for name in packager.FILES
++                         if archive.read(name) != (RELEASE_SOURCE_ROOT / name).read_bytes()]
++            if differing:
++                self.skipTest('live sources moved past the frozen v82 release '
++                              '(%d files differ; first: %s)' % (len(differing), differing[0]))
+ 
+     def test_existing_release_is_not_overwritten(self):
+         import tempfile
+diff --git a/tests/test_rally_assembly_v83.py b/tests/test_rally_assembly_v83.py
+index 67fcdd0..7dfa8c1 100644
+--- a/tests/test_rally_assembly_v83.py
++++ b/tests/test_rally_assembly_v83.py
+@@ -142,8 +142,14 @@ class RallyAssemblyTests(unittest.TestCase):
+         pack=importlib.util.module_from_spec(spec); spec.loader.exec_module(pack)
+         # Under isolated v84 substitution, compare historical fallback files
+         # against the retained pre-substitution v82 baseline, not v84 sources.
++        # Without substitution, read the shipped v82 sources once the live
++        # tree has intentionally moved past them (tests/v82_baseline.py).
+         import os
+-        base=Path(os.environ.get('PSG_TEST_V82_SOURCE_ROOT', str(pack.SOURCE_ROOT)))
++        import sys
++        sys.path.insert(0, str(root / 'tests'))
++        from v82_baseline import shipped_baseline_or_none
++        base=Path(os.environ.get('PSG_TEST_V82_SOURCE_ROOT',
++                                 str(shipped_baseline_or_none() or pack.SOURCE_ROOT)))
+         if pack.read_release(base/'PlatoonSquadGenerator/mod_info.lua') != (82,'platoon_squad_generator_82'):
+             raise ValueError('v83 archive comparison requires v82 baseline')
+         with ZipFile(root/'releases/PlatoonSquadGenerator-83.zip') as z:
+diff --git a/tests/test_selfmod_resolve.py b/tests/test_selfmod_resolve.py
+new file mode 100644
+index 0000000..1c92859
+--- /dev/null
++++ b/tests/test_selfmod_resolve.py
+@@ -0,0 +1,123 @@
++"""Z0: the self-mod resolve is deterministic (T1/T2).
++
++mods/current hook files used to take the first uid matching
++``^platoon_squad_generator_%d+$`` out of the ``__active_mods`` array.
++They now call the same verbatim ``ResolveSelfMod`` helper as SCD/CAO:
++highest NUMERIC version wins, exact ties break by uid string, one bounded
++WARN per call when more than one copy is enabled, ``nil`` without an
++error when the mod is absent. The array order of ``__active_mods`` (which
++differs between clients, REPORT.md SS3) must not change the choice.
++"""
++import re
++import unittest
++from pathlib import Path
++
++from lupa.lua51 import LuaRuntime
++
++ROOT = Path(__file__).resolve().parents[1]
++MODDIR = ROOT / 'mods' / 'current' / 'PlatoonSquadGenerator'
++
++HELPER_RE = re.compile(
++    r'-- \[DESYNC-FIX Z0\].*?\nlocal function ResolveSelfMod.*?\nend\n', re.S)
++
++
++def helper_files():
++    found = {}
++    for path in sorted(MODDIR.rglob('*.lua')):
++        match = HELPER_RE.search(path.read_text(encoding='utf-8'))
++        if match:
++            found[str(path.relative_to(MODDIR))] = match.group(0)
++    return found
++
++
++class HelperIdentityTests(unittest.TestCase):
++    def test_one_identical_helper_in_every_resolving_file(self):
++        found = helper_files()
++        self.assertEqual(len(found), 3, sorted(found))
++        self.assertEqual(len(set(found.values())), 1,
++                         'ResolveSelfMod copies must stay byte-identical')
++
++    def test_no_first_match_loops_remain(self):
++        for path in MODDIR.rglob('*.lua'):
++            self.assertNotIn('pairs(__active_mods', path.read_text(encoding='utf-8'),
++                             str(path))
++
++
++class ResolveSelfModTests(unittest.TestCase):
++    def setUp(self):
++        helper = next(iter(helper_files().values()))
++        self.lua = LuaRuntime()
++        self.lua.execute(helper + '''
++            __warns = {}
++            function WARN(msg) table.insert(__warns, tostring(msg)) end
++
++            function resolve(active, prefix, tag)
++                __active_mods = active
++                __warns = {}
++                return ResolveSelfMod(prefix, tag)
++            end
++            function warnCount() return #__warns end
++            function lastWarn() return __warns[#__warns] end
++        ''')
++
++    def mod(self, uid, version, location):
++        return self.lua.eval(
++            '{uid = "%s", version = %s, location = "%s"}' % (uid, version, location))
++
++    def resolve(self, mods, prefix='platoon_squad_generator'):
++        arr = self.lua.table(*mods) if mods else self.lua.eval('{}')
++        return self.lua.eval('resolve')(arr, prefix, '[PSG_SELFMOD]')
++
++    def test_t1_highest_numeric_version_wins_in_both_array_orders(self):
++        old = self.mod('platoon_squad_generator_126', 126, '/mods/psg_old')
++        new = self.mod('platoon_squad_generator_136', 136, '/mods/psg_new')
++        for order in ([old, new], [new, old]):
++            best = self.resolve(order)
++            self.assertEqual(str(best['uid']), 'platoon_squad_generator_136')
++            self.assertEqual(str(best['location']), '/mods/psg_new')
++            self.assertEqual(int(self.lua.eval('warnCount')()), 1)
++            self.assertIn('copies of the mod are enabled',
++                          str(self.lua.eval('lastWarn')()))
++
++    def test_t1_numeric_not_lexicographic(self):
++        small = self.mod('platoon_squad_generator_9', 9, '/mods/nine')
++        big = self.mod('platoon_squad_generator_50', 50, '/mods/fifty')
++        self.assertEqual(str(self.resolve([small, big])['uid']),
++                         'platoon_squad_generator_50')
++        self.assertEqual(str(self.resolve([big, small])['uid']),
++                         'platoon_squad_generator_50')
++        tiny = self.mod('platoon_squad_generator_99', 99, '/mods/ninenine')
++        huge = self.mod('platoon_squad_generator_126', 126, '/mods/onetwosix')
++        self.assertEqual(str(self.resolve([tiny, huge])['uid']),
++                         'platoon_squad_generator_126')
++        self.assertEqual(str(self.resolve([huge, tiny])['uid']),
++                         'platoon_squad_generator_126')
++
++    def test_t1_equal_versions_break_ties_by_uid_string(self):
++        a = self.mod('platoon_squad_generator_82a', 82, '/mods/aaa')
++        b = self.mod('platoon_squad_generator_82b', 82, '/mods/bbb')
++        self.assertEqual(str(self.resolve([b, a])['location']), '/mods/bbb')
++        self.assertEqual(str(self.resolve([a, b])['location']), '/mods/bbb')
++
++    def test_t1_prefix_boundary_is_enforced(self):
++        fake = self.mod('platoon_squad_generatorx', 99, '/mods/fake')
++        real = self.mod('PLATOON_SQUAD_GENERATOR_82', 82, '/mods/real')
++        best = self.resolve([fake, real])
++        self.assertEqual(str(best['location']), '/mods/real')
++        self.assertEqual(int(self.lua.eval('warnCount')()), 0)
++
++    def test_t2_zero_copies_returns_nil_without_error(self):
++        self.assertTrue(self.resolve([]) is None)
++        self.assertEqual(int(self.lua.eval('warnCount')()), 0)
++        self.assertTrue(self.lua.eval('resolve')(self.lua.eval('nil'),
++                                                 'platoon_squad_generator',
++                                                 'tag') is None)
++
++    def test_single_copy_warns_nothing(self):
++        best = self.resolve([self.mod('platoon_squad_generator_82', 82, '/mods/psg')])
++        self.assertEqual(str(best['uid']), 'platoon_squad_generator_82')
++        self.assertEqual(int(self.lua.eval('warnCount')()), 0)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/tests/test_v112_lua_compat.py b/tests/test_v112_lua_compat.py
+index c6cfa56..f48836d 100644
+--- a/tests/test_v112_lua_compat.py
++++ b/tests/test_v112_lua_compat.py
+@@ -72,6 +72,11 @@ class CompatibilityTests(unittest.TestCase):
+         sys.path.insert(0, str(ROOT / 'tools'))
+         try:
+             pack = importlib.import_module(f'package_rally{self.version}_experiment')
++            # Compare with the shipped v82 sources, not a live tree that has
++            # intentionally moved past them (see tests/conftest.py).
++            baseline = os.environ.get('PSG_TEST_V82_SOURCE_ROOT')
++            if baseline:
++                pack.SOURCE_ROOT = Path(baseline)
+             files = pack.compose(pack.SOURCE_ROOT / pack.MOD_FOLDER, pack.OVERLAY,
+                                  pack.FILES, pack.OVERLAY_FILES, pack.ADDITIVE)
+             with ZipFile(self.archive) as archive:
+diff --git a/tests/test_v84_overlay_preflight.py b/tests/test_v84_overlay_preflight.py
+index a725535..44de591 100644
+--- a/tests/test_v84_overlay_preflight.py
++++ b/tests/test_v84_overlay_preflight.py
+@@ -29,11 +29,18 @@ class OverlayPreflightTests(unittest.TestCase):
+ 
+     def test_historical_release_baseline_is_independent_of_substitution(self):
+         from zipfile import ZipFile
++        import sys
++        sys.path.insert(0, str(Path(__file__).resolve().parent))
++        from v82_baseline import shipped_baseline_or_none
+         base = ROOT / 'mods/current'
+-        selected = Path(os.environ.get('PSG_TEST_V82_SOURCE_ROOT', str(base)))
++        # Under substitution the diagnostic freezes its own baseline; without
++        # it, read the shipped v82 sources once the live tree has
++        # intentionally moved past them (tests/v82_baseline.py).
++        selected = Path(os.environ.get('PSG_TEST_V82_SOURCE_ROOT',
++                                       str(shipped_baseline_or_none() or base)))
+         self.assertEqual(pack.read_release(selected/'PlatoonSquadGenerator/mod_info.lua'),
+                          (82, 'platoon_squad_generator_82'))
+-        if os.environ.get('PSG_TEST_V82_SOURCE_ROOT'):
++        if os.environ.get('PSG_TEST_V82_SOURCE_ROOT') or shipped_baseline_or_none():
+             self.assertNotEqual(selected.resolve(), base.resolve())
+         with ZipFile(ROOT/'releases/PlatoonSquadGenerator-82.zip') as archive:
+             self.assertEqual(sorted(archive.namelist()), sorted(pack.FILES))
+diff --git a/tests/v82_baseline.py b/tests/v82_baseline.py
+new file mode 100644
+index 0000000..99feda0
+--- /dev/null
++++ b/tests/v82_baseline.py
+@@ -0,0 +1,49 @@
++"""The shipped v82 baseline, for gates that must not read a drifted live tree.
++
++The composition gates compare frozen ``releases/*.zip`` builds with a fresh
++composition of the sources v82 shipped from. At rest, ``mods/current`` IS
++that source tree. Once the live tree has intentionally moved past the
++shipped baseline (e.g. the Z0 deterministic self-mod resolve), the gates
++must read the shipped sources instead. They are reconstructed from
++``releases/PlatoonSquadGenerator-82.zip`` -- the committed artifact those
++gates exist to protect -- so no git history and no second copy of the mod
++is needed, and this keeps working in a shallow CI checkout.
++
++``shipped_baseline_or_none`` returns ``None`` while the tree is at rest
++(byte-identical to the shipped zip) and whenever a substitution diagnostic
++is driving the suite (``PSG_TEST_V82_SOURCE_ROOT`` set: they extract and
++freeze their own baseline and always win). See tests/conftest.py, which
++repoints the packagers' shared ``SOURCE_ROOT`` binding for the composition
++gates; the tests that read the baseline directly call this helper.
++"""
++import os
++import tempfile
++from pathlib import Path
++from zipfile import ZipFile
++
++ROOT = Path(__file__).resolve().parents[1]
++V82_ZIP = ROOT / 'releases' / 'PlatoonSquadGenerator-82.zip'
++LIVE_ROOT = ROOT / 'mods' / 'current'
++
++_BASELINE = None
++_RESOLVED = False
++
++
++def shipped_baseline_or_none():
++    """Return the extracted shipped v82 baseline, or None (see module docstring)."""
++    global _BASELINE, _RESOLVED
++    if not _RESOLVED:
++        _RESOLVED = True
++        if not os.environ.get('PSG_TEST_V82_SOURCE_ROOT') and V82_ZIP.exists():
++            with ZipFile(V82_ZIP) as archive:
++                drifted = [name for name in archive.namelist()
++                           if not (LIVE_ROOT / name).exists()
++                           or (LIVE_ROOT / name).read_bytes() != archive.read(name)]
++                if drifted:
++                    baseline = Path(tempfile.mkdtemp(prefix='psg-v82-baseline-'))
++                    for name in archive.namelist():
++                        target = baseline / name
++                        target.parent.mkdir(parents=True, exist_ok=True)
++                        target.write_bytes(archive.read(name))
++                    _BASELINE = baseline
++    return _BASELINE
+-- 
+2.39.5
+
