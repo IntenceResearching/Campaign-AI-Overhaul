@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.24 (v77)
+- Ignore numeric registry keys when selecting squad blueprints. Isolate native CanBuildPlatoon errors during candidate selection and final recheck; report builder/stage without stopping production.
+
 #RELEASE1.23 (v76)
 - Read live factory tech categories for deterministic squads; do not report an unreadable tier as an empty factory list. PBM construction gates and routes unchanged.
 

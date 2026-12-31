@@ -78,6 +78,33 @@ if not CoopDiag then
     WARN('Coop AI diagnostics: active mod campaign_ai_overhaul not found')
     return
 end
+-- A malformed template must not kill the army's production thread. Keep
+-- normal engine results unchanged; diagnose only thrown errors, once per builder/stage.
+local function CheckedBuildFactories(brain, builder, factories, stage)
+    local template = builder.PlatoonTemplate
+    local ok, result = pcall(brain.CanBuildPlatoon, brain, template, factories)
+    if ok then return result end
+    builder.CoopBuildWarnings = builder.CoopBuildWarnings or {}
+    if not builder.CoopBuildWarnings[stage] then
+        builder.CoopBuildWarnings[stage] = true
+        local detail = 'no_bad_id_found'
+        if type(template) == 'table' then
+            for i = 3, table.getn(template) do
+                local row = template[i]
+                if type(row) ~= 'table' or type(row[1]) ~= 'string' then
+                    local idType = 'missing'
+                    if type(row) == 'table' then idType = type(row[1]) end
+                    detail = 'row=' .. tostring(i) .. ' id_type=' .. idType
+                    break
+                end
+            end
+        end
+        WARN('[COOP_PBM] can_build_error builder=' .. tostring(builder.BuilderName)
+            .. ' stage=' .. stage .. ' ' .. detail .. ' error=' .. tostring(result))
+    end
+    return nil
+end
+
 local CampaignAIBrain = AIBrain
 
 --- A hook of the default FAF campaign AI brain with some modifications.
@@ -573,7 +600,7 @@ AIBrain = Class(CampaignAIBrain) {
                                            and (self:PBMHandleAvailable(builder)) then
                                         -- Fix up the primary factories to fit the proper table required by CanBuildPlatoon
                                         local suggestedFactories = {v.PrimaryFactories[typev]}
-                                        local factories = self:CanBuildPlatoon(builder.PlatoonTemplate, suggestedFactories)
+                                        local factories = CheckedBuildFactories(self, builder, suggestedFactories, 'candidate')
                                         if factories and not TableEmpty(factories) and self:PBMCheckBuildConditions(builder) then
                                             priorityLevel = builder.Priority
                                             for i = 1, self:PBMNumHandlesAvailable(builder) do
@@ -587,7 +614,7 @@ AIBrain = Class(CampaignAIBrain) {
                                     local Builder = BuilderData.Builder
                                     local Index = BuilderData.Index
                                     local suggestedFactories = {v.PrimaryFactories[typev]}
-                                    local factories = self:CanBuildPlatoon(Builder.PlatoonTemplate, suggestedFactories)
+                                    local factories = CheckedBuildFactories(self, Builder, suggestedFactories, 'selected')
 									
 									-- TODO: Find out how the fuck an invalid builder (nil) can pass through here, that occurs in UEF M6 where PBMClearPlatoonList has been called
 									-- For now check if the Builder isn't nil

@@ -228,6 +228,28 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute("function resNone(cat) return nil end")
         self.assertIsNone(lua.eval("EnsurePick(st2, 'Land', rng, resNone)"))
 
+    def test_numeric_registry_alias_never_enters_template(self):
+        lua = runtime()
+        lua.execute(BPS)
+        lua.execute("brain = {GetFactionIndex = function() return 1 end}; __blueprints.Unit[17] = __blueprints.Unit.uel0202")
+        for index in range(4):
+            self.assertEqual(lua.eval("ResolveBlueprint(brain,'T2Tank',{altIndex=%d})" % index), 'uel0202')
+        lua.execute('__blueprints.Unit.uel0202 = nil')
+        self.assertIsNone(lua.eval("ResolveBlueprint(brain,'T2Tank')"))
+
+    def test_build_check_contains_errors_and_preserves_good_candidate(self):
+        lua = runtime()
+        hook = (SRC.parents[1] / 'hook/lua/aibrains/campaign-ai.lua').read_text()
+        body = hook.split('local function CheckedBuildFactories', 1)[1].split('local CampaignAIBrain', 1)[0]
+        lua.execute('function CheckedBuildFactories' + body)
+        lua.execute("warnings = {}; WARN = function(s) table.insert(warnings,s) end; brain = {CanBuildPlatoon = function(self,t,f) assert(type(t[3][1]) == 'string'); return f end}; b = {BuilderName='test',PlatoonTemplate={'name','AI',{17,1,1}}}; factories={}")
+        for stage in ('candidate','candidate','selected'):
+            self.assertIsNone(lua.eval("CheckedBuildFactories(brain,b,factories,'%s')" % stage))
+        self.assertEqual(len(lua.globals().warnings), 2)
+        self.assertIn('row=3 id_type=number', lua.globals().warnings[1])
+        lua.execute("b.PlatoonTemplate[3][1]='uel0202'")
+        self.assertTrue(lua.eval("CheckedBuildFactories(brain,b,factories,'candidate') == factories"))
+
     def test_resolve_blueprint_by_faction(self):
         lua = runtime()
         lua.execute(BPS)

@@ -522,7 +522,8 @@ function ResolveBlueprint(brain, catKey, opts)
     for rank, id in ipairs(KNOWN_GOOD[catKey] or {}) do knownRank[id] = rank end
     local candidates = {}
     for id, bp in pairs(units) do
-        if BpMatches(bp, catKey) and BpSanityOk(bp) and BpWeaponOk(bp, catKey)
+        -- Registry aliases can be numeric; PBM requires a string blueprint ID.
+        if type(id) == 'string' and id ~= '' and BpMatches(bp, catKey) and BpSanityOk(bp) and BpWeaponOk(bp, catKey)
             and BpBuildableOk(bp, catKey, opts.factoryTiers)
             and not (opts.blacklist and opts.blacklist[id]) then
             local factionRank = 1
