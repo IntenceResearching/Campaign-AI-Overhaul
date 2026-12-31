@@ -30,6 +30,16 @@ function CoopRandom.OfArray(array)
     return array[CoopRandom.Int(1, n)]
 end
 
+-- TODO(не установлено): Report ни к чему не подключён — в CAO нет
+-- существующей точки тика ИИ-мозга (grep WaitTicks(1) по hook/+lua даёт
+-- один хит — PBM-цикл campaign-ai.lua с каденцией WaitSeconds(BuildCheckInterval)
+-- = 10 c, а не тик; OnAITick/OnThink/OnTick в дереве отсутствуют). Заводить
+-- новый per-army тик-поток только ради диагностики — отдельное решение
+-- владельца (нагрузка, игровая проверка), не входит в ядро Z6. До подключения
+-- критерий ТЗ «ровно одна строка [COOP_RNG] на тик на армию» НЕ выполнен —
+-- см. DESYNC-ZONES-REPORT.md Z6. Контракт Report при вызове (одна строка
+-- tick/army/draws на вызов; вызывающий обязан вызывать ровно раз на тик на
+-- армию, иначе строк задвоится) покрыт T8.
 function CoopRandom.Report(army)
     if CoopRandom.Debug then
         LOG(string.format("[COOP_RNG] tick=%s army=%s draws=%d", tostring(DrawTick), tostring(army), Draws))

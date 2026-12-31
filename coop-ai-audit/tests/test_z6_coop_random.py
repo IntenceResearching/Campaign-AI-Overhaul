@@ -90,6 +90,25 @@ class CoopRandomTests(unittest.TestCase):
         self.assertTrue(self.pick(self.lua.eval('{}')) is None)
         self.assertEqual(int(self.lua.eval('rngCalls')), before)
 
+    def test_report_is_not_yet_wired(self):
+        """Pins the honest TODO state: Report has NO call sites in the shipped
+        tree. CAO has no existing per-tick AI-brain point (grep WaitTicks(1):
+        the only hit is inside the 10 s PBM loop), so the TZ criterion
+        'exactly one [COOP_RNG] line per tick per army' is NOT met by this
+        package. Wiring Report is an owner decision (a new per-army tick
+        thread or an engine callback) - when it happens, update this test
+        together with the per-tick-once discipline."""
+        root = ROOT / 'Campaign_AI_Overhaul'
+        callers = []
+        for path in list((root / 'hook' / 'lua').rglob('*.lua')) + list((root / 'lua').rglob('*.lua')):
+            if path.name == 'CoopRandom.lua':
+                continue
+            text = path.read_text(encoding='utf-8', errors='replace')
+            for number, line in enumerate(text.splitlines(), start=1):
+                if 'CoopRandom.Report(' in line and not line.strip().startswith('--'):
+                    callers.append(f'{path.relative_to(root)}:{number}')
+        self.assertEqual(callers, [])
+
     def log_text(self):
         return '\n'.join(str(line) for line in self.lua.eval('logs').values())
 
