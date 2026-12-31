@@ -356,13 +356,14 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute(BPS)
         lua.execute("__blueprints.Unit.uel0202 = { Categories = {'LAND','MOBILE','TECH2','TANK','UEF','BUILTBYTIER2FACTORY'} }")
         lua.execute("__blueprints.Unit.uel0203 = { Categories = {'LAND','MOBILE','TECH2','TANK','HOVER','UEF','BUILTBYTIER2FACTORY'}, Weapon = {{WeaponCategory = 'Direct Fire'}} }")
-        lua.execute("__blueprints.Unit.uel0103 = { Categories = {'FACTORY','LAND','TECH2'} }")
         lua.execute('ScenarioInfo = {}')
         lua.execute('nowVal = 1000; GetGameTimeSeconds = function() return nowVal end')
         lua.execute(r'''
             local catMT = {__mul = function(a, b) return {} end}
             categories = {FACTORY = setmetatable({}, catMT), LAND = setmetatable({}, catMT)}
-            factoryUnit = {GetBlueprintId = function() return 'uel0103' end}
+            categories.TECH1, categories.TECH2, categories.TECH3, categories.EXPERIMENTAL = 1, 2, 3, 4
+            EntityCategoryContains = function(cat, unit) return cat == unit.tier end
+            factoryUnit = {tier = 2}
             factories = {factoryUnit}
             brain = {
                 GetArmyIndex = function() return 3 end,
@@ -370,6 +371,16 @@ class DeterministicSquadsTests(unittest.TestCase):
                 GetListOfUnits = function() return factories end,
             }
         ''')
+        # Reproduce Dawn: no blueprint-id method. Distinguish empty/dead,
+        # unreadable, and a readable but insufficient T1 from a real T2.
+        lua.execute("messages = {}; LOG = function(s) table.insert(messages,s) end")
+        for factories, expected in [('{}', 0), ('{{Dead=true, tier=3}}', 0),
+                                    ('{{tier=1}}', 1), ('{{}}', -1)]:
+            lua.execute('factories = ' + factories + '; __saved = __blueprints; __blueprints = {}')
+            self.assertFalse(lua.eval("VariantSelected(brain, 'Land', 't2_tanks')"))
+            self.assertIn('max_factory_tier=' + str(expected), lua.eval('messages[table.getn(messages)]'))
+            lua.execute('__blueprints = __saved')
+        lua.execute('factories = {factoryUnit}')
         self.assertTrue(lua.eval("VariantSelected(brain, 'Land', 't2_tanks')"))
         cur = "ScenarioInfo.CoopDeterministicSquads[3].domains.Land.current"
         self.assertEqual(lua.eval(cur + '.blueprints[1]'), 'uel0202')

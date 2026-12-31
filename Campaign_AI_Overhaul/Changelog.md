@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.23 (v76)
+- Read live factory tech categories for deterministic squads; do not report an unreadable tier as an empty factory list. PBM construction gates and routes unchanged.
+
 #RELEASE1.22 (v75)
 - Report the first deterministic selection rejection per army/domain and changes of reason. Includes trapped Lua errors; no change to production or routing policy.
 

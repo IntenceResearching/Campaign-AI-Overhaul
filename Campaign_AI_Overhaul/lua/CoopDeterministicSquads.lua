@@ -610,17 +610,12 @@ local function SimNow()
     return 0
 end
 
--- Tech tier of a factory unit from its blueprint tags (nil when unreadable).
+-- Query the sim entity directly, as CoopBonusFactoryEngineers.FactoryTech does.
 local function FactoryTierOfUnit(unit)
-    local ok, id = pcall(function() return unit:GetBlueprintId() end)
-    if not ok or type(id) ~= 'string' then return nil end
-    local blueprints = rawget(_G, '__blueprints')
-    local units = blueprints and (blueprints.Unit or blueprints)
-    local bp = units and units[id]
-    if not bp then return nil end
-    if BpHasTag(bp, 'TECH3') or BpHasTag(bp, 'EXPERIMENTAL') then return 3 end
-    if BpHasTag(bp, 'TECH2') then return 2 end
-    if BpHasTag(bp, 'TECH1') then return 1 end
+    if unit.Dead then return 0 end
+    if EntityCategoryContains(categories.TECH3, unit) or EntityCategoryContains(categories.EXPERIMENTAL, unit) then return 3 end
+    if EntityCategoryContains(categories.TECH2, unit) then return 2 end
+    if EntityCategoryContains(categories.TECH1, unit) then return 1 end
     return nil
 end
 
@@ -629,13 +624,20 @@ local function MaxFactoryTier(brain, domain)
     if type(categories) ~= 'table' or not categories.FACTORY then return nil end
     local domainCat = categories[DOMAIN_CATEGORY[domain] or 'LAND']
     if not domainCat then return nil end
-    local ok, units = pcall(function() return brain:GetListOfUnits(categories.FACTORY * domainCat) end)
+    local ok, units = pcall(function() return brain:GetListOfUnits(categories.FACTORY * domainCat, false) end)
     if not ok or type(units) ~= 'table' then return nil end
     local best = 0
+    local unreadable = false
     for _, unit in pairs(units) do
-        local tier = FactoryTierOfUnit(unit)
-        if tier and tier > best then best = tier end
+        local read, tier = pcall(FactoryTierOfUnit, unit)
+        if not read or tier == nil then
+            unreadable = true
+        elseif tier > best then
+            best = tier
+        end
     end
+    -- Zero is evidence of no live factory, not a failed tier read.
+    if unreadable and best == 0 then return nil end
     return best
 end
 
