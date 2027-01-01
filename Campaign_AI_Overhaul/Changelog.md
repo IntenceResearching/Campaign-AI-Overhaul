@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.28 (v81)
+- Sergeant: passive campaign production observations (site gates, dispatch attempts, factory start/completion pairs, formed membership and upgrade tracking). Candidate matches do not prove production ownership. No change to squad recipes, queues or stall policy.
+
 #RELEASE1.27 (v80)
 - CAO T2 land squad builders accept a T2 or T3 land factory. The primary factory must still pass PBM CanBuildPlatoon; scenario builders, air/naval conditions and campaign cheats are unchanged.
 

@@ -54,6 +54,7 @@ local CoopProd
 local CoopDeterministic
 local CoopBaseReclaim
 local CoopRandom
+local Sergeant
 local selfMod = ResolveSelfMod('campaign_ai_overhaul', 'Coop AI')
 if selfMod then
     CoopLife = import(selfMod.location .. '/lua/CoopAttackLifecycle.lua')
@@ -65,6 +66,11 @@ if selfMod then
     CoopRandom = import(selfMod.location .. '/lua/CoopRandom.lua') -- [DESYNC-FIX Z6] единственная точка RNG
     -- Optional module: isolate its import so a load failure there
     -- cannot take down the whole campaign brain (PSG ENGINE-RULES E-30).
+    local sgOk, sg = pcall(import, selfMod.location .. '/lua/Sergeant.lua')
+    if sgOk then
+        Sergeant = sg
+        pcall(function() Sergeant.SetReplacement(import(selfMod.location .. '/lua/CoopUnitReplacement.lua')) end)
+    end
     local detOk, detModule = pcall(import, selfMod.location .. '/lua/CoopDeterministicSquads.lua')
     if detOk then CoopDeterministic = detModule end
     -- Base reclaim watcher: same isolation, feature is optional.
@@ -566,6 +572,7 @@ AIBrain = Class(CampaignAIBrain) {
                         -- BUILD PLATOONS
                         -- See if our primary factory is busy.
 						local PrimaryFactory = v.PrimaryFactories[typev]
+                        if Sergeant and (not PrimaryFactory or PrimaryFactory.Dead) then pcall(Sergeant.Gate,self,v.LocationType,typev,'no_primary_factory') end
                         if PrimaryFactory and not PrimaryFactory.Dead then
                             local numBuildOrders = nil
                             numBuildOrders = PrimaryFactory:GetNumBuildOrders(categories.ALLUNITS)
@@ -584,6 +591,7 @@ AIBrain = Class(CampaignAIBrain) {
                                     end
                                 end
                             end
+                            if Sergeant then pcall(Sergeant.Gate,self,v.LocationType,typev,numBuildOrders ~= 0 and 'busy' or nil) end
                             if numBuildOrders and numBuildOrders == 0 then
                                 local PossibleBuilders = {}
                                 local priorityLevel = nil
@@ -601,6 +609,7 @@ AIBrain = Class(CampaignAIBrain) {
                                         -- Fix up the primary factories to fit the proper table required by CanBuildPlatoon
                                         local suggestedFactories = {v.PrimaryFactories[typev]}
                                         local factories = CheckedBuildFactories(self, builder, suggestedFactories, 'candidate')
+                                        if Sergeant then pcall(Sergeant.Gate,self,v.LocationType,typev,(not factories or TableEmpty(factories)) and 'no_buildable_factory_or_check_error' or nil,builder) end
                                         if factories and not TableEmpty(factories) and self:PBMCheckBuildConditions(builder) then
                                             priorityLevel = builder.Priority
                                             for i = 1, self:PBMNumHandlesAvailable(builder) do
@@ -641,6 +650,7 @@ AIBrain = Class(CampaignAIBrain) {
                                             CoopProd.OnOrder(self, Builder.BuilderName, typev, template,
                                                 v.LocationType)
                                         end
+                                        if Sergeant then pcall(Sergeant.Dispatch, self, Builder, v.LocationType, template, factories) end
                                         self:BuildPlatoon(template, factories, ptnSize)
 										-- All the debug stuff isn't triggered, so the indexing might be the issue after a full cleanup
 										--self:PBMSetHandleBuilding(self.PBM.Platoons[typev][Index])
@@ -758,6 +768,7 @@ AIBrain = Class(CampaignAIBrain) {
                             builder.PlatoonTimeOutThread:Destroy()
                         end
                     end
+                    if Sergeant then pcall(Sergeant.Formed, self, builder, hndl) end
                     hndl.PlanName = template[2]
                     if CoopDiag.Enabled() then
                         CoopDiag.Event(self, 'formed:' .. tostring(builder.BuilderName),
