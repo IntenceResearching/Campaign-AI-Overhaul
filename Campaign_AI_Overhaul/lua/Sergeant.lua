@@ -37,7 +37,7 @@ local function watch(f, migrated)
             u.SergeantCandidate = w.match and r.id or nil
             emit('built_observed', r, 'production_owner=unknown_to_us model_match=' .. tostring(w.match) .. ' factory=' .. f.EntityId .. ' unit=' .. u.EntityId)
         end)
-    end)
+    end, categories.ALLUNITS)
     if replacement and not migrated then
         replacement.Register(f, 'Sergeant', function(old,new)
             local state = old.SergeantWatch

@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.29 (v82)
+- Fix Sergeant factory completion registration: FAF requires a category before invoking the observer. No route changes.
+
 #RELEASE1.28 (v81)
 - Sergeant: passive campaign production observations (site gates, dispatch attempts, factory start/completion pairs, formed membership and upgrade tracking). Candidate matches do not prove production ownership. No change to squad recipes, queues or stall policy.
 

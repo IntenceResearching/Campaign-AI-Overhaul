@@ -7,13 +7,14 @@ def test_order_window_and_exact_unit_pair():
     lua = pytest.importorskip('lupa.lua51').LuaRuntime()
     lua.execute((Path(__file__).resolve().parents[2] / 'Campaign_AI_Overhaul/lua/Sergeant.lua').read_text())
     lua.execute('''
+        categories={ALLUNITS={}, FACTORY={}}; function EntityCategoryContains(cat,u) return false end
         lines={}; function LOG(s) table.insert(lines,s) end
         function GetGameTick() return 10 end
         brain={GetArmyIndex=function() return 3 end}
         b={BuilderName='CoopDeterministic_Land_test_3'}
         f={EntityId=9, GetArmy=function() return 3 end,
            AddOnStartBuildCallback=function(self,cb) assert(not self.start); self.start=cb end,
-           AddOnUnitBuiltCallback=function(self,cb) assert(not self.done); self.done=cb end}
+           AddOnUnitBuiltCallback=function(self,cb,cat) assert(cat==categories.ALLUNITS and not self.done); self.done=cb end}
         function unit(id) return {EntityId=id, GetArmy=f.GetArmy,
             GetBlueprint=function() return {BlueprintId='tank'} end} end
         u=unit(1); other=unit(2); template={'t','p',{'tank',1,8}}
