@@ -1029,40 +1029,100 @@ function AdvancePatrolChain(brain, domain, chainName, locationType, builderName)
     end
 end
 
--- PlatoonAIFunction: native scenario patrol first, on the deterministic
--- round-robin basis above; the stock PatrolThread issues the orders.
--- Revenge-style attack-move is the fallback when the scenario defines
--- no usable chain for this army+domain.
-function AttackThread(platoon)
-    local usedRoute = false
-    pcall(function()
-        platoon:SetPlatoonFormationOverride('AttackFormation')
-        local data = platoon.PlatoonData or {}
-        local brain = platoon:GetBrain()
-        local chainName = PickPatrolChain(brain, data.DeterministicDomain,
-            data.LocationType, data.BuilderName)
-        if chainName then
-            local ok, spa = pcall(import, '/lua/ScenarioPlatoonAI.lua')
-            local patrolThread = ok and spa and spa.PatrolThread
-            local t = type(patrolThread)
-            if t == 'function' or t == 'cfunction' then
-                platoon.PlatoonData.PatrolChain = chainName
-                if pcall(patrolThread, platoon) then
-                    usedRoute = true
-                    AdvancePatrolChain(brain, data.DeterministicDomain, chainName,
-                        data.LocationType, data.BuilderName)
-                    local army = nil
-                    pcall(function() army = brain:GetArmyIndex() end)
-                    LogLine(army, 'attack_route domain=' .. tostring(data.DeterministicDomain)
-                        .. ' chain=' .. chainName)
+-- A route is an observed production task, not an entry in the map catalogue.
+local function inside(chain)
+    local rect = ScenarioInfo.MapData and ScenarioInfo.MapData.PlayableRect
+    if not rect and ScenarioInfo.size then rect={0,0,ScenarioInfo.size[1],ScenarioInfo.size[2]} end
+    if not rect then return false end
+    local points = import('/lua/ScenarioUtilities.lua').ChainToPositions(chain)
+    if not points or table.getn(points)==0 then return false end
+    for _,p in ipairs(points) do
+        if p[1]<rect[1] or p[1]>rect[3] or p[3]<rect[2] or p[3]>rect[4] then return false end
+    end
+    return true
+end
+local function routeSpec(brain, site, domain, builder, spec, fn)
+    local d=spec.PlatoonData
+    if not d or not fn or type(fn[1])~='string' or d.UseTransports then return end
+    local stock=string.lower(fn[1])=='/lua/scenarioplatoonai.lua'
+    local list,mode
+    if stock and fn[2]=='PatrolThread' then list={d.PatrolChain}; mode='patrol'
+    elseif stock and fn[2]=='PatrolChainPickerThread' then list=d.PatrolChains; mode='patrol'
+    elseif stock and fn[2]=='MoveToThread' then list={d.MoveChain}; mode='move'
+    elseif fn[2]=='MoveChainPickerThread' then list=d.MoveChains; mode='move' end
+    for _,chain in ipairs(list or {}) do
+        -- Positive attack purpose, not a defence, scout or base patrol.
+        local n=string.lower(chain)
+        if (string.find(n,'attack',1,true) or string.find(n,'assault',1,true)) and not string.find(n,'def',1,true) then
+            local ok,usable=pcall(inside,chain)
+            if ok and usable then
+                brain.CAOTasks=brain.CAOTasks or {}; brain.CAOTasks[site]=brain.CAOTasks[site] or {}
+                local prev=brain.CAOTasks[site][domain]
+                if not prev or prev.chain~=chain or prev.phase~=ScenarioInfo.MissionNumber then
+                    LogLine(brain:GetArmyIndex(),'route_learned site='..site..' source='..(spec.PlatoonName or builder.BuilderName)..' domain='..domain..' mode='..mode..' chain='..chain)
                 end
+                brain.CAOTasks[site][domain]={site=site,domain=domain,chain=chain,mode=mode,
+                    source=spec.PlatoonName or builder.BuilderName,phase=ScenarioInfo.MissionNumber,tick=GetGameTick()}
+                return true
             end
         end
-        if not usedRoute then
-            local target = FindTargetPoint(platoon)
-            if target then platoon:AggressiveMoveToLocation(target) end
+    end
+end
+function ObserveTask(brain,b,site,domain)
+    if not site or b.LocationType~=site or not b.RequiresConstruction then return end
+    local template=b.PlatoonTemplate
+    -- Do not borrow engineer, scout, transport or other support jobs.
+    for i=3,table.getn(template) do
+        local bp=__blueprints[template[i][1]]
+        if not bp and __blueprints.Unit then bp=__blueprints.Unit[template[i][1]] end
+        if not bp then return end
+        for _,tag in ipairs(bp.Categories or {}) do
+            if tag=='ENGINEER' or tag=='SCOUT' or tag=='TRANSPORTFOCUS' then return end
         end
-    end)
+    end
+    if routeSpec(brain,site,domain,b,b,b.PlatoonAIFunction) then return end
+    local masters=b.PlatoonData and b.PlatoonData.AMPlatoons
+    for _,name in ipairs(masters or {}) do
+        for _,m in ipairs(brain.AttackData and brain.AttackData.Platoons or {}) do
+            if m.PlatoonName==name and (not m.LocationType or m.LocationType==site) and
+                (not m.PlatoonType or m.PlatoonType==domain) and routeSpec(brain,site,domain,b,m,m.AIThread) then return end
+        end
+    end
+end
+function SiteTask(brain,site,domain)
+    local t=brain.CAOTasks and brain.CAOTasks[site] and brain.CAOTasks[site][domain]
+    local key=tostring(site)..':'..domain
+    if t and t.phase==ScenarioInfo.MissionNumber and GetGameTick()-t.tick<=2400 then
+        if brain.CAORouteWait then brain.CAORouteWait[key]=nil end
+        return t
+    end
+    brain.CAORouteWait=brain.CAORouteWait or {}
+    local reason=t and 'stale_task' or 'no_local_task'
+    if brain.CAORouteWait[key]~=reason then
+        brain.CAORouteWait[key]=reason
+        LogLine(brain:GetArmyIndex(),'route_wait site='..tostring(site)..' domain='..domain..' reason='..reason)
+    end
+end
+function AttackThread(platoon)
+    local t=platoon.CAORouteTask
+    local army=platoon:GetBrain():GetArmyIndex()
+    local ok,usable=false,false
+    if t and t.phase==ScenarioInfo.MissionNumber then ok,usable=pcall(inside,t.chain) end
+    if not ok or not usable then LogLine(army,'route_held reason=missing_or_stale_task'); return end
+    platoon:SetPlatoonFormationOverride('AttackFormation')
+    local points=import('/lua/ScenarioUtilities.lua').ChainToPositions(t.chain)
+    local sf=import('/lua/ScenarioFramework.lua')
+    local function sample()
+        local function report(label)
+            local pos=platoon:GetPlatoonPosition()
+            if pos then LogLine(army,'route_sample stage='..label..' site='..t.site..' chain='..t.chain..' x='..pos[1]..' z='..pos[3]) end
+        end
+        report('dispatch'); WaitSeconds(20); report('after20s')
+    end
+    if platoon.ForkThread then platoon:ForkThread(sample) end
+    if t.mode=='move' then sf.PlatoonMoveRoute(platoon,points) else sf.PlatoonPatrolRoute(platoon,points) end
+    LogLine(army,'route_issued site='..t.site..' source='..t.source..' mode='..t.mode..' chain='..t.chain
+        ..' first_x='..points[1][1]..' first_z='..points[1][3])
 end
 
 local function TryRegister(brain)
@@ -1179,7 +1239,7 @@ return {
     VariantSelected = VariantSelected,
     EngineRng = engineRng,
     OnPlatoonFormed = OnPlatoonFormed,
-    AttackThread = AttackThread,
+    AttackThread = AttackThread, ObserveTask=ObserveTask, SiteTask=SiteTask,
     FindScenarioPatrolChain = FindScenarioPatrolChain,
     ChainMatchesDomain = ChainMatchesDomain,
     PatrolChainCandidates = PatrolChainCandidates,

@@ -605,6 +605,7 @@ AIBrain = Class(CampaignAIBrain) {
                                             -- The location we're looking at is an allowed location
                                            and (builder.LocationType == v.LocationType or not builder.LocationType)
                                             -- Make sure there is a handle slot available
+                                           and (not (builder.PlatoonData and builder.PlatoonData.DeterministicDomain) or CoopDeterministic.SiteTask(self,v.LocationType,typev))
                                            and (self:PBMHandleAvailable(builder)) then
                                         -- Fix up the primary factories to fit the proper table required by CanBuildPlatoon
                                         local suggestedFactories = {v.PrimaryFactories[typev]}
@@ -651,6 +652,13 @@ AIBrain = Class(CampaignAIBrain) {
                                                 v.LocationType)
                                         end
                                         if Sergeant then pcall(Sergeant.Dispatch, self, Builder, v.LocationType, template, factories) end
+                                        if CoopDeterministic then
+                                            if Builder.PlatoonData and Builder.PlatoonData.DeterministicDomain then
+                                                Builder.CAORouteTask=CoopDeterministic.SiteTask(self,v.LocationType,typev)
+                                            else
+                                                pcall(CoopDeterministic.ObserveTask,self,Builder,v.LocationType,typev)
+                                            end
+                                        end
                                         self:BuildPlatoon(template, factories, ptnSize)
 										-- All the debug stuff isn't triggered, so the indexing might be the issue after a full cleanup
 										--self:PBMSetHandleBuilding(self.PBM.Platoons[typev][Index])
@@ -742,7 +750,12 @@ AIBrain = Class(CampaignAIBrain) {
                 end
 				
 				local ptnSize = personality:GetPlatoonSize()
-                if location.Location and location.Radius and builder.LocationType then
+                local scoped = builder.PlatoonData and builder.PlatoonData.DeterministicDomain
+                if scoped then
+                    if builder.CAORouteTask and builder.CAORouteTask.site==location.LocationType and location.Location and location.Radius then
+                        formIt=poolPlatoon:CanFormPlatoon(template,ptnSize,location.Location,location.Radius)
+                    end
+                elseif location.Location and location.Radius and builder.LocationType then
                     formIt = poolPlatoon:CanFormPlatoon(template, ptnSize, location.Location, location.Radius)
                 elseif not builder.LocationType then
                     formIt = poolPlatoon:CanFormPlatoon(template, ptnSize)
@@ -755,7 +768,7 @@ AIBrain = Class(CampaignAIBrain) {
                 end
                 if formIt then
                     local hndl
-                    if location.Location and location.Radius and builder.LocationType then
+                    if location.Location and location.Radius and (builder.LocationType or scoped) then
                         hndl = poolPlatoon:FormPlatoon(template, ptnSize, location.Location, location.Radius)
                         self:PBMStoreHandle(hndl, builder)
                         if builder.PlatoonTimeOutThread then
@@ -768,6 +781,7 @@ AIBrain = Class(CampaignAIBrain) {
                             builder.PlatoonTimeOutThread:Destroy()
                         end
                     end
+                    if scoped then hndl.CAORouteTask=builder.CAORouteTask; builder.CAORouteTask=nil end
                     if Sergeant then pcall(Sergeant.Formed, self, builder, hndl) end
                     hndl.PlanName = template[2]
                     if CoopDiag.Enabled() then

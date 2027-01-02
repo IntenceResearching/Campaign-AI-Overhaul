@@ -91,41 +91,26 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute("Scenario.Chains = {}")
         self.assertIsNone(lua.eval("det.FindScenarioPatrolChain(brainStub, 'MAIN', 'BasicLandAttack_X')"))
 
-    def test_attack_thread_uses_scenario_route_with_fallback(self):
-        lua = runtime()
-        lua.execute(r'''
-            Scenario = {Chains = {BRAIN_MAIN_BasePatrolChain = {}}}
-            categories = {ALLUNITS = 1, COMMAND = 2, STRUCTURE = 3, MOBILE = 4}
-            patrolCalls = 0
-            moved = false
-            import = function(path) return {PatrolThread = function(p) patrolCalls = patrolCalls + 1 end} end
-            brainStub = {Name = 'BRAIN', GetArmyIndex = function() return 3 end,
-                         GetUnitsAroundPoint = function() return {} end}
-            unitStub = {GetPosition = function() return {0, 0, 0} end}
-            platoonStub = {
-                PlatoonData = {DeterministicDomain = 'Land', LocationType = 'MAIN',
-                               BuilderName = 'CoopDeterministic_Land_X'},
-                GetBrain = function() return brainStub end,
-                GetPlatoonUnits = function() return {unitStub} end,
-                SetPlatoonFormationOverride = function() end,
-                AggressiveMoveToLocation = function() moved = true end,
-            }
-        ''')
-        lua.execute('det.AttackThread(platoonStub)')
-        self.assertEqual(lua.eval('patrolCalls'), 1)
-        self.assertFalse(lua.eval('moved'))
-        self.assertEqual(lua.eval("platoonStub.PlatoonData.PatrolChain"), 'BRAIN_MAIN_BasePatrolChain')
-        # No scenario chain: revenge-style attack-move fallback.
-        lua.execute("Scenario.Chains = {}; patrolCalls = 0")
-        lua.execute('det.AttackThread(platoonStub)')
-        self.assertEqual(lua.eval('patrolCalls'), 0)
-        self.assertTrue(lua.eval('moved'))
-        # Sea squads never take the land MAIN route.
-        lua.execute("Scenario.Chains = {BRAIN_MAIN_BasePatrolChain = {}}; patrolCalls = 0; moved = false")
-        lua.execute("platoonStub.PlatoonData.DeterministicDomain = 'Sea'")
-        lua.execute('det.AttackThread(platoonStub)')
-        self.assertEqual(lua.eval('patrolCalls'), 0)
-        self.assertTrue(lua.eval('moved'))
+    def test_scoped_routes(self):
+        lua=runtime()
+        lua.execute("""
+          ScenarioInfo={MissionNumber=1,MapData={PlayableRect={0,0,100,100}}}; tick=1
+          GetGameTick=function() return tick end; __blueprints={tank={Categories={'LAND'}}}
+          local api={ChainToPositions=function(c) if c=='FutureAttack' then return {{200,0,0}} end return {{5,0,5}} end,
+              PlatoonMoveRoute=function() moved=true end,PlatoonPatrolRoute=function() patrolled=true end}
+          import=function() return api end
+          brain={GetArmyIndex=function() return 3 end}; p={GetBrain=function() return brain end, SetPlatoonFormationOverride=function() end}
+          b={BuilderName='native', LocationType='east',RequiresConstruction=true, PlatoonTemplate={'t','p',{'tank'}},
+             PlatoonAIFunction={'/maps/custom.lua','MoveChainPickerThread'},PlatoonData={MoveChains={'FutureAttack','LocalAttack'}}}
+          det.ObserveTask(brain,b,'east','Land'); t=det.SiteTask(brain,'east','Land'); assert(t.chain=='LocalAttack')
+          assert(not det.SiteTask(brain,'west','Land') and not det.SiteTask(brain,'east','Air'))
+          p.CAORouteTask=t; det.AttackThread(p); assert(moved and not patrolled)
+          moved=false; ScenarioInfo.MissionNumber=2; det.AttackThread(p); assert(not moved and not det.SiteTask(brain,'east','Land'))
+          b.PlatoonAIFunction=nil; b.PlatoonData={AMPlatoons={'linked'}}
+          brain.AttackData={Platoons={{PlatoonName='linked',AIThread={'/lua/ScenarioPlatoonAI.lua','PatrolThread'},PlatoonData={PatrolChain='LocalAttack'}}}}
+          det.ObserveTask(brain,b,'east','Land'); p.CAORouteTask=det.SiteTask(brain,'east','Land'); det.AttackThread(p); assert(patrolled)
+          tick=2500; assert(not det.SiteTask(brain,'east','Land'))
+        """)
 
     def test_engine_rng_uses_synced_random(self):
         # In FAF sim math.random is unsynchronized between peers; the
@@ -701,78 +686,10 @@ class NativePatrolRotationTests(unittest.TestCase):
         self.assertEqual(self.pick(lua, 'Air'), pool[1])
         self.assertEqual(self.pick(lua, 'Air'), pool[2])
 
-    def test_attack_thread_rotates_stock_patrol_thread(self):
-        lua = self.chain_runtime()
-        lua.execute(r"""
-            patrolCalls = 0
-            patrolChains = {}
-            logs = {}
-            moved = false
-            LOG = function(s) table.insert(logs, s) end
-            import = function(path) return {PatrolThread = function(p)
-                patrolCalls = patrolCalls + 1
-                table.insert(patrolChains, p.PlatoonData.PatrolChain)
-            end} end
-            categories = {ALLUNITS = 1, COMMAND = 2, STRUCTURE = 3, MOBILE = 4}
-            unitStub = {GetPosition = function() return {0, 0, 0} end}
-            platoonStub = {
-                PlatoonData = {DeterministicDomain = 'Air', LocationType = 'MAIN',
-                               BuilderName = 'CoopDeterministic_Air_X_3'},
-                GetBrain = function() return brainStub end,
-                GetPlatoonUnits = function() return {unitStub} end,
-                SetPlatoonFormationOverride = function() end,
-                AggressiveMoveToLocation = function() moved = true end,
-            }
-        """)
-        for _ in range(5):
-            lua.execute('det.AttackThread(platoonStub)')
-        self.assertEqual(lua.eval('patrolCalls'), 5)
-        self.assertEqual(lua.eval('table.concat(patrolChains, ",")'),
-                         ','.join((AIR_CHAINS * 2)[:5]))
-        self.assertFalse(lua.eval('moved'))
-        self.assertEqual(lua.eval('platoonStub.PlatoonData.PatrolChain'), AIR_CHAINS[0])
-        self.assertEqual(lua.eval('table.getn(logs)'), 5)
-        for index, chain in enumerate((AIR_CHAINS * 2)[:5]):
-            self.assertIn('attack_route', lua.eval('logs')[index + 1])
-            self.assertIn('chain=' + chain, lua.eval('logs')[index + 1])
-
-    def test_attack_thread_falls_back_when_no_native_chain(self):
-        lua = self.chain_runtime()
-        lua.execute(r"""
-            Scenario.Chains = {}
-            brainStub.AttackData.Platoons = {}
-            patrolCalls = 0
-            moved = false
-            import = function(path) return {PatrolThread = function(p) patrolCalls = patrolCalls + 1 end} end
-            categories = {ALLUNITS = 1, COMMAND = 2, STRUCTURE = 3, MOBILE = 4}
-            unitStub = {GetPosition = function() return {0, 0, 0} end}
-            platoonStub = {
-                PlatoonData = {DeterministicDomain = 'Land', LocationType = 'MAIN',
-                               BuilderName = 'CoopDeterministic_Land_X_3'},
-                GetBrain = function() return brainStub end,
-                GetPlatoonUnits = function() return {unitStub} end,
-                SetPlatoonFormationOverride = function() end,
-                AggressiveMoveToLocation = function() moved = true end,
-            }
-        """)
-        lua.execute('det.AttackThread(platoonStub)')
-        self.assertEqual(lua.eval('patrolCalls'), 0)
-        self.assertTrue(lua.eval('moved'))
-        self.assertEqual(self.candidates(lua, 'Land'), [])
-
-    def test_rotation_source_has_no_rng(self):
-        src = SRC.read_text(encoding='utf-8')
-        section = src[src.index('-- Native patrol chain inventory.'):src.index('function AttackThread(')]
-        code = '\n'.join(line.split('--', 1)[0] for line in section.splitlines()
-                         if line.split('--', 1)[0].strip())
-        for forbidden in ('table.random', 'math.random', 'Random(', 'engineRng', 'SimRandomInt'):
-            self.assertNotIn(forbidden, code)
-        self.assertIn('table.sort(names)', code)
-        self.assertIn('math.mod(cursor, n) + 1', code)
-        self.assertIn('brain.AttackData.Platoons', code)
-        self.assertIn('PatrolChains', code)
-        self.assertIn("'/lua/ScenarioPlatoonAI.lua'", src)
-        self.assertIn('platoon.PlatoonData.PatrolChain = chainName', src)
+    def test_no_global_route_or_target_fallback_at_dispatch(self):
+        body=SRC.read_text().split('function AttackThread(platoon)',1)[1].split('local function TryRegister',1)[0]
+        self.assertNotIn('PickPatrolChain',body)
+        self.assertNotIn('AggressiveMoveToLocation',body)
 
 
 if __name__ == '__main__':

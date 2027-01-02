@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.30 (v83 trial)
+- Scope additional CAO squad orders and formation to the production site. Borrow only a recently observed local attack move/patrol task in the same mission phase; never pick a global chain or attack an arbitrary fallback target.
+
 #RELEASE1.29 (v82)
 - Fix Sergeant factory completion registration: FAF requires a category before invoking the observer. No route changes.
 
