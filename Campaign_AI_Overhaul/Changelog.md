@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.33 (v86 trial)
+- Remove chain-name heuristics from scoped route selection; retain each rejected candidate and surface observer boundary errors without interrupting production.
+
 #RELEASE1.32 (v85 trial)
 - Separate missing, unsupported, out-of-area and unreadable local tasks. Preserve stock patrol stop and move-to commands; identify the reviewed custom move handler by module and function.
 

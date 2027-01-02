@@ -96,13 +96,15 @@ class DeterministicSquadsTests(unittest.TestCase):
         lua.execute("""
           ScenarioInfo={MissionNumber=1,MapData={PlayableRect={0,0,100,100}}}; tick=1
           GetGameTick=function() return tick end; __blueprints={tank={Categories={'LAND'}}}
-          local api={ChainToPositions=function(c) if c=='FutureAttack' then return {{200,0,0}} end return {{5,0,5}} end,
+          local api={ChainToPositions=function(c) if c=='broken' then error('bad marker') end if c=='FutureAttack' then return {{200,0,0}} end return {{5,0,5}} end,
               PlatoonMoveRoute=function() assert(stopped); stopped=false; moved=true end,PlatoonPatrolRoute=function() assert(stopped); stopped=false; patrolled=true end}
           import=function(path) if path=='/lua/sim/scenarioutilities.lua' then return {ChainToPositions=api.ChainToPositions} end assert(path=='/lua/ScenarioFramework.lua'); return {PlatoonMoveRoute=api.PlatoonMoveRoute,PlatoonPatrolRoute=api.PlatoonPatrolRoute} end
           brain={GetArmyIndex=function() return 3 end}; p={Stop=function() stopped=true end,GetBrain=function() return brain end, SetPlatoonFormationOverride=function() end}
           b={BuilderName='native', LocationType='east',RequiresConstruction=true, PlatoonTemplate={'t','p',{'tank'}},
-             PlatoonAIFunction={'/maps/FAF_Coop_Operation_Blockade/FAF_Coop_Operation_Blockade_CustomFunctions.lua','MoveChainPickerThread'},PlatoonData={MoveChains={'FutureAttack','LocalAttack'}}}
-          det.ObserveTask(brain,b,'east','Land'); t=det.SiteTask(brain,'east','Land'); assert(t.chain=='LocalAttack')
+             PlatoonAIFunction={'/maps/FAF_Coop_Operation_Blockade/FAF_Coop_Operation_Blockade_CustomFunctions.lua','MoveChainPickerThread'},PlatoonData={MoveChains={'broken','FutureAttack','scout_return_def'}}}
+          det.ObserveTask(brain,b,'east','Land'); t=det.SiteTask(brain,'east','Land'); assert(t.chain=='scout_return_def')
+          assert(string.find(b.CAOCandidateResults['east:Land:native:broken'],'route_read_error'))
+          assert(string.find(b.CAOCandidateResults['east:Land:native:FutureAttack'],'outside_area'))
           assert(not det.SiteTask(brain,'west','Land') and not det.SiteTask(brain,'east','Air'))
           p.CAORouteTask=t; det.AttackThread(p); assert(moved and not patrolled)
           moved=false; ScenarioInfo.MissionNumber=2; det.AttackThread(p); assert(not moved and not det.SiteTask(brain,'east','Land'))
@@ -121,6 +123,17 @@ class DeterministicSquadsTests(unittest.TestCase):
           det.ObserveTask(brain,b,'east','Land'); assert(b.CAOLastRouteReject=='route_read_error')
           b.PlatoonTemplate=false; det.ObserveTask(brain,b,'east','Land'); assert(b.CAOLastRouteReject=='observer_error')
         """)
+
+    def test_observer_boundary_records_error_without_raising(self):
+        lua=runtime()
+        hook=(ROOT/'Campaign_AI_Overhaul/hook/lua/aibrains/campaign-ai.lua').read_text()
+        a=hook.index('local observed, err = pcall(CoopDeterministic.ObserveTask')
+        end='else Builder.CAORouteBoundaryError=nil end'
+        lua.execute("self={GetArmyIndex=function() return 3 end}; Builder={BuilderName='test'}; v={LocationType='east'}; typev='Land'; warnings=0; WARN=function(s) warnings=warnings+1 end; CoopDeterministic={ObserveTask=function() error('fixture failure') end}")
+        for _ in range(2):
+            lua.execute(hook[a:hook.index(end,a)+len(end)])
+        self.assertEqual(lua.eval("self.CAORouteObservation['east:Land']"),'observer_boundary_error')
+        self.assertEqual(lua.eval('warnings'),1)
 
     def test_engine_rng_uses_synced_random(self):
         # In FAF sim math.random is unsynchronized between peers; the

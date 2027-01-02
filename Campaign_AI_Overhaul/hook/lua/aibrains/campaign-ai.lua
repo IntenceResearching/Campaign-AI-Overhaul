@@ -656,7 +656,16 @@ AIBrain = Class(CampaignAIBrain) {
                                             if Builder.PlatoonData and Builder.PlatoonData.DeterministicDomain then
                                                 Builder.CAORouteTask=CoopDeterministic.SiteTask(self,v.LocationType,typev)
                                             else
-                                                pcall(CoopDeterministic.ObserveTask,self,Builder,v.LocationType,typev)
+                                                local observed, err = pcall(CoopDeterministic.ObserveTask,self,Builder,v.LocationType,typev)
+                                                if not observed then
+                                                    local msg=tostring(err)
+                                                    self.CAORouteObservation=self.CAORouteObservation or {}
+                                                    self.CAORouteObservation[tostring(v.LocationType)..':'..typev]='observer_boundary_error'
+                                                    if Builder.CAORouteBoundaryError~=msg then
+                                                        Builder.CAORouteBoundaryError=msg
+                                                        WARN('[COOP_DETERMINISTIC] observer_boundary_error army='..self:GetArmyIndex()..' site='..tostring(v.LocationType)..' builder='..Builder.BuilderName..' detail='..msg)
+                                                    end
+                                                else Builder.CAORouteBoundaryError=nil end
                                             end
                                         end
                                         self:BuildPlatoon(template, factories, ptnSize)

@@ -1046,6 +1046,20 @@ local function readPoints(chain)
     if not ok then return nil,'route_read_error',tostring(points) end
     return points,reason
 end
+-- Keep each observed handler/chain outcome separately. A later master or a
+-- successful alternative must not erase the evidence for the rejected one.
+local function candidateResult(brain,site,domain,b,spec,chain,reason,detail)
+    local source=spec.PlatoonName or b.BuilderName
+    local key=site..':'..domain..':'..source..':'..tostring(chain)
+    b.CAOCandidateResults=b.CAOCandidateResults or {}
+    local signature=reason and (reason..':'..tostring(detail))
+    if b.CAOCandidateResults[key]==signature then return end
+    b.CAOCandidateResults[key]=signature
+    if reason then
+        LogLine(brain:GetArmyIndex(),'route_candidate_rejected site='..site..' domain='..domain..' builder='..b.BuilderName
+            ..' source='..source..' chain='..tostring(chain)..' reason='..reason..' detail='..tostring(detail))
+    end
+end
 local function routeSpec(brain, site, domain, builder, spec, fn)
     local d=spec.PlatoonData
     if type(d)~='table' or type(fn)~='table' or type(fn[1])~='string' then return nil,'no_route_handler' end
@@ -1061,23 +1075,26 @@ local function routeSpec(brain, site, domain, builder, spec, fn)
     else return nil,'unsupported_handler',path..':'..tostring(fn[2]) end
     local reason,detail='missing_chain',nil
     for _,chain in ipairs(list or {}) do
-        local n=string.lower(chain)
-        if not string.find(n,'def',1,true) and not string.find(n,'scout',1,true) and not string.find(n,'return',1,true) then
-            local points,why,err=readPoints(chain)
-            if not points then reason,detail=why,chain..' '..(err or '') end
-            if points then
-                brain.CAOTasks=brain.CAOTasks or {}; brain.CAOTasks[site]=brain.CAOTasks[site] or {}
-                local prev=brain.CAOTasks[site][domain]
-                if not prev or prev.chain~=chain or prev.phase~=ScenarioInfo.MissionNumber then
-                    LogLine(brain:GetArmyIndex(),'route_learned site='..site..' source='..(spec.PlatoonName or builder.BuilderName)..' domain='..domain..' mode='..mode..' chain='..chain)
-                end
-                brain.CAOTasks[site][domain]={site=site,domain=domain,chain=chain,mode=mode,
-                    source=spec.PlatoonName or builder.BuilderName,phase=ScenarioInfo.MissionNumber,tick=GetGameTick()}
-                return true
+        local points,why,err=readPoints(chain)
+        candidateResult(brain,site,domain,builder,spec,chain,why,err)
+        if not points then reason,detail=why,chain..' '..(err or '') end
+        if points then
+            brain.CAOTasks=brain.CAOTasks or {}; brain.CAOTasks[site]=brain.CAOTasks[site] or {}
+            local prev=brain.CAOTasks[site][domain]
+            if not prev or prev.chain~=chain or prev.phase~=ScenarioInfo.MissionNumber then
+                LogLine(brain:GetArmyIndex(),'route_learned site='..site..' source='..(spec.PlatoonName or builder.BuilderName)..' domain='..domain..' mode='..mode..' chain='..chain)
             end
-        else reason,detail='support_route',chain end
+            brain.CAOTasks[site][domain]={site=site,domain=domain,chain=chain,mode=mode,
+                source=spec.PlatoonName or builder.BuilderName,phase=ScenarioInfo.MissionNumber,tick=GetGameTick()}
+            return true
+        end
     end
     return nil,reason,detail
+end
+local function inspectSpec(brain,site,domain,b,spec,fn)
+    local ok,reason,detail=routeSpec(brain,site,domain,b,spec,fn)
+    candidateResult(brain,site,domain,b,spec,'(handler)',reason,detail)
+    return ok,reason,detail
 end
 local function observe(brain,b,site,domain)
     if not site or b.LocationType~=site or not b.RequiresConstruction then return nil,'not_local_construction' end
@@ -1091,7 +1108,7 @@ local function observe(brain,b,site,domain)
             if tag=='ENGINEER' or tag=='SCOUT' or tag=='TRANSPORTFOCUS' then return nil,'support_unit' end
         end
     end
-    local learned,reason,detail=routeSpec(brain,site,domain,b,b,b.PlatoonAIFunction)
+    local learned,reason,detail=inspectSpec(brain,site,domain,b,b,b.PlatoonAIFunction)
     if learned then return true end
     local masters=b.PlatoonData and b.PlatoonData.AMPlatoons
     if masters and masters[1] then reason,detail='no_matching_master',tostring(masters[1]) end
@@ -1099,7 +1116,7 @@ local function observe(brain,b,site,domain)
         for _,m in ipairs(brain.AttackData and brain.AttackData.Platoons or {}) do
             if m.PlatoonName==name and (not m.LocationType or m.LocationType==site) and
                 (not m.PlatoonType or m.PlatoonType==domain) then
-                learned,reason,detail=routeSpec(brain,site,domain,b,m,m.AIThread)
+                learned,reason,detail=inspectSpec(brain,site,domain,b,m,m.AIThread)
                 if learned then return true end
             end
         end
