@@ -1030,32 +1030,42 @@ function AdvancePatrolChain(brain, domain, chainName, locationType, builderName)
 end
 
 -- A route is an observed production task, not an entry in the map catalogue.
-local function inside(chain)
+local function checkedPoints(chain)
     local rect = ScenarioInfo.MapData and ScenarioInfo.MapData.PlayableRect
     if not rect and ScenarioInfo.size then rect={0,0,ScenarioInfo.size[1],ScenarioInfo.size[2]} end
-    if not rect then return false end
+    if not rect then return nil,'missing_bounds' end
     local points = import('/lua/sim/scenarioutilities.lua').ChainToPositions(chain)
-    if not points or table.getn(points)==0 then return false end
+    if not points or table.getn(points)==0 then return nil,'empty_chain' end
     for _,p in ipairs(points) do
-        if p[1]<rect[1] or p[1]>rect[3] or p[3]<rect[2] or p[3]>rect[4] then return false end
+        if p[1]<rect[1] or p[1]>rect[3] or p[3]<rect[2] or p[3]>rect[4] then return nil,'outside_area' end
     end
-    return true
+    return points
+end
+local function readPoints(chain)
+    local ok,points,reason=pcall(checkedPoints,chain)
+    if not ok then return nil,'route_read_error',tostring(points) end
+    return points,reason
 end
 local function routeSpec(brain, site, domain, builder, spec, fn)
     local d=spec.PlatoonData
-    if not d or not fn or type(fn[1])~='string' or d.UseTransports then return end
-    local stock=string.lower(fn[1])=='/lua/scenarioplatoonai.lua'
+    if type(d)~='table' or type(fn)~='table' or type(fn[1])~='string' then return nil,'no_route_handler' end
+    if d.UseTransports then return nil,'unsupported_transport' end
+    local path=string.lower(fn[1])
+    local stock=path=='/lua/scenarioplatoonai.lua'
     local list,mode
     if stock and fn[2]=='PatrolThread' then list={d.PatrolChain}; mode='patrol'
     elseif stock and fn[2]=='PatrolChainPickerThread' then list=d.PatrolChains; mode='patrol'
-    elseif stock and fn[2]=='MoveToThread' then list={d.MoveChain}; mode='move'
-    elseif fn[2]=='MoveChainPickerThread' then list=d.MoveChains; mode='move' end
+    elseif stock and fn[2]=='MoveToThread' then list={d.MoveChain}; mode='move_to'
+    elseif path=='/maps/faf_coop_operation_blockade/faf_coop_operation_blockade_customfunctions.lua' and fn[2]=='MoveChainPickerThread' then
+        list=d.MoveChains; mode='move_route'
+    else return nil,'unsupported_handler',path..':'..tostring(fn[2]) end
+    local reason,detail='missing_chain',nil
     for _,chain in ipairs(list or {}) do
-        -- Positive attack purpose, not a defence, scout or base patrol.
         local n=string.lower(chain)
-        if (string.find(n,'attack',1,true) or string.find(n,'assault',1,true)) and not string.find(n,'def',1,true) then
-            local ok,usable=pcall(inside,chain)
-            if ok and usable then
+        if not string.find(n,'def',1,true) and not string.find(n,'scout',1,true) and not string.find(n,'return',1,true) then
+            local points,why,err=readPoints(chain)
+            if not points then reason,detail=why,chain..' '..(err or '') end
+            if points then
                 brain.CAOTasks=brain.CAOTasks or {}; brain.CAOTasks[site]=brain.CAOTasks[site] or {}
                 local prev=brain.CAOTasks[site][domain]
                 if not prev or prev.chain~=chain or prev.phase~=ScenarioInfo.MissionNumber then
@@ -1065,28 +1075,47 @@ local function routeSpec(brain, site, domain, builder, spec, fn)
                     source=spec.PlatoonName or builder.BuilderName,phase=ScenarioInfo.MissionNumber,tick=GetGameTick()}
                 return true
             end
-        end
+        else reason,detail='support_route',chain end
     end
+    return nil,reason,detail
 end
-function ObserveTask(brain,b,site,domain)
-    if not site or b.LocationType~=site or not b.RequiresConstruction then return end
+local function observe(brain,b,site,domain)
+    if not site or b.LocationType~=site or not b.RequiresConstruction then return nil,'not_local_construction' end
     local template=b.PlatoonTemplate
     -- Do not borrow engineer, scout, transport or other support jobs.
     for i=3,table.getn(template) do
         local bp=__blueprints[template[i][1]]
         if not bp and __blueprints.Unit then bp=__blueprints.Unit[template[i][1]] end
-        if not bp then return end
+        if not bp then return nil,'missing_blueprint',tostring(template[i][1]) end
         for _,tag in ipairs(bp.Categories or {}) do
-            if tag=='ENGINEER' or tag=='SCOUT' or tag=='TRANSPORTFOCUS' then return end
+            if tag=='ENGINEER' or tag=='SCOUT' or tag=='TRANSPORTFOCUS' then return nil,'support_unit' end
         end
     end
-    if routeSpec(brain,site,domain,b,b,b.PlatoonAIFunction) then return end
+    local learned,reason,detail=routeSpec(brain,site,domain,b,b,b.PlatoonAIFunction)
+    if learned then return true end
     local masters=b.PlatoonData and b.PlatoonData.AMPlatoons
+    if masters and masters[1] then reason,detail='no_matching_master',tostring(masters[1]) end
     for _,name in ipairs(masters or {}) do
         for _,m in ipairs(brain.AttackData and brain.AttackData.Platoons or {}) do
             if m.PlatoonName==name and (not m.LocationType or m.LocationType==site) and
-                (not m.PlatoonType or m.PlatoonType==domain) and routeSpec(brain,site,domain,b,m,m.AIThread) then return end
+                (not m.PlatoonType or m.PlatoonType==domain) then
+                learned,reason,detail=routeSpec(brain,site,domain,b,m,m.AIThread)
+                if learned then return true end
+            end
         end
+    end
+    return nil,reason,detail
+end
+function ObserveTask(brain,b,site,domain)
+    local ok, learned,reason,detail=pcall(observe,brain,b,site,domain)
+    if not ok then reason,detail='observer_error',tostring(learned) end
+    local key=tostring(site)..':'..tostring(domain)
+    brain.CAORouteObservation=brain.CAORouteObservation or {}
+    if ok and learned then brain.CAORouteObservation[key]=nil; b.CAOLastRouteReject=nil; return end
+    brain.CAORouteObservation[key]=reason
+    if b.CAOLastRouteReject~=reason then
+        b.CAOLastRouteReject=reason
+        LogLine(brain:GetArmyIndex(),'route_rejected site='..tostring(site)..' domain='..domain..' builder='..tostring(b.BuilderName)..' reason='..tostring(reason)..' detail='..tostring(detail))
     end
 end
 function SiteTask(brain,site,domain)
@@ -1097,7 +1126,7 @@ function SiteTask(brain,site,domain)
         return t
     end
     brain.CAORouteWait=brain.CAORouteWait or {}
-    local reason=t and 'stale_task' or 'no_local_task'
+    local reason=t and 'stale_task' or (brain.CAORouteObservation and brain.CAORouteObservation[key]) or 'no_local_task'
     if brain.CAORouteWait[key]~=reason then
         brain.CAORouteWait[key]=reason
         LogLine(brain:GetArmyIndex(),'route_wait site='..tostring(site)..' domain='..domain..' reason='..reason)
@@ -1106,12 +1135,10 @@ end
 function AttackThread(platoon)
     local t=platoon.CAORouteTask
     local army=platoon:GetBrain():GetArmyIndex()
-    local ok,usable=false,false
-    if t and t.phase==ScenarioInfo.MissionNumber then ok,usable=pcall(inside,t.chain) end
-    if not ok or not usable then LogLine(army,'route_held reason=missing_or_stale_task'); return end
+    if not t or t.phase~=ScenarioInfo.MissionNumber then LogLine(army,'route_held reason=missing_or_stale_task'); return end
+    local points,reason,detail=readPoints(t.chain)
+    if not points then LogLine(army,'route_held chain='..t.chain..' reason='..reason..' detail='..tostring(detail)); return end
     platoon:SetPlatoonFormationOverride('AttackFormation')
-    local points=import('/lua/sim/scenarioutilities.lua').ChainToPositions(t.chain)
-    local sf=import('/lua/ScenarioFramework.lua')
     local function sample()
         local function report(label)
             local pos=platoon:GetPlatoonPosition()
@@ -1120,7 +1147,13 @@ function AttackThread(platoon)
         report('dispatch'); WaitSeconds(20); report('after20s')
     end
     if platoon.ForkThread then platoon:ForkThread(sample) end
-    if t.mode=='move' then sf.PlatoonMoveRoute(platoon,points) else sf.PlatoonPatrolRoute(platoon,points) end
+    if t.mode=='move_to' then
+        for _,point in ipairs(points) do platoon:MoveToLocation(point,false) end
+    elseif t.mode=='patrol' or t.mode=='move_route' then
+        local sf=import('/lua/ScenarioFramework.lua')
+        platoon:Stop()
+        if t.mode=='patrol' then sf.PlatoonPatrolRoute(platoon,points) else sf.PlatoonMoveRoute(platoon,points) end
+    else LogLine(army,'route_held reason=unsupported_mode'); return end
     LogLine(army,'route_issued site='..t.site..' source='..t.source..' mode='..t.mode..' chain='..t.chain
         ..' first_x='..points[1][1]..' first_z='..points[1][3])
 end

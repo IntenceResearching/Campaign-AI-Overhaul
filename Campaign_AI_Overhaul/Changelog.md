@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.32 (v85 trial)
+- Separate missing, unsupported, out-of-area and unreadable local tasks. Preserve stock patrol stop and move-to commands; identify the reviewed custom move handler by module and function.
+
 #RELEASE1.31 (v84 trial)
 - Use the FAF sim ScenarioUtilities module for route validation and dispatch. v83 silently rejected chains on import failure.
 

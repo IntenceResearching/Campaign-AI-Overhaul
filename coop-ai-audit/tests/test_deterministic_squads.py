@@ -97,11 +97,11 @@ class DeterministicSquadsTests(unittest.TestCase):
           ScenarioInfo={MissionNumber=1,MapData={PlayableRect={0,0,100,100}}}; tick=1
           GetGameTick=function() return tick end; __blueprints={tank={Categories={'LAND'}}}
           local api={ChainToPositions=function(c) if c=='FutureAttack' then return {{200,0,0}} end return {{5,0,5}} end,
-              PlatoonMoveRoute=function() moved=true end,PlatoonPatrolRoute=function() patrolled=true end}
+              PlatoonMoveRoute=function() assert(stopped); stopped=false; moved=true end,PlatoonPatrolRoute=function() assert(stopped); stopped=false; patrolled=true end}
           import=function(path) if path=='/lua/sim/scenarioutilities.lua' then return {ChainToPositions=api.ChainToPositions} end assert(path=='/lua/ScenarioFramework.lua'); return {PlatoonMoveRoute=api.PlatoonMoveRoute,PlatoonPatrolRoute=api.PlatoonPatrolRoute} end
-          brain={GetArmyIndex=function() return 3 end}; p={GetBrain=function() return brain end, SetPlatoonFormationOverride=function() end}
+          brain={GetArmyIndex=function() return 3 end}; p={Stop=function() stopped=true end,GetBrain=function() return brain end, SetPlatoonFormationOverride=function() end}
           b={BuilderName='native', LocationType='east',RequiresConstruction=true, PlatoonTemplate={'t','p',{'tank'}},
-             PlatoonAIFunction={'/maps/custom.lua','MoveChainPickerThread'},PlatoonData={MoveChains={'FutureAttack','LocalAttack'}}}
+             PlatoonAIFunction={'/maps/FAF_Coop_Operation_Blockade/FAF_Coop_Operation_Blockade_CustomFunctions.lua','MoveChainPickerThread'},PlatoonData={MoveChains={'FutureAttack','LocalAttack'}}}
           det.ObserveTask(brain,b,'east','Land'); t=det.SiteTask(brain,'east','Land'); assert(t.chain=='LocalAttack')
           assert(not det.SiteTask(brain,'west','Land') and not det.SiteTask(brain,'east','Air'))
           p.CAORouteTask=t; det.AttackThread(p); assert(moved and not patrolled)
@@ -110,6 +110,16 @@ class DeterministicSquadsTests(unittest.TestCase):
           brain.AttackData={Platoons={{PlatoonName='linked',AIThread={'/lua/ScenarioPlatoonAI.lua','PatrolThread'},PlatoonData={PatrolChain='LocalAttack'}}}}
           det.ObserveTask(brain,b,'east','Land'); p.CAORouteTask=det.SiteTask(brain,'east','Land'); det.AttackThread(p); assert(patrolled)
           tick=2500; assert(not det.SiteTask(brain,'east','Land'))
+          b.PlatoonData={MoveChain='M2_Order_Amph_Chain'}; b.PlatoonAIFunction={'/lua/ScenarioPlatoonAI.lua','MoveToThread'}
+          det.ObserveTask(brain,b,'east','Land'); p.CAORouteTask=det.SiteTask(brain,'east','Land')
+          p.MoveToLocation=function(self,point,transport) assert(not stopped and point[1]==5 and transport==false); stepped=true end
+          det.AttackThread(p); assert(stepped)
+          b.PlatoonAIFunction={'/maps/other.lua','MoveChainPickerThread'}; det.ObserveTask(brain,b,'east','Land'); assert(b.CAOLastRouteReject=='unsupported_handler')
+          b.PlatoonAIFunction={'/lua/ScenarioPlatoonAI.lua','MoveToThread'}; b.PlatoonData.MoveChain='FutureAttack'
+          det.ObserveTask(brain,b,'east','Land'); assert(b.CAOLastRouteReject=='outside_area')
+          import=function(path) error('module unavailable: '..path) end
+          det.ObserveTask(brain,b,'east','Land'); assert(b.CAOLastRouteReject=='route_read_error')
+          b.PlatoonTemplate=false; det.ObserveTask(brain,b,'east','Land'); assert(b.CAOLastRouteReject=='observer_error')
         """)
 
     def test_engine_rng_uses_synced_random(self):
