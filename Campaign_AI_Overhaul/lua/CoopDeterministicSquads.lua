@@ -1034,7 +1034,7 @@ local function inside(chain)
     local rect = ScenarioInfo.MapData and ScenarioInfo.MapData.PlayableRect
     if not rect and ScenarioInfo.size then rect={0,0,ScenarioInfo.size[1],ScenarioInfo.size[2]} end
     if not rect then return false end
-    local points = import('/lua/ScenarioUtilities.lua').ChainToPositions(chain)
+    local points = import('/lua/sim/scenarioutilities.lua').ChainToPositions(chain)
     if not points or table.getn(points)==0 then return false end
     for _,p in ipairs(points) do
         if p[1]<rect[1] or p[1]>rect[3] or p[3]<rect[2] or p[3]>rect[4] then return false end
@@ -1110,7 +1110,7 @@ function AttackThread(platoon)
     if t and t.phase==ScenarioInfo.MissionNumber then ok,usable=pcall(inside,t.chain) end
     if not ok or not usable then LogLine(army,'route_held reason=missing_or_stale_task'); return end
     platoon:SetPlatoonFormationOverride('AttackFormation')
-    local points=import('/lua/ScenarioUtilities.lua').ChainToPositions(t.chain)
+    local points=import('/lua/sim/scenarioutilities.lua').ChainToPositions(t.chain)
     local sf=import('/lua/ScenarioFramework.lua')
     local function sample()
         local function report(label)

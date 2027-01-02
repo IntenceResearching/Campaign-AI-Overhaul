@@ -1,4 +1,7 @@
 Changelog
+#RELEASE1.31 (v84 trial)
+- Use the FAF sim ScenarioUtilities module for route validation and dispatch. v83 silently rejected chains on import failure.
+
 #RELEASE1.30 (v83 trial)
 - Scope additional CAO squad orders and formation to the production site. Borrow only a recently observed local attack move/patrol task in the same mission phase; never pick a global chain or attack an arbitrary fallback target.
 

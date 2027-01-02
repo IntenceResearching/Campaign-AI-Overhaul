@@ -98,7 +98,7 @@ class DeterministicSquadsTests(unittest.TestCase):
           GetGameTick=function() return tick end; __blueprints={tank={Categories={'LAND'}}}
           local api={ChainToPositions=function(c) if c=='FutureAttack' then return {{200,0,0}} end return {{5,0,5}} end,
               PlatoonMoveRoute=function() moved=true end,PlatoonPatrolRoute=function() patrolled=true end}
-          import=function() return api end
+          import=function(path) if path=='/lua/sim/scenarioutilities.lua' then return {ChainToPositions=api.ChainToPositions} end assert(path=='/lua/ScenarioFramework.lua'); return {PlatoonMoveRoute=api.PlatoonMoveRoute,PlatoonPatrolRoute=api.PlatoonPatrolRoute} end
           brain={GetArmyIndex=function() return 3 end}; p={GetBrain=function() return brain end, SetPlatoonFormationOverride=function() end}
           b={BuilderName='native', LocationType='east',RequiresConstruction=true, PlatoonTemplate={'t','p',{'tank'}},
              PlatoonAIFunction={'/maps/custom.lua','MoveChainPickerThread'},PlatoonData={MoveChains={'FutureAttack','LocalAttack'}}}
